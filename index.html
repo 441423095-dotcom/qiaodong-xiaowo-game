@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v27',
+  version: 'v28',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3900, margin: 26 },
@@ -701,7 +701,15 @@ var CONFIG = {
         { say:['闺女从广东来信了，厂里挺好。','就是想娘，三年没回来了。'],
           kind:'visit', goal:'过些天再来看她一趟',
           done:['这床棉被你拿着，桥洞冷。','冬天还长，把日子过稳当点。'],
-          reward:'得棉被一床 · 桥洞认可 +10' }
+          reward:'得棉被一床 · 桥洞认可 +10' },
+        { say:['闺女又来信了，还寄了张相片。','我这老花眼，你给我念念。'],
+          kind:'visit', goal:'再去一趟，念给她听',
+          done:['哎，写的是「娘，等我在广东站稳了，接你来住」。','好孩子有出息，我这心也就落肚了。','那副手套你拿着，翻桶用得着。'],
+          reward:'得手套一副 · 桥洞认可 +10' },
+        { say:['这钩子跟了我二十年，把子都磨亮了。','现在你翻桶比我还利索，给你了。','往后刘婶的货，就是你的货。'],
+          kind:'visit', goal:'收下钩子，再来看她一趟',
+          done:['拿着，别嫌旧。','这桥洞里，咱们就算一家人了。'],
+          reward:'拾荒经验 +50 · 旧衣价再升一截' }
       ]
     },
     ma: {
@@ -719,7 +727,15 @@ var CONFIG = {
         { say:['听说这院子要拆。','你去求厂里的人，帮我作个证。'],
           kind:'factory15', goal:'厂里认可到 15 再来',
           done:['成了？好，好。','这点钱你拿着，往后货先紧着我。'],
-          reward:'+10 元谢礼 · 厂里认可 +10' }
+          reward:'+10 元谢礼 · 厂里认可 +10' },
+        { say:['拆迁函下来了，这回不是撵人。','街道给划了新院场，就在货场边上。','就是先得垫 30 块定金，开春搬。'],
+          kind:'money30', goal:'凑 30 块，帮他垫定金',
+          done:['定金交了，院子保住了。','往后我这秤，给你的那一成半变三成。'],
+          reward:'实在价再升：卖废品一律 +30%' },
+        { say:['新站挂牌那天，你得来。','牌子都刻好了，就叫「马记废品站」。'],
+          kind:'visit', goal:'挂牌那天去站一趟',
+          done:['齐了——开张！','往后铜线收音机手电筒，价再翻半成给你。'],
+          reward:'订单价再升 · 桥洞认可 +5' }
       ]
     },
     may: {
@@ -737,7 +753,15 @@ var CONFIG = {
         { say:['三哥又来收摊位钱了，一个月 10 块。','我这几天周转不开……'],
           kind:'pay10', goal:'替她垫 10 块摊位钱',
           done:['这怎么好意思。','往后我这摊你随时来，分成多给你三成。'],
-          reward:'夜市活工钱 +30% · 夜市认可 +12 · 站前 -3' }
+          reward:'夜市活工钱 +30% · 夜市认可 +12 · 站前 -3' },
+        { say:['三哥带人来掀摊了，说这片他罩的。','你去站前找小胡递个话，保安认理儿。'],
+          kind:'station25', goal:'站前认可到 25，请小胡出面',
+          done:['小胡带俩人往这儿一站，三哥的人蔫了。','好兄弟，这摊保住了。','夜市的活，往后你占大头。'],
+          reward:'夜市活工钱 +50% · 夜市认可 +10' },
+        { say:['这摊子早晚是你的。','再教你一手：咬价的时候，让他先报两次价。'],
+          kind:'visit', goal:'再来跟她学一手',
+          done:['学会了？行，出师了。','往后摆摊，咱俩一个价拿货。'],
+          reward:'谈判经验 +50 · 摆摊咬价更硬气' }
       ]
     },
     hu: {
@@ -755,7 +779,15 @@ var CONFIG = {
         { say:['队里发了个 BP 机，我用不着。','15 块，便宜你。'],
           kind:'buyBp', goal:'花 15 块买他的 BP 机',
           done:['拿好了，别丢。','桥洞那边的说你了，自己掂量。'],
-          reward:'得 BP 机 · 站前认可 +8 · 桥洞 -4' }
+          reward:'得 BP 机 · 站前认可 +8 · 桥洞 -4' },
+        { say:['站里要提个队长，考核看人缘。','你认识的人多，替我在桥洞那头递句好话。'],
+          kind:'bridge25', goal:'桥洞认可到 25，替他递好话',
+          done:['考上了！红袖标都发了。','行，往后你说话，站前我这关好过。'],
+          reward:'站前认可 +10 · 寒潮夜更睁一只眼' },
+        { say:['队里发了新大衣，旧的给你。','桥洞冷，你比站前更需要它。'],
+          kind:'visit', goal:'去谢他一趟',
+          done:['别客气，穿上。','站前认识你，算我的福气。'],
+          reward:'得军大衣一件 · 站前认可 +8 · 桥洞 -2' }
       ]
     },
     /* 第三期主线：找回身份证，回乡才算从正门回 */
@@ -1923,10 +1955,10 @@ function sellValue(){
     id = game.bag[i]; it = CONFIG.items[id];
     if (!it) continue;
     raw += it.price;
-    if (game.flags.liuBuyer && it.cat === 'cloth') cloth += it.price * 0.5;
-    if (game.flags.maOrder && (id === 'copper' || id === 'radio' || id === 'torch')) order += it.price;
+    if (game.flags.liuBuyer && it.cat === 'cloth') cloth += it.price * (game.flags.liuBuyer2 ? 0.8 : 0.5);
+    if (game.flags.maOrder && (id === 'copper' || id === 'radio' || id === 'torch')) order += it.price * (game.flags.maOrder2 ? 1.5 : 1);
   }
-  if (game.flags.maFair) raw *= 1.15;
+  if (game.flags.maFair) raw *= game.flags.maFair2 ? 1.3 : 1.15;
   return Math.round((raw + cloth + order) * 10) / 10;
 }
 
@@ -2219,8 +2251,9 @@ function doJob(){
   if (!d || !d.job) return;
   var jb = d.job;
   var pay = rrInt(jb.pay);
-  /* 阿May 摊位分成：夜市活工钱 +30% */
-  if (jb.kind === 'vend' && game.flags.mayStall) pay = Math.round(pay * 1.3);
+  /* 阿May 摊位分成：夜市活工钱水涨船高 */
+  if (jb.kind === 'vend' && game.flags.mayStall2) pay = Math.round(pay * 1.5);
+  else if (jb.kind === 'vend' && game.flags.mayStall) pay = Math.round(pay * 1.3);
   skillGain('body', 3);
   favAdd('factory', 2);
   game.t += jb.minutes;
@@ -2281,8 +2314,11 @@ function hagglePick(i){
   if (i === 0){            /* 先夸货：货好有加成 */
     if (it.rar >= 1){ pay = d.offer * 1.15; say = '「识货！」加价拿走了。'; }
     else { pay = d.offer * 0.7; say = '「就这破玩意还吹」，压着价拿了。'; }
-  } else if (i === 1){     /* 咬住价：谈判高就赢得多 */
-    if (skillLv('talk') >= 2){ pay = d.offer * 1.25; say = '你不松口，他加了钱。'; }
+  } else if (i === 1){     /* 咬住价：谈判高或阿May出师就赢得多 */
+    if (skillLv('talk') >= 2 || game.flags.mayFriend){
+      pay = d.offer * (game.flags.mayFriend ? 1.35 : 1.25);
+      say = '你不松口，他加了钱。';
+    }
     else if (Math.random() < 0.4){ pay = d.offer; say = '僵了半天，他按原价拿走。'; }
     else say = '他把袖子一甩走了，货还压你手里。';
   } else {                 /* 算了不卖 */
@@ -2528,8 +2564,8 @@ function favAdd(id, n){
 function openCaught(n){
   var coldId = (CONFIG.weather.kinds[game.wToday] || {}).id;
   modal.type = 'caught';
-  /* 小胡线做完：寒潮夜里他睁一只眼闭一只眼 */
-  if (game.flags.huCold && coldId === 'cold' && Math.random() < 0.55){
+  /* 小胡线做完：寒潮夜里他睁一只眼闭一只眼；当上队长后更松 */
+  if (game.flags.huCold && coldId === 'cold' && Math.random() < (game.flags.huCap ? 0.75 : 0.55)){
     modal.data = { npc:n, say:'', result:'小胡认得你，摆摆手：寒潮夜，都进屋去，别让我再看见。' };
     return;
   }
@@ -2627,7 +2663,7 @@ function giveMoney(n){ game.money = Math.round((game.money + n) * 10) / 10; }
 /* 每步任务的完成条件，读当前状态 */
 function questGoalState(qid){
   var st = game.quests[qid] || 0;
-  if (st >= 3) return { ready:false, prog:'', label:'' };
+  if (st >= CONFIG.quests[qid].steps.length) return { ready:false, prog:'', label:'' };
   var kind = CONFIG.quests[qid].steps[st].kind;
   if (kind === 'dump3'){
     var n = Math.min(3, game.ctr.dump || 0);
@@ -2669,15 +2705,27 @@ function questGoalState(qid){
     var m50 = Math.min(50, Math.round(game.money));
     return { ready: game.money >= 50, prog: m50 + '/50', label:'凑 50 块' };
   }
+  if (kind === 'money30'){
+    var m30 = Math.min(30, Math.round(game.money));
+    return { ready: game.money >= 30, prog: m30 + '/30', label:'凑 30 块定金' };
+  }
+  if (kind === 'station25'){
+    var s25 = Math.min(25, game.fav.station || 0);
+    return { ready: (game.fav.station || 0) >= 25, prog: s25 + '/25', label:'站前认可到 25' };
+  }
+  if (kind === 'bridge25'){
+    var b25 = Math.min(25, game.fav.bridge || 0);
+    return { ready: (game.fav.bridge || 0) >= 25, prog: b25 + '/25', label:'桥洞认可到 25' };
+  }
   return { ready:false, prog:'', label:'' };
 }
 
 /* 认可与得罪：帮一家，另一家看在眼里；每步一组配对 [谁, 多少] */
 var QFAV = {
-  liu: [ [['bridge',5],['station',-2]], [['bridge',10],['station',-2]], [['bridge',10]] ],
-  ma:  [ [['factory',8],['bridge',2]],  [['factory',10]],               [['factory',10],['bridge',2]] ],
-  may: [ [['night',8]],                 [['night',5],['station',-2]],   [['night',12],['station',-3]] ],
-  hu:  [ [['station',6],['bridge',-2]], [['station',10],['bridge',-2]], [['station',8],['bridge',-4]] ]
+  liu: [ [['bridge',5],['station',-2]], [['bridge',10],['station',-2]], [['bridge',10]], [['bridge',10]], [['bridge',10]] ],
+  ma:  [ [['factory',8],['bridge',2]],  [['factory',10]],              [['factory',10],['bridge',2]], [['factory',10]], [['bridge',5]] ],
+  may: [ [['night',8]],                 [['night',5],['station',-2]],  [['night',12],['station',-3]], [['night',10]], [['night',5]] ],
+  hu:  [ [['station',6],['bridge',-2]], [['station',10],['bridge',-2]], [['station',8],['bridge',-4]], [['station',10]], [['station',8],['bridge',-2]] ]
 };
 
 function openQuest(qn){
@@ -2694,7 +2742,7 @@ function questAdvance(){
   if (!d || !d.qn || d.phase === 'done') return;
   var qid = d.qn.id;
   var st = game.quests[qid] || 0;
-  if (st >= 3) return;
+  if (st >= CONFIG.quests[qid].steps.length) return;
   var g = questGoalState(qid);
   if (!g.ready) return;
   var step = CONFIG.quests[qid].steps[st];
@@ -2708,6 +2756,7 @@ function questAdvance(){
   else if (kind === 'pay10'){ game.money = Math.max(0, Math.round((game.money - 10) * 10) / 10); }
   else if (kind === 'buyBp'){ game.money = Math.max(0, Math.round((game.money - 15) * 10) / 10); giveItem('bp'); }
   else if (kind === 'pay50'){ game.money = Math.max(0, Math.round((game.money - 50) * 10) / 10); }
+  else if (kind === 'money30'){ game.money = Math.max(0, Math.round((game.money - 30) * 10) / 10); }
   else if (kind === 'night'){
     game.t += 120;
     giveMoney(6);
@@ -2720,7 +2769,15 @@ function questAdvance(){
   if (qid === 'liu' && st === 0) skillGain('scav', 30);
   if (qid === 'may' && st === 1) skillGain('talk', 30);
   if (qid === 'ma' && st === 1) giveMoney(8);
-  if (qid === 'ma' && st === 2) giveMoney(10);
+  /* 人物后半段：每步的实在好处 */
+  if (qid === 'liu' && st === 3) giveItem('glove');
+  if (qid === 'liu' && st === 4){ game.flags.liuBuyer2 = 1; skillGain('scav', 50); }
+  if (qid === 'ma'  && st === 2) game.flags.maFair2 = 1;
+  if (qid === 'ma'  && st === 3) game.flags.maOrder2 = 1;
+  if (qid === 'may' && st === 2) game.flags.mayStall2 = 1;
+  if (qid === 'may' && st === 3){ game.flags.mayFriend = 1; skillGain('talk', 50); }
+  if (qid === 'hu'  && st === 2) game.flags.huCap = 1;
+  if (qid === 'hu'  && st === 3) giveItem('coatArmy');
   /* 主线：拿回身份证，回乡的结局就不一样了 */
   if (qid === 'zhou' && st === 1) game.flags.idCard = 1;
   if (qid === 'zhou' && st === 2) skillGain('talk', 20);
@@ -5899,7 +5956,7 @@ function drawQuestNpc(q){
   } else drawWinterPerson(q, false);
   var gy = q.y * ISO;
   var g = questGoalState(q.id);
-  var ready = (game.quests[q.id] || 0) < 3 && g.ready;
+  var ready = (game.quests[q.id] || 0) < CONFIG.quests[q.id].steps.length && g.ready;
   ctx.font = 'bold 9px "PingFang SC",sans-serif';
   var tw = ctx.measureText(q.name).width + 10;
   var ty = gy - CONFIG.hero.h * (q.look.scale || 1) * 1.12 - 8;
@@ -5968,7 +6025,7 @@ function drawQuestPanel(){
   ctx.fillText(qn.name, p.x + 66, p.y + 52 * UI);
   ctx.fillStyle = TICKET.muted;
   ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC",sans-serif';
-  ctx.fillText(q.where + (st >= 3 ? ' · 都办完了' : ' · 第 ' + (st + 1) + ' 步 / 共 3 步'), p.x + 66, p.y + 71 * UI);
+  ctx.fillText(q.where + (st >= q.steps.length ? ' · 都办完了' : ' · 第 ' + (st + 1) + ' 步 / 共 ' + q.steps.length + ' 步'), p.x + 66, p.y + 71 * UI);
   /* 台词：一行一句，像他说出口的 */
   var lines = d.phase === 'done' ? d.doneLines : (st >= 3 ? [q.idle] : q.steps[st].say);
   var y = p.y + 104 * UI, i;
@@ -6016,10 +6073,10 @@ function drawQuestListPanel(){
     ctx.fillText(qn.name + '（' + q.where + '）', r.x + 10, r.y + 15 * UI, r.w - 20);
     ctx.fillStyle = TICKET.muted;
     ctx.font = Math.round(10 * UI) + 'px "PingFang SC",sans-serif';
-    var sub = st >= 3 ? '都办完了' : (g.label + (g.prog ? '（' + g.prog + '）' : ''));
-    ctx.fillText((st >= 3 ? '' : '第 ' + (st + 1) + ' 步 · ') + sub, r.x + 10, r.y + 33 * UI, r.w - 20);
+    var sub = st >= q.steps.length ? '都办完了' : (g.label + (g.prog ? '（' + g.prog + '）' : ''));
+    ctx.fillText((st >= q.steps.length ? '' : '第 ' + (st + 1) + ' 步 · ') + sub, r.x + 10, r.y + 33 * UI, r.w - 20);
     /* 这步能办就画个红点提醒 */
-    if (st < 3 && g.ready){
+    if (st < q.steps.length && g.ready){
       ctx.fillStyle = '#a03a2c';
       ctx.beginPath(); ctx.arc(r.x + r.w - 14, r.y + r.h / 2, 5, 0, 6.2832); ctx.fill();
     }
