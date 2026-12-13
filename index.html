@@ -819,15 +819,15 @@ function updateGame(dt){
   var gm = dt * (1440 / CONFIG.time.realSecondsPerDay);
   var night = isNight();
   game.t += gm;
-  game.food -= 0.045 * gm;
-  game.warmth -= (night ? 0.042 : 0.026) * gm;
-  game.clean -= 0.0042 * gm;
-  game.mood -= 0.0075 * gm;
+  game.food -= 0.025 * gm;
+  game.warmth -= (night ? 0.03 : 0.018) * gm;
+  game.clean -= 0.003 * gm;
+  game.mood -= 0.005 * gm;
   var drain = 0;
-  if (game.food < 20) drain += 0.022;
-  if (game.warmth < 25) drain += 0.02;
-  if (game.clean < 18) drain += 0.008;
-  if (game.mood < 15) drain += 0.008;
+  if (game.food < 20) drain += 0.014;
+  if (game.warmth < 25) drain += 0.014;
+  if (game.clean < 18) drain += 0.005;
+  if (game.mood < 15) drain += 0.005;
   game.health -= drain * gm;
   game.food = clamp(game.food, 0, 100);
   game.warmth = clamp(game.warmth, 0, 100);
@@ -2238,9 +2238,9 @@ function drawViaduct(){
     ctx.fillRect(px - s / 2 - 6, gy - 14, s + 12, 14);
   }
 
-  /* 桥面：主角在桥下时几乎透明，桥洞口看得清里面 */
-  var under = (hero.y > CONFIG.viaduct.y - 460);
-  ctx.globalAlpha = under ? 0.12 : 0.8;
+  /* 桥面：主角走到桥洞这一带时几乎透明，桥洞口看得清里面 */
+  var under = (hero.y > CONFIG.viaduct.y - 1030);
+  ctx.globalAlpha = under ? 0.08 : 0.85;
   ctx.fillStyle = '#7d7b74';
   ctx.fillRect(v.x0, topY - half, v.x1 - v.x0, half * 2);
   ctx.fillStyle = '#62605a';
@@ -2376,6 +2376,17 @@ function drawMiniMap(){
   ctx.globalAlpha = 1;
   var px = m.x + 4 + (hero.x / CONFIG.world.w) * iw;
   var py = m.y + 4 + (hero.y / CONFIG.world.h) * ih;
+  /* 铺子位置：回收站绿、吃的橙、窝蓝 */
+  var i;
+  for (i = 0; i < CONFIG.shops.length; i++){
+    var s = CONFIG.shops[i];
+    var sx = m.x + 4 + (s.x / CONFIG.world.w) * iw;
+    var sy = m.y + 4 + (s.y / CONFIG.world.h) * ih;
+    ctx.fillStyle = (s.kind === 'recycle') ? '#8fc07a' : (s.kind === 'nest' ? '#7a9ad8' : '#e0a85a');
+    ctx.beginPath();
+    ctx.arc(sx, sy, 2.6 * UI, 0, 6.2832);
+    ctx.fill();
+  }
   ctx.fillStyle = '#e8452f';
   ctx.beginPath();
   ctx.arc(px, py, 3.2 * UI, 0, 6.2832);
@@ -2999,6 +3010,20 @@ function drawBigMap(){
   /* 主角 */
   var hx = p.x + (hero.x / CONFIG.world.w) * p.w;
   var hy = p.y + (hero.y / CONFIG.world.h) * p.h;
+  /* 铺子：点在图上也标名字，找得到才能卖货吃饭睡觉 */
+  var si;
+  for (si = 0; si < CONFIG.shops.length; si++){
+    var sh = CONFIG.shops[si];
+    var sx2 = p.x + (sh.x / CONFIG.world.w) * p.w;
+    var sy2 = p.y + (sh.y / CONFIG.world.h) * p.h;
+    ctx.fillStyle = (sh.kind === 'recycle') ? '#4a7a3a' : (sh.kind === 'nest' ? '#3a5a8a' : '#8a5a24');
+    ctx.beginPath();
+    ctx.arc(sx2, sy2, 3.6 * ls, 0, 6.2832);
+    ctx.fill();
+    ctx.font = Math.round(10 * ls) + 'px "PingFang SC",sans-serif';
+    ctx.fillStyle = '#1f1a15';
+    ctx.fillText(sh.kind === 'recycle' ? '回收' : (sh.kind === 'nest' ? '窝' : '吃'), sx2, sy2 - 9 * ls);
+  }
   ctx.fillStyle = '#e8452f';
   ctx.beginPath();
   ctx.arc(hx, hy, 4.5 * ls, 0, 6.2832);
