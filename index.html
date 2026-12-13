@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v21',
+  version: 'v22',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -4180,7 +4180,9 @@ function drawEnamel(r, color, radius){
 function drawJoystick(){
   var travel = STICK.r - STICK.kr;
   var x = STICK.x, y = STICK.y, r = STICK.r;
+  var on = stickId !== null;
   ctx.save();
+  ctx.globalAlpha = on ? 1 : 0.45;
   ctx.fillStyle = 'rgba(36,55,61,.32)';
   ctx.beginPath(); ctx.arc(x, y, r - 2, 0, 6.2832); ctx.fill();
   ctx.strokeStyle = 'rgba(241,232,204,.67)'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -8195,6 +8197,9 @@ function stopStick(){
   stickId = null;
   input.x = 0;
   input.y = 0;
+  /* 浮动摇杆松手回家，下次在哪儿按就出现在哪儿 */
+  STICK.x = STICK.hx;
+  STICK.y = STICK.hy;
 }
 function stopBtn(){ btnId = null; }
 function dropInput(){
@@ -8241,10 +8246,11 @@ function onStart(e){
     }
     return;
   }
-  if (stickId === null &&
-      (inCircle(p.x, p.y, STICK.x, STICK.y, STICK.r + 64) ||
-       (p.x < viewW * 0.52 && p.y > viewH * 0.4))){
+  /* 浮动摇杆：左手边随便按哪儿，摇杆就出现在哪儿（避开顶上的状态栏） */
+  if (stickId === null && p.x < viewW * 0.55 && p.y > SAFE.top + 64){
     stickId = e.pointerId;
+    STICK.x = clamp(p.x, SAFE.left + STICK.r + 4, viewW - STICK.r - 4);
+    STICK.y = clamp(p.y, SAFE.top + STICK.r + 4, viewH - SAFE.bottom - STICK.r - 4);
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
     updateStick(p.x, p.y);
   }
@@ -8265,9 +8271,16 @@ function updateStick(px, py){
   var d = Math.sqrt(dx * dx + dy * dy);
   var max = STICK.r;
   if (d < 7){ input.x = 0; input.y = 0; return; }   /* 死区，手抖不动 */
-  if (d > max){ dx = dx * max / d; dy = dy * max / d; }
-  input.x = dx / max;
-  input.y = dy / max;
+  if (d > max){
+    /* 底座跟着手指走：滑多远都跟手，摇杆头一直贴在圈边上 */
+    STICK.x += dx * (d - max) / d;
+    STICK.y += dy * (d - max) / d;
+    input.x = dx / d;
+    input.y = dy / d;
+  } else {
+    input.x = dx / max;
+    input.y = dy / max;
+  }
 }
 
 function onMove(e){
@@ -8388,8 +8401,11 @@ function resize(){
   /* 摇杆直径 110、互动键直径 84：固定大小，不跟屏幕放大，整体上移避开底边和徽标 */
   STICK.r = 55;
   STICK.kr = 24;
-  STICK.x = SAFE.left + 16 + STICK.r;
-  STICK.y = viewH - SAFE.bottom - 96;
+  /* 浮动摇杆的家：不用时提示画在这儿，按住哪儿就出现在哪儿 */
+  STICK.hx = SAFE.left + 16 + STICK.r;
+  STICK.hy = viewH - SAFE.bottom - 170;
+  STICK.x = STICK.hx;
+  STICK.y = STICK.hy;
 
   BTN.r = 42;
   BTN.x = viewW - SAFE.right - 16 - BTN.r;
@@ -8446,7 +8462,7 @@ function boot(){
 }
 
 function drawToast0(loaded){
-  showToast(CONFIG.version + ' · ' + (loaded ? '接着上次继续 · 兜里 ' + game.money.toFixed(1) + ' 元' : '左下摇杆走 · 靠近垃圾桶点互动'));
+  showToast(CONFIG.version + ' · ' + (loaded ? '接着上次继续 · 兜里 ' + game.money.toFixed(1) + ' 元' : '左手边按住哪儿就能走 · 靠近垃圾桶点互动'));
   toast.t = 4;
 }
 
