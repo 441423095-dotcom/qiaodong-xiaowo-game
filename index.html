@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v11',
+  version: 'v12',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -1547,72 +1547,114 @@ function sleepNow(){
 
 /* ---------------- 逻辑层：交谈与 QTE ---------------- */
 function openTalk(n){
-  if (!n.likes){
-    n.likes = [];
-    for (var i = 0; i < CONFIG.talk.topics.length; i++) n.likes.push(Math.random() < 0.55);
+  if (!n.persona){
+    n.persona = CONFIG.people[Math.abs(Math.round(n.ax*.07 + n.ay*.13)) % CONFIG.people.length];
+    n.mood = Math.abs(Math.round(n.ax*.11 + n.ay*.05)) % CONFIG.moods.length;
+    n.patience = clamp(30 + (game.clean > 55 ? 8 : 0) + charmNow(), 0, 100);
+    n.used = {};
+    n.opts = [0, 1, 2, 3];
+    n.line = pick(CONFIG.talkLines.greet);
   }
-  if (n.patience === undefined) n.patience = CONFIG.talk.patienceStart;
   modal.type = 'talk';
-  modal.data = { npc: n, said: [], asked: false, result: '', color: '#cfc4a8' };
+  modal.data = { npc:n, say:'', pop:0, result:'', color:TICKET.ink, asked:n.patience >= CONFIG.talkNeed };
   qte.on = false;
 }
 
-function talkTopic(i){
+/* 选一句说出口的话：他接一句，耐心涨或掉，用过的换成新选项 */
+function talkPick(slot){
   var d = modal.data;
-  if (!d || d.asked) return;
-  var n = d.npc;
-  var like = n.likes[i];
-  n.patience = clamp(n.patience + (like ? CONFIG.talk.topicUp : -CONFIG.talk.topicDown), 0, 100);
-  d.said.push({
-    name: CONFIG.talk.topics[i].name,
-    text: like ? pick(CONFIG.talk.good) : pick(CONFIG.talk.bad),
-    like: like
-  });
-  if (d.said.length > 2) d.said.shift();
+  if (!d || qte.on) return;
+  var n = d.npc, i = n.opts[slot];
+  if (i === undefined) return;
+  var opt = CONFIG.talkOpts[i];
+  var used = n.used[opt.id] || 0;
+  var like = n.persona.like === opt.id;
+  var moodK = n.mood === 0 ? 1.2 : (n.mood === 3 ? 0.6 : 1);
+  var gain = CONFIG.talkGain[Math.min(2, used)] * (like ? 1 : -0.65) * moodK;
+  n.patience = clamp(n.patience + gain, 0, 100);
+  n.used[opt.id] = used + 1;
+  skillGain('talk', 1);
+  d.say = opt.say;
+  n.line = pick(CONFIG.talkLines[opt.line] || CONFIG.talkLines.greet);
+  d.pop = 1;
+  d.color = like ? '#2f5a3a' : '#7a3a2a';
+  d.result = like ? '+' + Math.round(gain) + ' 耐心' : Math.round(gain) + ' 耐心';
+  /* 这一格换成一个没聊过的选项 */
+  var pool = [], k;
+  for (k = 0; k < CONFIG.talkOpts.length; k++){
+    if (k === i || n.opts.indexOf(k) >= 0) continue;
+    pool.push(k);
+  }
+  if (pool.length) n.opts[slot] = pool[Math.floor(Math.random() * pool.length)];
+  d.asked = n.patience >= CONFIG.talkNeed;
 }
 
-function talkRequest(){
+/* 请求 / 交易 / 偷窃 */
+function talkAction(kind){
   var d = modal.data;
-  if (!d || d.asked) return;
-  if (d.npc.patience < CONFIG.talk.patienceNeed){
-    showToast('耐心还不够，多聊两句');
+  if (!d) return;
+  var n = d.npc;
+  if (n.patience < CONFIG.talkNeed){
+    showToast('耐心还不够，先聊到 ' + CONFIG.talkNeed);
     return;
   }
-  d.asked = true;
-  qte.on = true;
-  qte.pos = 0;
-  qte.dir = 1;
-  d.result = '游标在跑，点「停」试一次';
-  d.color = '#cfc4a8';
+  if (kind === 'ask'){
+    qte.on = true; qte.pos = 0; qte.dir = 1;
+    d.say = '那……能给我点吗？';
+  } else if (kind === 'trade'){
+    var best = -1, bestP = 0, i;
+    for (i = 0; i < game.bag.length; i++){
+      var it = CONFIG.items[game.bag[i]];
+      if (it && it.price > bestP){ bestP = it.price; best = i; }
+    }
+    if (best < 0){ showToast('包里没东西可卖'); return; }
+    var id = game.bag[best];
+    game.bag.splice(best, 1);
+    var pay = Math.round(bestP * (1.1 + skillLv('talk') * 0.05) * 10) / 10;
+    game.money = Math.round((game.money + pay) * 10) / 10;
+    n.patience = clamp(n.patience - 4, 0, 100);
+    skillGain('talk', 2);
+    d.say = CONFIG.items[id].name + '啊，给你 ' + pay + ' 块。';
+    d.pop = 1;
+  } else if (kind === 'steal'){
+    var chance = 0.3 + skillLv('steal') * 0.09;
+    skillGain('steal', 2);
+    if (Math.random() < chance){
+      var cash = rrInt([2, 7]);
+      game.money = Math.round((game.money + cash) * 10) / 10;
+      n.patience = clamp(n.patience - 18, 0, 100);
+      d.say = '他掏口袋的工夫，你摸走 ' + cash + ' 块。';
+      d.pop = 1;
+    } else {
+      n.patience = clamp(n.patience - 40, 0, 100);
+      n.gone = 90;
+      d.say = '他一把抓住你手腕：干啥呢！';
+      d.pop = 1;
+      d.result = '被赶走了';
+    }
+  }
 }
 
 function qteStop(){
   var d = modal.data;
   if (!d || !qte.on) return;
   qte.on = false;
-  var p = qte.pos, n = d.npc, money = 0;
-  if (p > 45 && p < 55){
-    money = rrInt(CONFIG.talk.money.big);
-    d.result = '他愣了一下，掏出 ' + money + ' 元给你（大成功）';
-    d.color = '#5a8fd8';
-  } else if (p > 33 && p < 67){
-    money = rrInt(CONFIG.talk.money.ok);
-    d.result = '他摸出 ' + money + ' 元（成功）';
-    d.color = '#5f9a62';
-  } else if (p > 15 && p < 85){
-    d.result = '他摇摇头，说手头也紧（没效果）';
-    d.color = '#d0c6aa';
-  } else {
-    n.patience = clamp(n.patience - 40, 0, 100);
-    n.gone = 60;
-    d.result = '他脸一沉，' + CONFIG.talk.leave + '（翻脸）';
-    d.color = '#b4534a';
-  }
-  if (money > 0){
+  var n = d.npc;
+  var lv = skillLv('talk');
+  var half = 9 + lv * 2.2;
+  var inZone = Math.abs(qte.pos - 50) <= half;
+  if (inZone){
+    var money = rrInt([1, 2 + lv]);
     game.money = Math.round((game.money + money) * 10) / 10;
-    game.mood = clamp(game.mood + 6, 0, 100);
-    skillGain('talk', 2);
+    n.patience = clamp(n.patience - 6, 0, 100);
+    skillGain('talk', 3);
+    d.say = '他掏出 ' + money + ' 块：拿着吧。';
+  } else {
+    n.patience = clamp(n.patience - 22, 0, 100);
+    d.say = '他摇摇头：手头也紧。';
   }
+  d.pop = 1;
+  d.asked = 1;
 }
 
 /* ---------------- 逻辑层：打零工与开春结局 ---------------- */
@@ -1788,21 +1830,20 @@ function modalTap(x, y, held){
     return;
   }
   if (modal.type === 'talk'){
-    p = modalPanel(360, 520);
+    p = talkPanelRect();
     cb = closeBtnRect(p);
     if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
     if (qte.on){
-      r = qteRect(p);
-      if (inRect(x, y, r.x - 20, r.y - 40, r.w + 40, r.h + 80)){ qteStop(); return; }
+      if (inRect(x, y, p.x + 16, p.y + p.h - 176 * UI, p.w - 32, 56 * UI)){ qteStop(); return; }
       return;
     }
-    for (i = 0; i < CONFIG.talk.topics.length; i++){
-      r = topicRect(p, i);
-      if (inRect(x, y, r.x, r.y, r.w, r.h)){ talkTopic(i); return; }
+    for (i = 0; i < 4; i++){
+      r = talkOptRect(p, i);
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ talkPick(i); return; }
     }
-    if (modal.data && !modal.data.asked && modal.data.npc.patience >= CONFIG.talk.patienceNeed){
-      r = requestRect(p);
-      if (inRect(x, y, r.x, r.y, r.w, r.h)){ talkRequest(); return; }
+    for (i = 0; i < 3; i++){
+      r = talkActRect(p, i);
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ talkAction(['ask', 'trade', 'steal'][i]); return; }
     }
     return;
   }
@@ -4065,6 +4106,147 @@ function drawClosetPanel(){
   ctx.textAlign = 'left'; ctx.fillStyle = TICKET.muted;
   ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC",sans-serif';
   ctx.fillText('保暖 ' + clothesWarm() + '　魅力 ' + charmNow() + '　破得越多越不保暖', p.x + 16, p.y + p.h - 22 * UI, p.w - 32);
+}
+
+function talkPanelRect(){
+  var w = Math.min(viewW - 12, 520);
+  var h = Math.min(Math.max(viewH * 0.5, 320), 420);
+  return { x: (viewW - w) / 2, y: viewH - SAFE.bottom - h - 8, w: w, h: h };
+}
+function talkOptRect(p, k){
+  var w = (p.w - 40) / 2, h = 46 * UI;
+  var oy = p.y + p.h - 2 * h - 26 * UI;
+  return { x: p.x + 14 + (k % 2) * (w + 12), y: oy + Math.floor(k / 2) * (h + 8), w: w, h: h };
+}
+function talkActRect(p, i){
+  var w = (p.w - 32) / 3;
+  return { x: p.x + 16 + i * (w + 4), y: p.y + p.h - 148 * UI, w: w, h: 32 * UI };
+}
+function talkBubbleRect(p){
+  var fs = Math.round(72 * UI);
+  return { x: p.x + fs + 24, y: p.y + 52 * UI, w: p.w - fs - 40, h: 56 * UI };
+}
+
+/* 头像：按身份画，耐心高笑、不耐烦皱眉 */
+function drawTalkFace(n, x, y, s){
+  var ps = n.persona, happy = n.patience >= CONFIG.talkNeed, mad = n.patience < 25;
+  fillA(x, y, s, s, '#e9dcc0', 1);
+  ctx.strokeStyle = TICKET.rule; ctx.lineWidth = 1.5;
+  roundRect(x, y, s, s, 8); ctx.stroke();
+  var cx = x + s / 2, cy = y + s * 0.5;
+  /* 肩、衣领 */
+  fillA(x + s * 0.08, y + s * 0.74, s * 0.84, s * 0.26, ps.coat, 1);
+  fillA(x + s * 0.3, y + s * 0.72, s * 0.4, s * 0.08, shade(ps.coat, 0.24), 1);
+  /* 脸 */
+  artOval(cx, cy, s * 0.2, s * 0.23, '#e3b98f');
+  /* 帽子 */
+  artOval(cx, cy - s * 0.16, s * 0.23, s * 0.11, ps.hat);
+  fillA(cx - s * 0.23, cy - s * 0.16, s * 0.46, s * 0.05, shade(ps.hat, -0.2), 1);
+  /* 眼睛 */
+  ctx.strokeStyle = '#3a2a20'; ctx.lineWidth = Math.max(1.2, s * 0.026);
+  ctx.beginPath();
+  if (happy){
+    ctx.arc(cx - s * 0.08, cy - s * 0.02, s * 0.045, Math.PI, 6.2832);
+    ctx.arc(cx + s * 0.08, cy - s * 0.02, s * 0.045, Math.PI, 6.2832);
+  } else if (mad){
+    ctx.moveTo(cx - s * 0.12, cy - s * 0.05); ctx.lineTo(cx - s * 0.04, cy - s * 0.02);
+    ctx.moveTo(cx + s * 0.12, cy - s * 0.05); ctx.lineTo(cx + s * 0.04, cy - s * 0.02);
+  } else {
+    ctx.moveTo(cx - s * 0.11, cy - s * 0.03); ctx.lineTo(cx - s * 0.04, cy - s * 0.03);
+    ctx.moveTo(cx + s * 0.04, cy - s * 0.03); ctx.lineTo(cx + s * 0.11, cy - s * 0.03);
+  }
+  ctx.stroke();
+  /* 嘴 */
+  ctx.beginPath();
+  if (happy) ctx.arc(cx, cy + s * 0.08, s * 0.05, 0.2, 2.9);
+  else if (mad) ctx.arc(cx, cy + s * 0.14, s * 0.05, 3.5, 5.9);
+  else { ctx.moveTo(cx - s * 0.05, cy + s * 0.11); ctx.lineTo(cx + s * 0.05, cy + s * 0.11); }
+  ctx.stroke();
+}
+
+function drawTalkPanel(){
+  var d = modal.data, n = d.npc, ps = n.persona;
+  var p = talkPanelRect(), fs = Math.round(72 * UI), i;
+  panelFrame(p);
+  panelClose(p);
+  drawTalkFace(n, p.x + 12, p.y + 12, fs);
+  /* 名字 · 身份 · 心情 */
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = TICKET.ink;
+  ctx.font = 'bold ' + Math.round(13.5 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+  ctx.fillText(ps.name + ' · ' + ps.role, p.x + fs + 26, p.y + 28 * UI, p.w - fs - 46);
+  ctx.fillStyle = TICKET.muted;
+  ctx.font = Math.round(11 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillText(CONFIG.moods[n.mood] + (n.patience >= CONFIG.talkNeed ? ' · 愿意听你说' : ''), p.x + fs + 26, p.y + 48 * UI, p.w - fs - 46);
+  /* 聊天泡泡 */
+  var b = talkBubbleRect(p);
+  fillA(b.x, b.y, b.w, b.h, '#f4e8ca', 1);
+  ctx.strokeStyle = TICKET.rule; ctx.lineWidth = 1.2;
+  roundRect(b.x, b.y, b.w, b.h, 8); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(b.x, b.y + b.h * 0.4);
+  ctx.lineTo(b.x - 6 * UI, b.y + b.h * 0.5);
+  ctx.lineTo(b.x, b.y + b.h * 0.6);
+  ctx.fillStyle = '#f4e8ca'; ctx.fill();
+  ctx.fillStyle = TICKET.ink;
+  ctx.font = Math.round(12 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(d.say || n.line, b.x + 10, b.y + b.h * 0.42, b.w - 20);
+  if (d.result){
+    ctx.fillStyle = shade(d.color, -0.2);
+    ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillText(d.result, b.x + 10, b.y + b.h * 0.76, b.w - 20);
+  }
+  /* 耐心条 */
+  var py = p.y + p.h - 196 * UI, pw = p.w - 28;
+  fillA(p.x + 14, py, pw, 10 * UI, 'rgba(60,48,36,0.2)', 1);
+  var rat = clamp(n.patience / 100, 0, 1);
+  ctx.fillStyle = n.patience >= CONFIG.talkNeed ? '#5f8f56' : '#b08a3a';
+  roundRect(p.x + 14, py, pw * rat, 10 * UI, 4); ctx.fill();
+  ctx.fillStyle = TICKET.ink;
+  ctx.font = Math.round(10 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText('耐心 ' + Math.round(n.patience) + ' / ' + CONFIG.talkNeed + ' 解锁', p.x + p.w - 14, py + 5 * UI);
+  /* 动作三个 / QTE */
+  if (qte.on){
+    var qr = { x: p.x + 16, y: p.y + p.h - 152 * UI, w: p.w - 32, h: 14 * UI };
+    fillA(qr.x, qr.y, qr.w, qr.h, '#2a2824', 1);
+    var half = 9 + skillLv('talk') * 2.2;
+    fillA(qr.x + qr.w * (50 - half) / 100, qr.y, qr.w * half * 2 / 100, qr.h, '#5f9a62', 1);
+    ctx.fillStyle = '#fff6dc';
+    ctx.fillRect(qr.x + qr.w * qte.pos / 100 - 1.5, qr.y - 4, 3, qr.h + 8);
+    ctx.fillStyle = TICKET.ink;
+    ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('点「停」，指针落绿区就成', p.x + p.w / 2, qr.y + qr.h + 12 * UI);
+  } else {
+    var names = ['请求给点', '卖他东西', '顺手拿点'];
+    for (i = 0; i < 3; i++){
+      var r = talkActRect(p, i);
+      var on = n.patience >= CONFIG.talkNeed;
+      panelButton(r, names[i], on ? (i === 2 ? '#6d3a32' : TICKET.blue) : '#756b58');
+      if (!on){
+        ctx.fillStyle = 'rgba(248,240,218,0.85)';
+        ctx.font = Math.round(9 * UI) + 'px "PingFang SC",sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('耐心到 ' + CONFIG.talkNeed, r.x + r.w / 2, r.y + r.h / 2);
+      }
+    }
+  }
+  /* 2x2 说出口的话 */
+  for (i = 0; i < 4; i++){
+    var or2 = talkOptRect(p, i);
+    var oi = n.opts[i];
+    if (oi === undefined) continue;
+    var used = (n.used[CONFIG.talkOpts[oi].id] || 0);
+    fillA(or2.x, or2.y, or2.w, or2.h, used ? '#cfc3a6' : '#f4e8ca', 1);
+    ctx.strokeStyle = used ? '#a89a78' : TICKET.rule; ctx.lineWidth = 1.2;
+    roundRect(or2.x, or2.y, or2.w, or2.h, 6); ctx.stroke();
+    ctx.fillStyle = used ? '#8a7c60' : '#3a3024';
+    ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(CONFIG.talkOpts[oi].say, or2.x + or2.w / 2, or2.y + or2.h / 2, or2.w - 12);
+  }
 }
 
 function drawMenuPanel(){
@@ -7263,7 +7445,7 @@ window.__t = {
   findTarget: findTarget, pressInteract: pressInteract,
   openDumpster: openDumpster, revealCell: revealCell,
   openRecycle: openRecycle, sellAll: sellAll, openFood: openFood, buyFood: buyFood,
-  openTalk: openTalk, talkTopic: talkTopic, talkRequest: talkRequest, qteStop: qteStop,
+  openTalk: openTalk, talkPick: talkPick, talkAction: talkAction, qteStop: qteStop,
   qte: function(){ return qte; },
   openNest: openNest, nestInstall: nestInstall, sleepNow: sleepNow, nestWarm: nestWarm,
   saveGame: saveGame, loadGame: loadGame, resetGame: resetGame,
