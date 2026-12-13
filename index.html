@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v20',
+  version: 'v21',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -291,6 +291,9 @@ var CONFIG = {
     {type:'lamp', x:3440, y:2760}, {type:'lamp', x:3440, y:3000},
     {type:'lamp', x:3560, y:3140}, {type:'lamp', x:3820, y:3140},
     {type:'trashpile', x:3760, y:3230}, {type:'bikepark', x:3520, y:3230},
+    /* 第 4 步：桥洞分拣台、夜市摆摊车 */
+    {type:'sortbench', x:1260, y:3320},
+    {type:'stallcart', x:3700, y:2950},
     /* 废厂：树和垃圾 */
     {type:'tree', x:3760, y:420}, {type:'tree', x:4020, y:380},
     {type:'trashpile', x:3840, y:520}, {type:'trashpile', x:4060, y:560},
@@ -401,7 +404,11 @@ var CONFIG = {
     hatFur:   { name:'棉帽', short:'帽', color:'#4a463c', price:1.8, cat:'cloth', wt:0.3, rar:1, ic:'hatitem',
                 wear:'hat', warm:6, charm:1, dc:'#4a463c' },
     pantsOld: { name:'旧棉裤', short:'裤', color:'#3a3f48', price:1.6, cat:'cloth', wt:0.9, rar:0, ic:'pants',
-                wear:'pants', warm:5, charm:1, dc:'#3a3f48' }
+                wear:'pants', warm:5, charm:1, dc:'#3a3f48' },
+    /* 第 4 步：分拣台洗出来的 */
+    clothC: { name:'洗净的旧衣', short:'衣', color:'#a88a7a', price:3.2, cat:'cloth', wt:0.8, rar:1, ic:'cloth',
+              wear:'coat', warm:8, charm:2, dc:'#a88a7a' },
+    quiltC: { name:'晒过的棉被', short:'被', color:'#c8b898', price:6.5, cat:'cloth', wt:2.2, rar:1, ic:'quilt', warm:3 }
   },
 
   /* 各片区翻出来的东西：按地点出货 */
@@ -497,7 +504,16 @@ var CONFIG = {
     { kind:'carry', name:'车站搬运', x:1020, y:1420, w:70, d:50, h:44,
       pay:[8,15], minutes:150, hunger:12, health:5, line:'扛了一下午麻袋，肩膀磨红了。' },
     { kind:'vend',  name:'夜市摆摊', x:3620, y:3060, w:80, d:54, h:46,
-      pay:[10,18], minutes:180, hunger:10, health:4, line:'在夜市帮人守摊，吆喝了半宿。' }
+      pay:[10,18], minutes:180, hunger:10, health:4, line:'在夜市帮人守摊，吆喝了半宿。' },
+    /* 第 4 步：带小游戏的零工，干净程度不够人家不要 */
+    { kind:'market', name:'菜市场搬货', x:2470, y:1600, w:70, d:50, h:44,
+      pay:[4,10], minutes:150, hunger:12, health:4, line:'搬了一下午菜筐，肩膀压出印子。',
+      minClean:60, game:{ rounds:5, speed:92, base:4, per:2.4, skill:'body',
+        tip:'菜筐抛过来，落绿区接住；砸了摔一筐' } },
+    { kind:'wash', name:'面馆洗碗', x:2020, y:1795, w:64, d:46, h:40,
+      pay:[2,6], minutes:120, hunger:8, health:2, line:'洗了两钟头碗，手上全是裂口。',
+      minClean:55, game:{ rounds:6, speed:128, base:2, per:1.6, skill:'craft',
+        tip:'碗转过来，落绿区接住；脱手就碎' } }
   ],
 
   /* 攒够 600 块，开春三选一 */
@@ -673,6 +689,26 @@ var CONFIG = {
       ]
     }
   },
+
+  /* 第 4 步：随机事件，一天一两个，有选项有后果 */
+  events: [
+    { id:'drink',   name:'工友请喝酒',   text:'下工路上，一块扛包的工友拉住你：「走，喝二两，暖暖身子再回去！」',
+      a:'喝二两', b:'婉拒了' },
+    { id:'chaxin',  name:'查证的来了',   text:'两个穿制服的在路口拦人：「暂住证！拿出来看看。」你哪来的证。',
+      a:'掏 5 块求个方便', b:'甩开就跑' },
+    { id:'letter',  name:'一封没寄出的信', text:'废纸堆里掉出一封信，邮票贴好了没寄出去，字迹被水洇过。',
+      a:'坐在台阶上念完', b:'送到派出所去' },
+    { id:'baohu',   name:'三哥收账',     text:'台球厅门口，三哥的人斜着眼：「这片摆摊的都懂规矩，你也不小气吧？」',
+      a:'交 8 块买清净', b:'咬着牙顶回去' },
+    { id:'soup',    name:'一碗热汤面',   text:'市场口的大妈看了你半天：「孩子，一天没吃热乎的吧？」端来一碗面。',
+      a:'接过来吃完', b:'谢过大妈，端去给刘婶' },
+    { id:'jieqian', name:'老乡开口借钱', text:'一块儿等活的河南老乡搓着手：「兄弟，差 3 块买张票，回头一定还。」',
+      a:'借他 3 块', b:'摊了摊手' },
+    { id:'du',      name:'炉子烧得旺',   text:'寒夜里桥洞的炉子烧得正旺，风门关着，暖是暖，头有点发晕。',
+      a:'掀开塑料布透气', b:'再睡一会儿，暖和' },
+    { id:'caipiao', name:'半张彩票',     text:'垃圾箱边捡到半张彩票，日期就是明天开奖。',
+      a:'收着，明天看开奖', b:'揉了扔了' }
+  ],
 
   saveKey: 'qiaodong.save.v1',
 
@@ -1041,6 +1077,8 @@ function initLayout(){
     else if (pr.type === 'pole') obstacles.push({ x: pr.x, y: pr.y, w: 14, d: 12 });
     else if (pr.type === 'tree') obstacles.push({ x: pr.x, y: pr.y, w: 20, d: 16 });
     else if (pr.type === 'phone') obstacles.push({ x: pr.x, y: pr.y, w: 30, d: 18 });
+    else if (pr.type === 'sortbench') obstacles.push({ x: pr.x, y: pr.y, w: 40, d: 24 });
+    else if (pr.type === 'stallcart') obstacles.push({ x: pr.x, y: pr.y, w: 46, d: 28 });
   }
 
   /* 8. 任务线 NPC：站在自己的地盘，被楼挡住就往下挪，直到站得下 */
@@ -1159,7 +1197,8 @@ function newGameState(){
     heat: 0,
     quests: { liu:0, ma:0, may:0, hu:0 },
     ctr: { dump:0, dumpArm:0, maSold:0, maArm:0 },
-    flags: { liuBuyer:0, maFair:0, maOrder:0, mayStall:0, huCold:0 }
+    flags: { liuBuyer:0, maFair:0, maOrder:0, mayStall:0, huCold:0, loan:0, lottery:0 },
+    evT: 640
   };
 }
 
@@ -1190,7 +1229,7 @@ function saveGame(){
       wToday:game.wToday, wTomorrow:game.wTomorrow, wDay:game.wDay, ended:game.ended,
       skills:game.skills, clothes:game.clothes, stink:game.stink,
       fav:game.fav, heat:game.heat,
-      quests:game.quests, ctr:game.ctr, flags:game.flags
+      quests:game.quests, ctr:game.ctr, flags:game.flags, evT:game.evT
     }));
   } catch(e){}
 }
@@ -1221,6 +1260,7 @@ function loadGame(){
     if (o.quests) for (var qk in game.quests) if (typeof o.quests[qk] === 'number') game.quests[qk] = o.quests[qk];
     if (o.ctr) for (var ck in game.ctr) if (typeof o.ctr[ck] === 'number') game.ctr[ck] = o.ctr[ck];
     if (o.flags) for (var fl in game.flags) if (typeof o.flags[fl] === 'number') game.flags[fl] = o.flags[fl];
+    if (typeof o.evT === 'number') game.evT = o.evT;
     if (typeof o.x === 'number' && typeof o.y === 'number'){
       hero.x = o.x; hero.y = o.y;
     }
@@ -1440,6 +1480,19 @@ function findTarget(){
     bestD = dist;
     best = { kind:'dumpster', label:'翻找', obj:d };
   }
+  /* 分拣台与摆摊车：也是最近的一个算数 */
+  for (i = 0; i < CONFIG.props.length; i++){
+    var pr3 = CONFIG.props[i];
+    if (pr3.type !== 'sortbench' && pr3.type !== 'stallcart') continue;
+    dx = pr3.x - hero.x; dy = pr3.y - hero.y; d2 = dx * dx + dy * dy;
+    if (d2 > r2) continue;
+    dist = Math.sqrt(d2);
+    if (dist - 8 >= bestD) continue;
+    bestD = dist - 8;
+    best = pr3.type === 'sortbench'
+      ? { kind:'sort', label:'分拣', obj:pr3 }
+      : { kind:'haggle', label:'摆摊', obj:pr3 };
+  }
   /* 任务线的人：走近按钮变成「找刘婶」这些，一样认最近、认视线 */
   for (i = 0; i < CONFIG.questNpcs.length; i++){
     var qn = CONFIG.questNpcs[i];
@@ -1478,6 +1531,8 @@ function pressInteract(){
   else if (t.kind === 'job') openJob(t.obj);
   else if (t.kind === 'lock') openLock(t.obj);
   else if (t.kind === 'quest') openQuest(t.obj);
+  else if (t.kind === 'sort') openSort();
+  else if (t.kind === 'haggle') pressHaggle();
 }
 
 function showToast(text){
@@ -1871,9 +1926,24 @@ function qteStop(){
 
 /* ---------------- 逻辑层：打零工与开春结局 ---------------- */
 function openJob(job){
+  /* 干净程度不够，人家不要 */
+  if (job.minClean && game.clean < job.minClean){
+    showToast('你身上太脏（干净 ' + Math.round(game.clean) + '），人家不要');
+    return;
+  }
+  if (job.game){
+    modal.type = 'jobgame';
+    /* 撬锁/手艺越熟，绿区越宽 */
+    jobG = { job:job, round:0, hits:0, pos:0, dir:1,
+      zoneW: Math.max(8, 15 - skillLv(job.game.skill) * 1.1),
+      zoneC: rr(28, 72), done:false, pay:0, msg:'' };
+    return;
+  }
   modal.type = 'job';
   modal.data = { job: job };
 }
+
+var jobG = null;
 
 function doJob(){
   var d = modal.data;
@@ -1892,6 +1962,155 @@ function doJob(){
   game.clean = clamp(game.clean - 8, 0, 100);
   modal.type = 'sleep';
   modal.data = { text: jb.line + ' 挣了 ' + pay + ' 元。', warm: nestWarm(), job: 1 };
+  saveGame();
+}
+
+/* ---------------- 逻辑层：第 4 步（零工小游戏 / 摆摊 / 分拣 / 随机事件） ---------------- */
+/* 小游戏结算：一筐一判断 */
+function jobGameTap(){
+  var g = jobG;
+  if (!g || !modal.data) return;
+  if (g.done){ closeModal(); return; }
+  var ok = Math.abs(g.pos - 50) <= g.zoneW;
+  if (ok){ g.hits++; g.msg = '接住了！'; skillGain(g.job.game.skill, 1); }
+  else g.msg = '脱手了，摔一筐。';
+  g.round++;
+  g.zoneC = rr(28, 72);
+  g.pos = 0; g.dir = 1;
+  if (g.round >= g.job.game.rounds){
+    g.done = true;
+    var jb = g.job, pay = Math.round((jb.game.base + jb.game.per * g.hits) * 10) / 10;
+    g.pay = pay;
+    skillGain(jb.game.skill, 3);
+    game.t += jb.minutes;
+    game.money = Math.round((game.money + pay) * 10) / 10;
+    game.food = clamp(game.food - jb.hunger, 0, 100);
+    game.health = clamp(game.health - jb.health, 0, 100);
+    game.mood = clamp(game.mood - 4, 0, 100);
+    game.clean = clamp(game.clean - 8, 0, 100);
+    favAdd(jb.kind === 'wash' ? 'bridge' : 'factory', 2);
+    saveGame();
+  }
+}
+
+/* 夜市摆摊：阿May线做完才能来，三个顾客一人一还价 */
+function pressHaggle(){
+  if (!game.flags.mayStall){ showToast('这是阿May的地界，先帮她把摊位的事办了'); return; }
+  if (!game.bag.length){ showToast('背包空着，翻点旧货来摆'); return; }
+  modal.type = 'haggle';
+  modal.data = { round:0, earn:0, sold:0, msg:'', offer:0, done:false };
+  haggleOffer();
+}
+function haggleOffer(){
+  var d = modal.data, it = CONFIG.items[game.bag[0]];
+  d.offer = Math.max(0.1, Math.round(it.price * rr(0.72, 1.32) * 10) / 10);
+}
+function hagglePick(i){
+  var d = modal.data;
+  if (!d || d.done) return;
+  var id = game.bag[0], it = CONFIG.items[id], pay = 0, say = '';
+  if (i === 0){            /* 先夸货：货好有加成 */
+    if (it.rar >= 1){ pay = d.offer * 1.15; say = '「识货！」加价拿走了。'; }
+    else { pay = d.offer * 0.7; say = '「就这破玩意还吹」，压着价拿了。'; }
+  } else if (i === 1){     /* 咬住价：谈判高就赢得多 */
+    if (skillLv('talk') >= 2){ pay = d.offer * 1.25; say = '你不松口，他加了钱。'; }
+    else if (Math.random() < 0.4){ pay = d.offer; say = '僵了半天，他按原价拿走。'; }
+    else say = '他把袖子一甩走了，货还压你手里。';
+  } else {                 /* 算了不卖 */
+    say = '你把货收回来，看下一位。';
+  }
+  if (pay > 0){
+    pay = Math.round(pay * 10) / 10;
+    game.bag.shift();
+    d.sold++;
+    d.earn = Math.round((d.earn + pay) * 10) / 10;
+    game.money = Math.round((game.money + pay) * 10) / 10;
+    skillGain('talk', 2);
+  }
+  d.msg = say;
+  d.round++;
+  if (d.round >= 3 || !game.bag.length){
+    d.done = true;
+    game.t += 90;
+    game.clean = clamp(game.clean - 6, 0, 100);
+    game.mood = clamp(game.mood - 3, 0, 100);
+    favAdd('night', 2);
+    saveGame();
+  } else haggleOffer();
+}
+function haggleClose(){
+  var d = modal.data;
+  closeModal();
+  if (d && d.done) showToast('摆了半宿，挣了 ' + d.earn + ' 元');
+}
+
+/* 分拣台：洗旧衣、拆电器，卖价更高 */
+function openSort(){
+  modal.type = 'sort';
+  modal.data = { msg:'' };
+}
+function sortRow(id, x, y){
+  return { x:x, y:y, w:196, h:34 };
+}
+function sortDo(mode, idx){
+  var d = modal.data, i, n = 0, list = [];
+  for (i = 0; i < game.bag.length; i++){
+    var it = CONFIG.items[game.bag[i]];
+    if (!it) continue;
+    if (mode === 'wash' && (game.bag[i] === 'cloth' || game.bag[i] === 'quilt')) list.push(i);
+    if (mode === 'crack' && (game.bag[i] === 'radio' || game.bag[i] === 'torch')) list.push(i);
+  }
+  if (!list.length){ d.msg = mode === 'wash' ? '没有能洗的旧衣。' : '没有能拆的电器。'; return; }
+  var bi = list[idx];
+  if (mode === 'wash'){
+    var from = game.bag[bi], to = from === 'cloth' ? 'clothC' : 'quiltC';
+    game.bag.splice(bi, 1);
+    giveItem(to);
+    game.t += 30;
+    game.clean = clamp(game.clean - 4, 0, 100);
+    skillGain('craft', 4);
+    d.msg = '搓了半个钟头，见了本色，能卖上价了。';
+  } else {
+    var idd = game.bag[bi];
+    game.bag.splice(bi, 1);
+    game.t += 45;
+    skillGain('craft', 5);
+    if (idd === 'radio'){ giveItem('copper'); giveItem('battery'); giveItem('wire'); }
+    else { giveItem('wire'); giveItem('battery'); giveItem('bulb'); }
+    d.msg = '拆开是一堆好零件，比整机还值钱。';
+  }
+  saveGame();
+}
+
+/* 随机事件：选项都有后果 */
+function openEvent(){
+  modal.type = 'event';
+  modal.data = { ev: pick(CONFIG.events), phase:'' };
+}
+var EVFX = {
+  drink:  { a:function(){ game.mood=clamp(game.mood+12,0,100); game.food=clamp(game.food+8,0,100); game.health=clamp(game.health-4,0,100); return '二两下肚，浑身是劲，就是有点上头。'; },
+            b:function(){ game.mood=clamp(game.mood-3,0,100); favAdd('factory',2); return '工友拍拍你肩膀：行，不勉强。'; } },
+  chaxin: { a:function(){ game.money=Math.max(0,Math.round((game.money-5)*10)/10); favAdd('station',2); return '他掂了掂钱，挥手放行。破财免灾。'; },
+            b:function(){ if (Math.random()<0.5){ game.heat=clamp(game.heat+8,0,100); return '你钻进巷子，脚步声远了。'; } game.heat=clamp(game.heat+18,0,100); game.money=Math.max(0,Math.round((game.money-8)*10)/10); return '没跑掉，挨了两句训，还罚了 8 块。'; } },
+  letter: { a:function(){ game.mood=clamp(game.mood+6,0,100); return '信里写的是想家。你把信收好，压在窝的砖底下。'; },
+            b:function(){ favAdd('station',4); game.mood=clamp(game.mood+2,0,100); return '民警记下了你的名字：「办得好。」'; } },
+  baohu:  { a:function(){ game.money=Math.max(0,Math.round((game.money-8)*10)/10); favAdd('station',2); return '钱递过去，他掂了掂：「懂事儿。」'; },
+            b:function(){ if (Math.random()<0.5){ game.heat=clamp(game.heat+6,0,100); favAdd('station',-3); return '你瞪着他，他悻悻走了。桥洞的都传遍了。'; } game.health=clamp(game.health-8,0,100); game.money=Math.max(0,Math.round((game.money-8)*10)/10); return '挨了一顿，钱还是被拿走了。'; } },
+  soup:   { a:function(){ game.food=clamp(game.food+22,0,100); game.mood=clamp(game.mood+10,0,100); return '热汤面下了肚，半天的寒气都散了。'; },
+            b:function(){ favAdd('bridge',4); return '刘婶捧着碗直念叨：「好孩子。」'; } },
+  jieqian:{ a:function(){ game.money=Math.max(0,Math.round((game.money-3)*10)/10); game.flags.loan=game.t+1440; return '3 块递过去，他眼圈红了。'; },
+            b:function(){ game.mood=clamp(game.mood-4,0,100); return '他没说什么，转身走了。你心里不太是滋味。'; } },
+  du:     { a:function(){ game.warmth=clamp(game.warmth-6,0,100); return '冷风吹进来，头清醒了。'; },
+            b:function(){ if (Math.random()<0.3){ game.health=clamp(game.health-14,0,100); game.mood=clamp(game.mood-5,0,100); return '醒来一阵恶心，后怕——差点煤气闷着。'; } game.warmth=clamp(game.warmth-2,0,100); return '睡了个整觉，没事。'; } },
+  caipiao:{ a:function(){ game.flags.lottery=game.t+1440; return '彩票压在搪瓷缸底下，就等明天。'; },
+            b:function(){ game.mood=clamp(game.mood+2,0,100); return '这种财不是咱的，扔了踏实。'; } }
+};
+function eventPick(i){
+  var d = modal.data;
+  if (!d || d.phase === 'done') return;
+  var fx = EVFX[d.ev.id];
+  d.result = (i === 0 ? fx.a() : fx.b());
+  d.phase = 'done';
   saveGame();
 }
 
