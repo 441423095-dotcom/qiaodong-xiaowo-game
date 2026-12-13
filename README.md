@@ -2,7 +2,7 @@
 
 ## ▶ 点这里直接玩（手机点开就是游戏，不用登录）
 
-https://raw.githack.com/441423095-dotcom/qiaodong-xiaowo-game/7f96bd3/index.html
+https://raw.githack.com/441423095-dotcom/qiaodong-xiaowo-game/44c4840/index.html
 
 1997 年冬天，河南农村青年陈小满进城打工，被黑中介骗走二百块介绍费，身份证被扣，
 兜里只剩 18 块钱，没有暂住证，在高架桥下搭了个窝，靠捡垃圾熬过这个冬天。
@@ -11,7 +11,7 @@ https://raw.githack.com/441423095-dotcom/qiaodong-xiaowo-game/7f96bd3/index.html
 
 ## 直接玩（公开地址，点开就是游戏）
 
-https://raw.githack.com/441423095-dotcom/qiaodong-xiaowo-game/7f96bd3/index.html
+https://raw.githack.com/441423095-dotcom/qiaodong-xiaowo-game/44c4840/index.html
 
 不用登录、不用点确认，发链接给谁都能玩。地址锁在 v2 这次提交上，
 以后更新我会换新地址，并同步改这里。
