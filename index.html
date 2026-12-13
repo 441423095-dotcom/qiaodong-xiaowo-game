@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v35',
+  version: 'v36',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3900, margin: 26 },
@@ -170,7 +170,8 @@ var CONFIG = {
   /* 手工摆放的大建筑 */
   customBuildings: [
     { x:530,  y:1550, w:460, d:700, h:330, style:'station', sign:'城关站',  awning:false },
-    { x:3500, y:2320, w:620, d:320, h:400, style:'hall',    sign:'百货大楼', awning:false }
+    { x:3500, y:2320, w:620, d:320, h:400, style:'hall',    sign:'百货大楼', awning:false },
+    { x:860,  y:2020, w:110, d:70,  h:64,  style:'brick',   sign:'出租铺面', awning:false }
   ],
 
   /* 建筑风格配色 */
@@ -608,6 +609,13 @@ var CONFIG = {
   storyNodes: [
     { id:'wind', day:5, title:'货场的风声',
       text:'劳务市场传开话：开春要清一批没证的黑户，桥洞这片也在名单上。刘婶头一个知道：「别慌。手艺攒起来，人情攒起来，人家赶你之前，你先站住脚。」' },
+    { id:'hear', day:12, title:'零碎消息',
+      text:'夜市收摊，阿May压低声音：「黑中介那伙人又挪了窝，好像在货场后身。」小胡值完班也提了一嘴：「上头在查劳务市场的乱账。」两句话拼不到一块，但都指向一个地方。',
+      opts:null },
+    { id:'patch', day:26, title:'话拼齐了',
+      text:'老周把听来的消息一条条摆开：收介绍费的是个姓贾的，平房在货场后身，证都锁在抽屉里。「你要真想去，先把手上的事安顿好——那地方不是讲理的地方。」',
+      opts:[ { t:'记下地方，准备去讨个说法', act:'hutKnown' },
+             { t:'先忍着，把冬天熬过去', act:null } ] },
     { id:'notice', day:33, title:'街道的清退通知',
       text:'红头通知贴上了桥墩：寒潮期清退无证滞留人员。街道的老主任合着本子打量你：「要留下，总得让人觉得你在这儿活得像样，邻里肯替你说话。」',
       opts:[ { t:'去找街道说说情（认可 40）', need:'deal40' },
@@ -1491,7 +1499,7 @@ function newGameState(){
     quests: { liu:0, ma:0, may:0, hu:0 },
     ctr: { dump:0, dumpArm:0, maSold:0, maArm:0 },
     flags: { liuBuyer:0, maFair:0, maOrder:0, mayStall:0, huCold:0, loan:0, lottery:0, idCard:0,
-             streetClear:0, dinnerDone:0, callHome:0, collector:0 },
+             streetClear:0, dinnerDone:0, callHome:0, collector:0, hutKnown:0, debtWon:0 },
     evT: 640,
     story: {},
     letterT: 0, letterN: 0,
@@ -1848,6 +1856,19 @@ function findTarget(){
     bestD = dist - 10;
     best = { kind:'lock', label:'撬锁', obj:lk0 };
   }
+  /* 黑中介窝点：主线拼齐位置才认得路 */
+  if (game.flags.hutKnown && !game.flags.debtWon){
+    /* 平房在 (860,2020)，门口能站人的点在南侧 */
+    var hutDoor = { x:860, y:2068 };
+    dx = hutDoor.x - hero.x; dy = hutDoor.y - hero.y; d2 = dx * dx + dy * dy;
+    if (d2 <= r2){
+      dist = Math.sqrt(d2);
+      if (dist - 8 < bestD && seesPoint(hutDoor.x, hutDoor.y)){
+        bestD = dist - 8;
+        best = { kind:'debt', label:'讨个说法', obj:hutDoor };
+      }
+    }
+  }
   /* 公用电话亭：能打长途 */
   for (i = 0; i < CONFIG.props.length; i++){
     var pp = CONFIG.props[i];
@@ -1934,6 +1955,7 @@ function pressInteract(){
   else if (t.kind === 'haggle') pressHaggle();
   else if (t.kind === 'sleepspot') openSleepSpot(t.obj);
   else if (t.kind === 'phone') openPhoneCall();
+  else if (t.kind === 'debt') openDebt();
 }
 
 function showToast(text){
@@ -2691,7 +2713,7 @@ function endingOptions(){
   if (m >= 1500) opts.push({ id:'settle' });
   if (m >= 3000 && (game.fav.factory || 0) >= 40 && skillLv('scav') >= 3) opts.push({ id:'scrap' });
   if (game.flags.streetClear && maxFav() >= 60) opts.push({ id:'manager' });
-  if (game.flags.idCard && game.quests.zhou === 3) opts.push({ id:'justice' });
+  if (game.flags.idCard && (game.quests.zhou === 3 || game.flags.debtWon)) opts.push({ id:'justice' });
   return opts;
 }
 
@@ -3250,11 +3272,18 @@ function storyPick(node, i){
     /* 暂缓的选择：结果也写给你，隔天节点还会来 */
     var pass = {
       wind:'你把这些话记在心里。日子还得一天天过。',
+      hear:'你把两句没头没尾的话记在心里，打算再听。',
+      patch:'你把地点咽了回去。这个冬天，先保命要紧。',
       notice:'你把通知小心折好塞进怀里。认可不够，这话现在开不了口。',
       dinner:'你坐在边上看着，冻红的手揣进袖子。也是过年。',
       callhome:'「娘，都好，厂里加班。」你听见自己声音发飘。挂上电话，雪还在下。'
     }[node.id];
-    d.result = pass || '你把话咽了回去。';
+    if (node.opts && node.opts[i] && node.opts[i].act === 'hutKnown'){
+      game.flags.hutKnown = 1;
+      d.result = '你把「货场后身」四个字刻在心里。车站货场的铁栅栏后头，绕过去就是那排平房。';
+    } else {
+      d.result = pass || '你把话咽了回去。';
+    }
     d.phase = 'done';
   }
   saveGame();
@@ -3263,6 +3292,68 @@ function storyPick(node, i){
 function openPhoneCall(){
   modal.type = 'phone';
   modal.data = {};
+}
+/* ---------------- 逻辑层：黑中介窝点，讨债三分支 ---------------- */
+function openDebt(){
+  modal.type = 'debt';
+  modal.data = { mode:'', result:'', pos:0, dir:1 };
+}
+function debtNeed(){
+  /* 找小胡/民警这条路：站前认可 30 */
+  return (game.fav.station || 0) >= 30;
+}
+function debtWin(hurt){
+  game.flags.debtWon = 1;
+  game.flags.idCard = 1;
+  giveMoney(200);
+  game.heat = clamp(game.heat + 10, 0, 100);
+  if (hurt) game.health = clamp(game.health - hurt, 0, 100);
+  showToast('讨回了 200 块和身份证');
+  saveGame();
+}
+function debtTry(i){
+  var d = modal.data;
+  if (!d || d.result) { if (d && d.result) closeModal(); return; }
+  if (i === 0){
+    /* 谈判：滑条出手 */
+    d.mode = 'talk';
+    d.zoneW = Math.max(7, 12 + skillLv('talk') * 2);
+    d.zoneC = rr(30, 70);
+    d.pos = 0; d.dir = 1;
+    return;
+  }
+  if (i === 1){
+    if (!debtNeed()){ showToast('小胡犯难：站前认可不到 30，他不敢担这个责'); return; }
+    favAdd('station', 5);
+    debtWin(0);
+    d.result = '小胡带着民警敲开了门。姓贾的没料到有正经人撑腰，把钱和证从抽屉里全掏了出来。';
+    saveGame();
+    return;
+  }
+  /* 硬闯：挨打也要试 */
+  if (Math.random() < 0.5){
+    debtWin(8);
+    d.result = '你推门就进，抄起门后的扁担。混乱里挨了两拳，但钱和证都到了你手里——人不能怂一辈子。';
+  } else {
+    game.health = clamp(game.health - 12, 0, 100);
+    game.heat = clamp(game.heat + 20, 0, 100);
+    game.money = Math.max(0, Math.round((game.money - 10) * 10) / 10);
+    d.result = '被他们轰了出来，身上青了一块，还搭了 10 块药钱。可以再去——找小胡，或者练练嘴皮子。';
+  }
+  saveGame();
+}
+function debtTap(){
+  var d = modal.data;
+  if (!d || d.mode !== 'talk') return;
+  var ok = Math.abs(d.pos - d.zoneC) <= d.zoneW;
+  d.mode = '';
+  if (ok){
+    debtWin(0);
+    d.result = '你把话一条条摆清楚，姓贾的理亏在先，又见你人多胆壮，把钱和证推了过来：「拿去，别再来。」';
+  } else {
+    d.result = '你话说软了，他反倒来劲：「证？什么证？」话不投机——换个法子再来。';
+  }
+  saveGame();
 }
 function phoneCall(i){
   var d = modal.data;
@@ -3446,6 +3537,28 @@ function modalTap(x, y, held){
     for (i = 0; i < 2; i++){
       r = eventBtnRect(p, i);
       if (inRect(x, y, r.x, r.y, r.w, r.h)){ phoneCall(i); return; }
+    }
+    return;
+  }
+  if (modal.type === 'debt'){
+    p = modalPanel(330, 400);
+    cb = closeBtnRect(p);
+    if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
+    if (modal.data.result){
+      r = game.flags.debtWon ? jobGameBtnRect(p) : { x: p.x + 18, y: p.y + p.h - 58 * UI, w: p.w - 36, h: 42 * UI };
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ closeModal(); return; }
+      return;
+    }
+    if (modal.data.mode === 'talk'){
+      r = jobGameBarRect(p);
+      if (inRect(x, y, r.x - 12, r.y - 18, r.w + 24, r.h + 36)){ debtTap(); return; }
+      r = jobGameBtnRect(p);
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ debtTap(); return; }
+      return;
+    }
+    for (i = 0; i < 3; i++){
+      r = eventBtnRect(p, i);
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ debtTry(i); return; }
     }
     return;
   }
@@ -5501,6 +5614,7 @@ function drawModal(){
   else if (modal.type === 'itemStory') drawItemStoryPanel();
   else if (modal.type === 'collection') drawCollectionPanel();
   else if (modal.type === 'nestPlace') drawNestPlacePanel();
+  else if (modal.type === 'debt') drawDebtPanel();
   else if (modal.type === 'ending') drawEndingPanel();
   else if (modal.type === 'endCard') drawEndCardPanel();
 }
@@ -6297,6 +6411,53 @@ function drawStoryPanel(){
       panelButton(r, node.opts[i].t, i === 0 ? '#5a4a34' : '#3f5560');
     }
   }
+}
+
+/* ---------------- 绘制层：黑中介窝点讨债 ---------------- */
+function drawDebtPanel(){
+  var p = modalPanel(330, 400);
+  var d = modal.data;
+  panelFrame(p);
+  panelTitle(p, '货场后身的平房');
+  panelClose(p);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  if (d.result){
+    ctx.font = Math.round(12 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillStyle = d.mode === 'won' ? '#5f8f56' : TICKET.ink;
+    wrapDraw(d.result, p.x + 18, p.y + 56 * UI, p.w - 36, 19 * UI);
+    if (game.flags.debtWon){
+      panelButton(jobGameBtnRect(p), '这件事，了了', '#42543a');
+    } else {
+      panelButton({ x: p.x + 18, y: p.y + p.h - 58 * UI, w: p.w - 36, h: 42 * UI }, '再试一次', '#5a4a34');
+    }
+    return;
+  }
+  if (d.mode === 'talk'){
+    /* 谈判滑条：绿区随谈判等级变宽 */
+    ctx.fillStyle = TICKET.ink;
+    ctx.font = Math.round(11.5 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillText('把理一条条摆出来，说中了他理亏的地方：', p.x + 18, p.y + 56 * UI, p.w - 36);
+    var r = jobGameBarRect(p);
+    fillA(r.x, r.y, r.w, r.h, '#d8ccb0', 1);
+    var zw = Math.max(8, d.zoneW * 2 * r.w / 100);
+    var zx = r.x + (d.zoneC - d.zoneW) * r.w / 100;
+    fillA(zx, r.y + 1, zw, r.h - 2, '#5f8f56', 1);
+    var px = r.x + clamp(d.pos, 0, 100) * r.w / 100;
+    ctx.strokeStyle = '#2b2520'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(px, r.y - 7); ctx.lineTo(px, r.y + r.h + 7); ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = TICKET.muted;
+    ctx.fillText('话说到点子上就出手', p.x + p.w / 2, r.y + r.h + 24 * UI);
+    panelButton(jobGameBtnRect(p), '出手', '#5a4a34');
+    return;
+  }
+  ctx.fillStyle = TICKET.ink;
+  ctx.font = Math.round(11.5 * UI) + 'px "PingFang SC",sans-serif';
+  wrapDraw('平房门缝里冒着烟。骗走你 200 块和身份证的姓贾的，就在里头。讨回来，不光为钱——为的是开春从正门回乡。', p.x + 18, p.y + 56 * UI, p.w - 36, 18 * UI);
+  panelButton(eventBtnRect(p, 0), '跟他把理讲清楚（谈判）', '#5a4a34');
+  panelButton(eventBtnRect(p, 1), '找小胡和民警帮忙（站前认可 30）', '#3f5560');
+  panelButton(eventBtnRect(p, 2), '硬闯（可能挨打）', '#8d3b2e');
 }
 
 function drawPhonePanel(){
@@ -9628,6 +9789,12 @@ function updateQte(dt){
     if (jobG.pos > 100){ jobG.pos = 100; jobG.dir = -1; }
     if (jobG.pos < 0){ jobG.pos = 0; jobG.dir = 1; }
   }
+  /* 讨债谈判的游标 */
+  if (modal.type === 'debt' && modal.data && modal.data.mode === 'talk'){
+    modal.data.pos += modal.data.dir * 105 * dt;
+    if (modal.data.pos > 100){ modal.data.pos = 100; modal.data.dir = -1; }
+    if (modal.data.pos < 0){ modal.data.pos = 0; modal.data.dir = 1; }
+  }
 }
 
 /* 键盘（方便电脑上试） */
@@ -10342,7 +10509,7 @@ window.__t = {
   phoneCall: phoneCall, maxFav: maxFav, openLetter: openLetter,
   openItemStory: openItemStory, itemStoryPick: itemStoryPick, openCollection: openCollection,
   takeItem: takeItem, openNestPlace: openNestPlace, nestPlaceToggle: nestPlaceToggle,
-  nestUninstall: nestUninstall
+  nestUninstall: nestUninstall, openDebt: openDebt, debtTry: debtTry, debtTap: debtTap
 };
 
 boot();
