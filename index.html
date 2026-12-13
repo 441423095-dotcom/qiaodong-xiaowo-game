@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v31',
+  version: 'v32',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3900, margin: 26 },
@@ -542,7 +542,12 @@ var CONFIG = {
     { kind:'wash', name:'面馆洗碗', x:2020, y:1795, w:64, d:46, h:40,
       pay:[2,6], minutes:120, hunger:8, health:2, line:'洗了两钟头碗，手上全是裂口。',
       minClean:55, game:{ rounds:6, speed:128, base:2, per:1.6, skill:'craft',
-        tip:'碗转过来，落绿区接住；脱手就碎' } }
+        tip:'碗转过来，落绿区接住；脱手就碎' } },
+    /* 公园卖艺：才艺越熟，调子越稳 */
+    { kind:'art', name:'公园卖艺', x:1250, y:1080, w:64, d:46, h:40,
+      pay:[3,19], minutes:120, hunger:8, health:2, line:'吼了一下午嗓子，围观的给钱时还鼓了掌。',
+      minClean:35, game:{ rounds:8, speed:70, base:3, per:2, skill:'art',
+        tip:'调子落到绿线就点一下；跑调没赏钱' } }
   ],
 
   /* 攒够 600 块，开春三选一 */
@@ -1733,14 +1738,14 @@ function findTarget(){
     else if (s.kind === 'nest') best = { kind:'nest', label:'回窝', obj:s };
     else best = { kind:'food', label:'买东西', obj:s };
   }
-  /* 零工：站到摊前/货场边就能干一趟 */
+  /* 零工：站到摊前/货场边就能干一趟；卖艺的按钮不一样 */
   for (i = 0; i < CONFIG.jobs.length; i++){
     var jb = CONFIG.jobs[i];
     dist = rectDist(hero.x, hero.y, jb);
     if (dist > 58) continue;
     if (dist - 16 >= bestD) continue;
     bestD = dist - 16;
-    best = { kind:'job', label:'干活', obj:jb };
+    best = { kind:'job', label: jb.kind === 'art' ? '卖艺' : '干活', obj:jb };
   }
   /* 上锁的箱子：走近撬锁 */
   for (i = 0; i < CONFIG.locks.length; i++){
@@ -2360,6 +2365,8 @@ function jobGameTap(){
     var jb = g.job, pay = Math.round((jb.game.base + jb.game.per * g.hits) * 10) / 10;
     g.pay = pay;
     skillGain(jb.game.skill, 3);
+    /* 卖艺：唱得好，围观的多，自己心里也亮堂 */
+    if (jb.kind === 'art' && g.hits >= 6) game.mood = clamp(game.mood + 6, 0, 100);
     game.t += jb.minutes;
     game.money = Math.round((game.money + pay) * 10) / 10;
     game.food = clamp(game.food - jb.hunger, 0, 100);
