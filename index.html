@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v25',
+  version: 'v26',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3900, margin: 26 },
@@ -545,6 +545,29 @@ var CONFIG = {
 
   /* 攒够 600 块，开春三选一 */
   ending: { money: 600 },
+
+  /* 第三期剧情：开局交代（第一次进游戏弹一次，三五句，不拖） */
+  intro: [
+    '1997 年冬。陈小满，21 岁，河南周口人，跟老乡来城里找活。',
+    '劳务市场的黑中介收了 200 块介绍费，说好的电子厂压根不存在，身份证还被扣着。',
+    '兜里剩 18 块。没有暂住证，不敢去派出所——怕被当成三无人员收容遣送。',
+    '给家里写信只报喜不报忧。今晚起，这桥洞就是你家。',
+    '先学三件事：翻垃圾桶、卖废品、天黑回窝睡觉。'
+  ],
+
+  /* 目标日记：九个节点，做完打勾；判定条件在游戏里明示 */
+  goals: [
+    { id:'week1',   name:'活过第一周',    hint:'撑到第 7 天，别倒下' },
+    { id:'meet3',   name:'认识 3 个群体',  hint:'四家里有三家认你就行' },
+    { id:'skill2',  name:'学会 2 个技能',  hint:'翻桶、干活、搭话，练什么都算' },
+    { id:'save200', name:'攒够 200 元',    hint:'翻桶卖货加零工，杂着来' },
+    { id:'deal',    name:'认可够谈安置',   hint:'四家里哪家认可到 40，街道才听你说得上话' },
+    { id:'stockup', name:'囤过冬储备',     hint:'把桥洞的窝保暖凑到 120' },
+    { id:'street',  name:'通过街道检查',   hint:'寒潮清退检查谈妥（主线）' },
+    { id:'dinner',  name:'除夕年夜饭',     hint:'腊月三十，桥洞一起吃口热的' },
+    { id:'spring',  name:'开春做选择',     hint:'第 45 天到开春，看存款做选择' }
+  ],
+  endingTiers: [200, 600, 1500, 3000],
 
   /* 脏东西：每种有自己的样子和名字 */
   filthKinds: [
@@ -1276,7 +1299,9 @@ function newGameState(){
     quests: { liu:0, ma:0, may:0, hu:0 },
     ctr: { dump:0, dumpArm:0, maSold:0, maArm:0 },
     flags: { liuBuyer:0, maFair:0, maOrder:0, mayStall:0, huCold:0, loan:0, lottery:0, idCard:0 },
-    evT: 640
+    evT: 640,
+    stats: { dumps:0, soldTotal:0, met:{}, maxMoney:18, slept:0 },
+    goalSeen: {}
   };
 }
 
@@ -1307,7 +1332,8 @@ function saveGame(){
       wToday:game.wToday, wTomorrow:game.wTomorrow, wDay:game.wDay, ended:game.ended,
       skills:game.skills, clothes:game.clothes, stink:game.stink,
       fav:game.fav, heat:game.heat,
-      quests:game.quests, ctr:game.ctr, flags:game.flags, evT:game.evT
+      quests:game.quests, ctr:game.ctr, flags:game.flags, evT:game.evT,
+      stats:game.stats, goalSeen:game.goalSeen
     }));
   } catch(e){}
 }
@@ -1339,6 +1365,9 @@ function loadGame(){
     if (o.ctr) for (var ck in game.ctr) if (typeof o.ctr[ck] === 'number') game.ctr[ck] = o.ctr[ck];
     if (o.flags) for (var fl in game.flags) if (typeof o.flags[fl] === 'number') game.flags[fl] = o.flags[fl];
     if (typeof o.evT === 'number') game.evT = o.evT;
+    if (o.stats) for (var st in game.stats) if (typeof o.stats[st] === 'number') game.stats[st] = o.stats[st];
+    if (o.stats && o.stats.met) game.stats.met = o.stats.met;
+    if (o.goalSeen) game.goalSeen = o.goalSeen;
     if (typeof o.x === 'number' && typeof o.y === 'number'){
       hero.x = o.x; hero.y = o.y;
     }
@@ -1356,11 +1385,13 @@ function resetGame(){
   clampCam();
   closeModal();
   showToast('重新开始：又回到桥洞底下，兜里 18 块');
+  openIntro();
 }
 
 /* 时间连续流动，状态随时间掉 */
 /* 时间连续流动，状态随时间掉；弹窗开着时不会走到这里（frame 里暂停） */
 var warnCd = 0;
+var hintCd = 0;
 
 function updateGame(dt){
   var gm = dt * (1440 / CONFIG.time.realSecondsPerDay);
@@ -1425,6 +1456,28 @@ function updateGame(dt){
     }
   }
 
+  /* 目标日记：新达成的弹一句；最高存款一直记着（结局分档用） */
+  var gi, gs;
+  for (gi = 0; gi < CONFIG.goals.length; gi++){
+    gs = goalState(CONFIG.goals[gi].id);
+    if (gs.done && !game.goalSeen[CONFIG.goals[gi].id]){
+      game.goalSeen[CONFIG.goals[gi].id] = 1;
+      showToast('目标达成：' + CONFIG.goals[gi].name);
+    }
+  }
+  game.stats.maxMoney = Math.max(game.stats.maxMoney || 0, game.money);
+
+  /* 前两天的引路提示：翻桶 → 卖废品 → 回窝睡觉，各提一回 */
+  if (c0.day <= 2 && hintCd <= 0){
+    if (game.stats.dumps === 0){
+      showToast('找垃圾桶按「翻找」，点开格子捡东西'); hintCd = 30;
+    } else if ((game.stats.soldTotal || 0) === 0){
+      showToast('捡的废品去商业街回收站能换钱'); hintCd = 30;
+    } else if (game.stats.slept === 0 && c0.h >= 18){
+      showToast('天黑了，回桥洞的窝里睡觉'); hintCd = 30;
+    }
+  }
+
   /* 健康到 0 不结束游戏：晕倒，送回桥洞，过一夜 */
   if (game.health <= 0) faintNow();
 
@@ -1437,8 +1490,7 @@ function updateGame(dt){
     giveMoney(3);
     game.mood = clamp(game.mood + 5, 0, 100);
     showToast('老乡追上来还了 3 块：「兄弟，说话算话。」');
-  }
-  if (game.flags.lottery && game.t >= game.flags.lottery){
+  }  if (game.flags.lottery && game.t >= game.flags.lottery){
     game.flags.lottery = 0;
     var roll = rnd();
     if (roll < 0.62) showToast('开奖了：没中。就说不该惦记这个。');
@@ -1804,6 +1856,7 @@ function checkDumpsterDone(){
     m.done = 1;
     game.refill[m.idx] = game.t + CONFIG.dumpsterLoot.refillMinutes;
     game.ctr.dump = (game.ctr.dump || 0) + 1;
+    game.stats.dumps = (game.stats.dumps || 0) + 1;
     showToast('这个桶翻完了，' + Math.round(CONFIG.dumpsterLoot.refillMinutes) + ' 分钟后才有新货');
   }
 }
@@ -1833,6 +1886,7 @@ function sellAll(){
   var v = sellValue();
   game.money = Math.round((game.money + v) * 10) / 10;
   game.ctr.maSold = (game.ctr.maSold || 0) + game.bag.length;
+  game.stats.soldTotal = Math.round(((game.stats.soldTotal || 0) + v) * 10) / 10;
   game.bag = [];
   favAdd('bridge', 1);
   showToast('卖了 ' + v + ' 元，现在有 ' + game.money + ' 元');
@@ -1903,6 +1957,7 @@ function sleepNow(){
     : CONFIG.nest.sleepLines[c.day % CONFIG.nest.sleepLines.length];
   modal.type = 'sleep';
   modal.data = { text: line, warm: warm };
+  game.stats.slept = (game.stats.slept || 0) + 1;
   saveGame();
 }
 
@@ -1958,6 +2013,7 @@ function openTalk(n){
   }
   modal.type = 'talk';
   modal.data = { npc:n, say:'', pop:0, result:'', color:TICKET.ink, asked:n.patience >= CONFIG.talkNeed };
+  game.stats.met[n.persona.id] = 1;
   qte.on = false;
 }
 
@@ -2646,6 +2702,49 @@ function openMenu(){ modal.type = 'menu'; modal.data = {}; }
 function openConfirm(){ modal.type = 'confirm'; modal.data = {}; }
 function openBag(){ modal.type = 'bag'; modal.data = {}; }
 
+/* ---------------- 逻辑层：开局交代与目标日记 ---------------- */
+function openIntro(){
+  modal.type = 'intro';
+  modal.data = {};
+}
+/* 九个节点各自怎么算达成，界面上写明白 */
+function goalState(id){
+  var c = clockNow(), i, n;
+  switch (id){
+    case 'week1':   return { done: c.day >= 7, cur: Math.min(c.day, 7), need: 7, unit:'天' };
+    case 'meet3':
+      n = 0;
+      for (i = 0; i < CONFIG.favs.length; i++) if ((game.fav[CONFIG.favs[i].id] || 0) > 0) n++;
+      return { done: n >= 3, cur: Math.min(n, 3), need: 3, unit:'家' };
+    case 'skill2':
+      n = 0;
+      for (i = 0; i < CONFIG.skills.length; i++) if (skillLv(CONFIG.skills[i].id) >= 1) n++;
+      return { done: n >= 2, cur: Math.min(n, 2), need: 2, unit:'项' };
+    case 'save200': return { done: (game.stats.maxMoney || 0) >= 200, cur: Math.min(Math.round(game.stats.maxMoney || 0), 200), need: 200, unit:'元' };
+    case 'deal':
+      n = 0;
+      for (i = 0; i < CONFIG.favs.length; i++) n = Math.max(n, game.fav[CONFIG.favs[i].id] || 0);
+      return { done: n >= 40, cur: Math.min(n, 40), need: 40, unit:'' };
+    case 'stockup': return { done: nestWarm() >= 120, cur: Math.min(nestWarm(), 120), need: 120, unit:'' };
+    case 'street':  return { done: !!game.flags.streetClear, cur: 0, need: 0, unit:'' };
+    case 'dinner':  return { done: !!game.flags.dinnerDone, cur: 0, need: 0, unit:'' };
+    case 'spring':  return { done: game.ended === 1, cur: 0, need: 0, unit:'' };
+  }
+  return { done:false, cur:0, need:0, unit:'' };
+}
+function openGoals(){
+  modal.type = 'goals';
+  modal.data = {};
+}
+/* 结局分档：钱够哪档看哪档，下一档还差多少一直写在目标页 */
+function nextEndingTier(){
+  var i;
+  for (i = 0; i < CONFIG.endingTiers.length; i++){
+    if (game.money < CONFIG.endingTiers[i]) return CONFIG.endingTiers[i];
+  }
+  return null;
+}
+
 /* ---------------- 逻辑层：弹窗点按 ---------------- */
 function modalTap(x, y, held){
   var p, cb, i, r, m;
@@ -2721,19 +2820,35 @@ function modalTap(x, y, held){
     return;
   }
   if (modal.type === 'menu'){
-    p = modalPanel(280, 444);
+    p = modalPanel(280, 474);
     r = menuBtnRect(p, 0);
     if (inRect(x, y, r.x, r.y, r.w, r.h)){ modal.type = 'skills'; modal.data = {}; return; }
     r = menuBtnRect(p, 1);
     if (inRect(x, y, r.x, r.y, r.w, r.h)){ modal.type = 'questList'; modal.data = {}; return; }
     r = menuBtnRect(p, 2);
-    if (inRect(x, y, r.x, r.y, r.w, r.h)){ modal.type = 'closet'; modal.data = {}; return; }
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ openGoals(); return; }
     r = menuBtnRect(p, 3);
-    if (inRect(x, y, r.x, r.y, r.w, r.h)){ modal.type = 'fav'; modal.data = {}; return; }
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ modal.type = 'closet'; modal.data = {}; return; }
     r = menuBtnRect(p, 4);
-    if (inRect(x, y, r.x, r.y, r.w, r.h)){ openConfirm(); return; }
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ modal.type = 'fav'; modal.data = {}; return; }
     r = menuBtnRect(p, 5);
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ openConfirm(); return; }
+    r = menuBtnRect(p, 6);
     if (inRect(x, y, r.x, r.y, r.w, r.h)){ closeModal(); return; }
+    return;
+  }
+  if (modal.type === 'intro'){
+    p = modalPanel(340, 360);
+    cb = closeBtnRect(p);
+    if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
+    r = { x: p.x + 18, y: p.y + p.h - 58 * UI, w: p.w - 36, h: 42 * UI };
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ closeModal(); return; }
+    return;
+  }
+  if (modal.type === 'goals'){
+    p = modalPanel(330, 480);
+    cb = closeBtnRect(p);
+    if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
     return;
   }
   if (modal.type === 'quest'){
@@ -4781,6 +4896,8 @@ function drawModal(){
   else if (modal.type === 'sort') drawSortPanel();
   else if (modal.type === 'event') drawEventPanel();
   else if (modal.type === 'sleepspot') drawSleepSpotPanel();
+  else if (modal.type === 'intro') drawIntroPanel();
+  else if (modal.type === 'goals') drawGoalPanel();
   else if (modal.type === 'ending') drawEndingPanel();
   else if (modal.type === 'endCard') drawEndCardPanel();
 }
@@ -5705,16 +5822,79 @@ function drawQuestListPanel(){
 }
 
 function drawMenuPanel(){
-  var p = modalPanel(280, 444);
+  var p = modalPanel(280, 474);
   panelFrame(p);
   panelTitle(p, '菜单');
   panelClose(p);
   panelButton(menuBtnRect(p, 0), '技能', '#3f5560');
   panelButton(menuBtnRect(p, 1), '任务', '#6d5a34');
-  panelButton(menuBtnRect(p, 2), '衣柜', '#4a4a38');
-  panelButton(menuBtnRect(p, 3), '人情', '#5a4a34');
-  panelButton(menuBtnRect(p, 4), '重新开始', '#6d3a32');
-  panelButton(menuBtnRect(p, 5), '继续玩', '#4a4638');
+  panelButton(menuBtnRect(p, 2), '目标', '#8d3b2e');
+  panelButton(menuBtnRect(p, 3), '衣柜', '#4a4a38');
+  panelButton(menuBtnRect(p, 4), '人情', '#5a4a34');
+  panelButton(menuBtnRect(p, 5), '重新开始', '#6d3a32');
+  panelButton(menuBtnRect(p, 6), '继续玩', '#4a4638');
+}
+
+/* ---------------- 绘制层：开局交代与目标日记 ---------------- */
+function drawIntroPanel(){
+  var p = modalPanel(340, 380);
+  panelFrame(p);
+  panelTitle(p, '1997 年冬');
+  panelClose(p);
+  ctx.font = Math.round(12 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  var i, y = p.y + 50 * UI;
+  for (i = 0; i < CONFIG.intro.length; i++){
+    ctx.fillStyle = i === CONFIG.intro.length - 1 ? '#8d3b2e' : TICKET.ink;
+    y = wrapDraw(CONFIG.intro[i], p.x + 18, y, p.w - 36, 19 * UI) + 6 * UI;
+  }
+  panelButton({ x: p.x + 18, y: p.y + p.h - 58 * UI, w: p.w - 36, h: 42 * UI },
+    '打起精神，先翻个桶', '#5a4a34');
+}
+
+function drawGoalPanel(){
+  var p = modalPanel(330, 500);
+  panelFrame(p);
+  panelTitle(p, '目标日记');
+  panelClose(p);
+  ctx.textBaseline = 'middle';
+  var i, r, g, st;
+  for (i = 0; i < CONFIG.goals.length; i++){
+    g = CONFIG.goals[i];
+    st = goalState(g.id);
+    r = { x: p.x + 14, y: p.y + 56 * UI + i * 42 * UI, w: p.w - 28, h: 38 * UI };
+    fillA(r.x, r.y, r.w, r.h, i % 2 ? '#e2d3ae' : TICKET.row, 1);
+    /* 打勾或空圈 */
+    ctx.strokeStyle = st.done ? '#425438' : '#8a744f';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(r.x + 16, r.y + r.h / 2, 6, 0, 6.2832); ctx.stroke();
+    if (st.done){
+      ctx.strokeStyle = '#425438'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(r.x + 12, r.y + r.h / 2 + 1);
+      ctx.lineTo(r.x + 15, r.y + r.h / 2 + 4);
+      ctx.lineTo(r.x + 21, r.y + r.h / 2 - 4);
+      ctx.stroke();
+    }
+    ctx.textAlign = 'left';
+    ctx.fillStyle = st.done ? '#425438' : TICKET.ink;
+    ctx.font = 'bold ' + Math.round(11.5 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillText(g.name + (st.done ? '　成了' : ''), r.x + 28, r.y + 12 * UI, r.w - 40);
+    ctx.fillStyle = TICKET.muted;
+    ctx.font = Math.round(9.5 * UI) + 'px "PingFang SC",sans-serif';
+    var sub = g.hint;
+    if (st.need) sub += '（' + st.cur + '/' + st.need + (st.unit || '') + '）';
+    ctx.fillText(sub, r.x + 28, r.y + 27 * UI, r.w - 40);
+  }
+  var next = nextEndingTier();
+  ctx.textAlign = 'left';
+  ctx.fillStyle = TICKET.red;
+  ctx.font = Math.round(11 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillText(next
+      ? '开春看存款分结局：离 ' + next + ' 元档还差 ' + (next - Math.round(game.money)).toFixed(1) + ' 元'
+      : '钱已经够最高档了，开春看你选哪条路',
+    p.x + 16, p.y + p.h - 20 * UI, p.w - 32);
 }
 
 function drawConfirmPanel(){
@@ -8780,6 +8960,7 @@ function boot(){
   clampCam();
   saveGame();
   drawToast0(loaded);
+  if (!loaded) openIntro();   /* 新档先交代自己是谁，旧档不打扰 */
   requestAnimationFrame(frame);
 }
 
@@ -9375,7 +9556,9 @@ window.__t = {
   pressHaggle: pressHaggle, hagglePick: hagglePick, openJob: openJob, jobGameTap: jobGameTap,
   jobG: function(){ return jobG; },
   openSleepSpot: openSleepSpot, sleepSpotNow: sleepSpotNow, sleepNow: sleepNow, nestWarm: nestWarm,
-  nestInstall: nestInstall, openNest: openNest, openEnding: openEnding
+  nestInstall: nestInstall, openNest: openNest, openEnding: openEnding,
+  openIntro: openIntro, openGoals: openGoals, goalState: goalState, nextEndingTier: nextEndingTier,
+  openMenu: openMenu
 };
 
 boot();
