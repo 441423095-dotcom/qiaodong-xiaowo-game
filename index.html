@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v10',
+  version: 'v11',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -392,7 +392,16 @@ var CONFIG = {
     coal:   { name:'煤球',   short:'煤', color:'#3a3632', price:0.3, cat:'mat', wt:0.6, rar:0, ic:'coal' },
     match:  { name:'火柴',   short:'火', color:'#c8a05a', price:0.1, cat:'tool', wt:0.02, rar:0, ic:'match' },
     candle: { name:'蜡烛',   short:'烛', color:'#e6dcc0', price:0.4, cat:'tool', wt:0.1, rar:0, ic:'candle' },
-    torch:  { name:'手电筒', short:'手', color:'#4a4a52', price:3.2, cat:'tool', wt:0.4, rar:2, ic:'torch' }
+    torch:  { name:'手电筒', short:'手', color:'#4a4a52', price:3.2, cat:'tool', wt:0.4, rar:2, ic:'torch' },
+    /* 第二期：能穿的（wear 表示部位，warm 保暖，charm 魅力） */
+    coatOld:  { name:'旧棉袄', short:'袄', color:'#8a6a5a', price:2.4, cat:'cloth', wt:1.4, rar:1, ic:'coat',
+                wear:'coat', warm:7, charm:1, dc:'#8a6a5a' },
+    coatArmy: { name:'军大衣', short:'军', color:'#6f6b4a', price:5, cat:'cloth', wt:2.4, rar:2, ic:'coat',
+                wear:'coat', warm:14, charm:0, dc:'#6f6b4a' },
+    hatFur:   { name:'棉帽', short:'帽', color:'#4a463c', price:1.8, cat:'cloth', wt:0.3, rar:1, ic:'hatitem',
+                wear:'hat', warm:6, charm:1, dc:'#4a463c' },
+    pantsOld: { name:'旧棉裤', short:'裤', color:'#3a3f48', price:1.6, cat:'cloth', wt:0.9, rar:0, ic:'pants',
+                wear:'pants', warm:5, charm:1, dc:'#3a3f48' }
   },
 
   /* 各片区翻出来的东西：按地点出货 */
@@ -502,6 +511,21 @@ var CONFIG = {
     { id:'rat',   name:'死老鼠', x:'n' },
     { id:'shoe',  name:'破鞋',   x:'n' }
   ],
+
+  /* 八项技能：用得多涨经验，关键等级找人学（第二步接） */
+  skills: [
+    { id:'scav',  name:'拾荒' },
+    { id:'talk',  name:'谈判' },
+    { id:'steal', name:'偷窃' },
+    { id:'lock',  name:'撬锁' },
+    { id:'plan',  name:'策略' },
+    { id:'craft', name:'手艺' },
+    { id:'body',  name:'体力' },
+    { id:'art',   name:'才艺' }
+  ],
+  skillSteps: [0, 20, 50, 100, 180, 300],
+  slots: ['hat', 'coat', 'pants', 'shoes', 'acc'],
+  slotName: { hat:'帽子', coat:'上衣', pants:'裤子', shoes:'鞋', acc:'配饰' },
 
   saveKey: 'qiaodong.save.v1',
 
@@ -960,7 +984,10 @@ function newGameState(){
     money: CONFIG.start.money, food: CONFIG.start.food, health: CONFIG.start.health,
     warmth: CONFIG.start.warmth, mood: CONFIG.start.mood, clean: CONFIG.start.clean,
     t: 0, bag: [], nest: { mat:0, roof:0, wall:0 }, refill: {},
-    wToday: 0, wTomorrow: 1, wDay: 1, ended: 0
+    wToday: 0, wTomorrow: 1, wDay: 1, ended: 0,
+    skills: { scav:0, talk:0, steal:0, lock:0, plan:0, craft:0, body:0, art:0 },
+    clothes: { hat:null, coat:null, pants:null, shoes:null, acc:null },
+    stink: 0
   };
 }
 
@@ -988,7 +1015,8 @@ function saveGame(){
       money:game.money, food:game.food, health:game.health, warmth:game.warmth,
       mood:game.mood, clean:game.clean, t:game.t, bag:game.bag,
       nest:game.nest, refill:game.refill, x:hero.x, y:hero.y,
-      wToday:game.wToday, wTomorrow:game.wTomorrow, wDay:game.wDay, ended:game.ended
+      wToday:game.wToday, wTomorrow:game.wTomorrow, wDay:game.wDay, ended:game.ended,
+      skills:game.skills, clothes:game.clothes, stink:game.stink
     }));
   } catch(e){}
 }
@@ -1011,6 +1039,9 @@ function loadGame(){
     if (typeof o.wTomorrow === 'number') game.wTomorrow = o.wTomorrow;
     if (typeof o.wDay === 'number') game.wDay = o.wDay;
     if (typeof o.ended === 'number') game.ended = o.ended;
+    if (o.skills) for (var sk in game.skills) if (typeof o.skills[sk] === 'number') game.skills[sk] = o.skills[sk];
+    if (o.clothes) game.clothes = o.clothes;
+    if (typeof o.stink === 'number') game.stink = o.stink;
     if (typeof o.x === 'number' && typeof o.y === 'number'){
       hero.x = o.x; hero.y = o.y;
     }
@@ -1052,6 +1083,16 @@ function updateGame(dt){
   var wKind = CONFIG.weather.kinds[game.wToday] || CONFIG.weather.kinds[0];
   game.warmth -= wKind.cold * gm;
   game.mood += wKind.mood * gm;
+
+  /* 衣服保暖抵一部分冷；会脏会破，破了自动脱 */
+  game.warmth += clothesWarm() * 0.0009 * gm;
+  for (var si = 0; si < CONFIG.slots.length; si++){
+    var sl = CONFIG.slots[si], cw = game.clothes[sl];
+    if (!cw) continue;
+    cw.dur = Math.max(0, cw.dur - gm * 0.01);
+    if (cw.dur <= 0) takeOff(sl);
+  }
+  game.stink = clamp(game.stink + (game.clean < 30 ? 0.0009 : -0.0006) * gm, 0, 100);
 
   game.food -= 0.025 * gm;
   game.warmth -= (night ? 0.03 : 0.018) * gm;
@@ -1363,6 +1404,7 @@ function revealCell(i){
   m.opened++;
   m.got++;
   if (c.item) takeItem(c.item);
+  skillGain('scav', 1);
   if (c.near === 0) floodOpen(i);
   checkDumpsterDone();
 }
@@ -1534,6 +1576,7 @@ function qteStop(){
   if (money > 0){
     game.money = Math.round((game.money + money) * 10) / 10;
     game.mood = clamp(game.mood + 6, 0, 100);
+    skillGain('talk', 2);
   }
 }
 
@@ -1548,6 +1591,7 @@ function doJob(){
   if (!d || !d.job) return;
   var jb = d.job;
   var pay = rrInt(jb.pay);
+  skillGain('body', 3);
   game.t += jb.minutes;
   game.money = Math.round((game.money + pay) * 10) / 10;
   game.food = clamp(game.food - jb.hunger, 0, 100);
@@ -1576,6 +1620,74 @@ function chooseEnding(id){
   game.endingId = id;
   modal.type = 'endCard';
   modal.data = { id: id, name: ENDING_NAME[id], text: ENDING_TEXT[id] };
+  saveGame();
+}
+
+/* ---------------- 逻辑层：技能与衣服 ---------------- */
+function skillLv(id){
+  var xp = game.skills[id] || 0, i, lv = 0;
+  for (i = 0; i < CONFIG.skillSteps.length; i++) if (xp >= CONFIG.skillSteps[i]) lv = i;
+  return lv;
+}
+function skillName(id){
+  for (var i = 0; i < CONFIG.skills.length; i++) if (CONFIG.skills[i].id === id) return CONFIG.skills[i].name;
+  return id;
+}
+function skillNext(id){
+  var lv = skillLv(id);
+  return CONFIG.skillSteps[Math.min(CONFIG.skillSteps.length - 1, lv + 1)];
+}
+function skillGain(id, n){
+  var before = skillLv(id);
+  game.skills[id] = (game.skills[id] || 0) + n;
+  if (skillLv(id) > before) showToast(skillName(id) + ' 升到 ' + skillLv(id) + ' 级');
+}
+
+function clothesWarm(){
+  var sum = 0, i, slot, w, it;
+  for (i = 0; i < CONFIG.slots.length; i++){
+    slot = CONFIG.slots[i];
+    w = game.clothes[slot];
+    if (!w) continue;
+    it = CONFIG.items[w.id];
+    if (it && it.warm) sum += it.warm * (w.dur / 100);
+  }
+  return Math.round(sum);
+}
+function clothesCharm(){
+  var sum = 0, i, slot, w, it;
+  for (i = 0; i < CONFIG.slots.length; i++){
+    slot = CONFIG.slots[i];
+    w = game.clothes[slot];
+    if (!w) continue;
+    it = CONFIG.items[w.id];
+    if (it && it.charm) sum += it.charm * (w.dur / 100);
+  }
+  return sum;
+}
+function charmNow(){
+  return Math.max(0, Math.round(clothesCharm() + game.clean / 22 + skillLv('talk') * 1.5 - game.stink * 1.5));
+}
+
+function wearItem(id){
+  var it = CONFIG.items[id];
+  if (!it || !it.wear) return;
+  var at = game.bag.indexOf(id);
+  if (at < 0) return;
+  var old = game.clothes[it.wear];
+  if (old) game.bag.push(old.id);
+  game.bag.splice(at, 1);
+  game.clothes[it.wear] = { id: id, dur: 100 };
+  showToast('穿上了' + it.name + (old ? '，换了' + CONFIG.items[old.id].name : ''));
+  saveGame();
+}
+function takeOff(slot){
+  var w = game.clothes[slot];
+  if (!w) return;
+  if (game.bag.length >= CONFIG.bagCap){ showToast('背包满了，脱不下来'); return; }
+  game.bag.push(w.id);
+  game.clothes[slot] = null;
+  showToast('脱下了' + CONFIG.items[w.id].name);
   saveGame();
 }
 
@@ -1660,11 +1772,44 @@ function modalTap(x, y, held){
     return;
   }
   if (modal.type === 'menu'){
-    p = modalPanel(280, 230);
+    p = modalPanel(280, 330);
     r = menuBtnRect(p, 0);
-    if (inRect(x, y, r.x, r.y, r.w, r.h)){ openConfirm(); return; }
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ modal.type = 'skills'; modal.data = {}; return; }
     r = menuBtnRect(p, 1);
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ modal.type = 'closet'; modal.data = {}; return; }
+    r = menuBtnRect(p, 2);
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ openConfirm(); return; }
+    r = menuBtnRect(p, 3);
     if (inRect(x, y, r.x, r.y, r.w, r.h)){ closeModal(); return; }
+    return;
+  }
+  if (modal.type === 'skills'){
+    p = modalPanel(340, 470);
+    cb = closeBtnRect(p);
+    if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
+    return;
+  }
+  if (modal.type === 'closet'){
+    p = modalPanel(340, 520);
+    cb = closeBtnRect(p);
+    if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
+    /* 上身格子：点一下脱下 */
+    for (i = 0; i < CONFIG.slots.length; i++){
+      r = { x: p.x + 10, y: p.y + 48 * UI + i * 30 * UI, w: p.w - 20, h: 28 * UI };
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){
+        if (game.clothes[CONFIG.slots[i]]) takeOff(CONFIG.slots[i]);
+        return;
+      }
+    }
+    /* 背包里能穿的：点一下穿上 */
+    var yy = p.y + 60 * UI + CONFIG.slots.length * 30 * UI + 24 * UI, shown = 0;
+    for (i = 0; i < game.bag.length && shown < 6; i++){
+      var it2 = CONFIG.items[game.bag[i]];
+      if (!it2 || !it2.wear) continue;
+      r = { x: p.x + 10, y: yy - 10 * UI, w: p.w - 20, h: 26 * UI };
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ wearItem(game.bag[i]); return; }
+      yy += 26 * UI; shown++;
+    }
     return;
   }
   if (modal.type === 'confirm'){
@@ -3511,6 +3656,8 @@ function drawModal(){
   else if (modal.type === 'nest') drawNestPanel();
   else if (modal.type === 'talk') drawTalkPanel();
   else if (modal.type === 'menu') drawMenuPanel();
+  else if (modal.type === 'skills') drawSkillsPanel();
+  else if (modal.type === 'closet') drawClosetPanel();
   else if (modal.type === 'confirm') drawConfirmPanel();
   else if (modal.type === 'sleep') drawSleepPanel();
   else if (modal.type === 'job') drawJobPanel();
@@ -3803,13 +3950,97 @@ function drawTalkPanel(){
   }
 }
 
+function drawSkillsPanel(){
+  var p = modalPanel(340, 470);
+  panelFrame(p);
+  panelTitle(p, '技能');
+  panelClose(p);
+  var i, r, lv, xp, nx, y = p.y + 64 * UI;
+  ctx.textBaseline = 'middle';
+  for (i = 0; i < CONFIG.skills.length; i++){
+    var sk = CONFIG.skills[i];
+    lv = skillLv(sk.id); xp = game.skills[sk.id] || 0; nx = skillNext(sk.id);
+    ctx.textAlign = 'left'; ctx.fillStyle = TICKET.ink;
+    ctx.font = Math.round(12.5 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+    ctx.fillText(sk.name, p.x + 18, y);
+    ctx.textAlign = 'right'; ctx.fillStyle = TICKET.muted;
+    ctx.font = Math.round(11 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillText(lv + ' 级', p.x + p.w - 18, y);
+    var bx = p.x + 70 * UI, bw = p.w - 96 * UI;
+    fillA(bx, y + 8 * UI, bw, 6 * UI, 'rgba(60,48,36,0.18)', 1);
+    var fr = nx > 0 ? clamp(xp / nx, 0, 1) : 1;
+    fillA(bx, y + 8 * UI, bw * fr, 6 * UI, TICKET.blue, 0.85);
+    y += 42 * UI;
+  }
+  ctx.textAlign = 'left'; ctx.fillStyle = TICKET.muted;
+  ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillText('用得多就涨：翻桶涨拾荒，干活涨体力，要钱涨谈判', p.x + 18, p.y + p.h - 24 * UI, p.w - 36);
+}
+
+function drawClosetPanel(){
+  var p = modalPanel(340, 520);
+  panelFrame(p);
+  panelTitle(p, '衣柜');
+  panelClose(p);
+  var i, r, w, it, y = p.y + 60 * UI;
+  ctx.textBaseline = 'middle';
+  for (i = 0; i < CONFIG.slots.length; i++){
+    var slot = CONFIG.slots[i];
+    w = game.clothes[slot];
+    ctx.textAlign = 'left'; ctx.fillStyle = TICKET.muted;
+    ctx.font = Math.round(11 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillText(CONFIG.slotName[slot], p.x + 16, y);
+    if (w){
+      it = CONFIG.items[w.id];
+      drawItemCell(w.id, p.x + 56 * UI, y - 10 * UI, 20 * UI, false);
+      ctx.textAlign = 'left'; ctx.fillStyle = TICKET.ink;
+      ctx.font = Math.round(11.5 * UI) + 'px "PingFang SC",sans-serif';
+      ctx.fillText(it.name + ' 保暖+' + Math.round(it.warm || 0) + ' 魅力+' + (it.charm || 0), p.x + 84 * UI, y, p.w - 150 * UI);
+      ctx.textAlign = 'right'; ctx.fillStyle = TICKET.red;
+      ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC",sans-serif';
+      ctx.fillText('脱下 ' + Math.round(w.dur), p.x + p.w - 14, y);
+    } else {
+      ctx.textAlign = 'left'; ctx.fillStyle = TICKET.muted;
+      ctx.font = Math.round(11 * UI) + 'px "PingFang SC",sans-serif';
+      ctx.fillText('空着', p.x + 84 * UI, y);
+    }
+    y += 30 * UI;
+  }
+  ctx.textAlign = 'left'; ctx.fillStyle = TICKET.ink;
+  ctx.font = Math.round(11.5 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+  ctx.fillText('包里能穿的（点一下穿上）', p.x + 16, y + 4 * UI);
+  y += 24 * UI;
+  var shown = 0;
+  for (i = 0; i < game.bag.length && shown < 6; i++){
+    it = CONFIG.items[game.bag[i]];
+    if (!it || !it.wear) continue;
+    drawItemCell(game.bag[i], p.x + 16, y - 10 * UI, 22 * UI, false);
+    ctx.textAlign = 'left'; ctx.fillStyle = TICKET.ink;
+    ctx.font = Math.round(11.5 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillText(it.name + '（' + CONFIG.slotName[it.wear] + '）', p.x + 46 * UI, y, p.w - 90 * UI);
+    ctx.textAlign = 'right'; ctx.fillStyle = TICKET.blue;
+    ctx.fillText('穿上', p.x + p.w - 14, y);
+    y += 26 * UI; shown++;
+  }
+  if (!shown){
+    ctx.textAlign = 'left'; ctx.fillStyle = TICKET.muted;
+    ctx.font = Math.round(11 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillText('翻桶能捡到旧棉袄、军大衣、棉帽、旧棉裤、胶鞋', p.x + 16, y, p.w - 30);
+  }
+  ctx.textAlign = 'left'; ctx.fillStyle = TICKET.muted;
+  ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillText('保暖 ' + clothesWarm() + '　魅力 ' + charmNow() + '　破得越多越不保暖', p.x + 16, p.y + p.h - 22 * UI, p.w - 32);
+}
+
 function drawMenuPanel(){
-  var p = modalPanel(280, 230);
+  var p = modalPanel(280, 330);
   panelFrame(p);
   panelTitle(p, '菜单');
   panelClose(p);
-  panelButton(menuBtnRect(p, 0), '重新开始', '#6d3a32');
-  panelButton(menuBtnRect(p, 1), '继续玩', '#4a4638');
+  panelButton(menuBtnRect(p, 0), '技能', '#3f5560');
+  panelButton(menuBtnRect(p, 1), '衣柜', '#4a4a38');
+  panelButton(menuBtnRect(p, 2), '重新开始', '#6d3a32');
+  panelButton(menuBtnRect(p, 3), '继续玩', '#4a4638');
 }
 
 function drawConfirmPanel(){
@@ -5661,9 +5892,12 @@ function artOval(x, y, rx, ry, color){
 function drawWinterPerson(p, player){
   var gy = p.y * ISO, lk = p.look;
   var id = player ? 0 : (lk ? (lk.scale > 1.08 ? 1 : (lk.girth > 1.06 ? 2 : 3)) : Math.abs(Math.round(p.ax*.13+p.ay*.07)) % 4);
-  var coat = player ? '#777454' : (lk ? lk.coat : (id === 1 ? '#574545' : p.pal.coat));
-  var pants = player ? '#495259' : (lk ? lk.pants : p.pal.pants);
-  var hat = player ? '#514a3d' : (lk ? lk.hat : p.pal.hat);
+  var coat = player ? (game.clothes.coat ? CONFIG.items[game.clothes.coat.id].dc : '#777454')
+                    : (lk ? lk.coat : (id === 1 ? '#574545' : p.pal.coat));
+  var pants = player ? (game.clothes.pants ? CONFIG.items[game.clothes.pants.id].dc : '#495259')
+                    : (lk ? lk.pants : p.pal.pants);
+  var hat = player ? (game.clothes.hat ? CONFIG.items[game.clothes.hat.id].dc : '#514a3d')
+                    : (lk ? lk.hat : p.pal.hat);
   var skin = player ? '#dbab80' : '#cba079';
   var face = player ? p.face : ((p.bx-p.ax)*p.dir < 0 ? -1 : 1);
   var walks = player ? p.moving : p.kind === 'walker';
@@ -7003,7 +7237,9 @@ window.__t = {
   cam: function(){ return cam; }, updateHero: updateHero,
   stopStick: stopStick, faintNow: faintNow, rectDist: rectDist,
   input: function(){ return input; }, stickId: function(){ return stickId; },
-  districtOf: districtOf, doJob: doJob, chooseEnding: chooseEnding, openJob: openJob
+  districtOf: districtOf, doJob: doJob, chooseEnding: chooseEnding, openJob: openJob,
+  wearItem: wearItem, takeOff: takeOff, charmNow: charmNow, clothesWarm: clothesWarm,
+  skillLv: skillLv, openModalType: function(t){ modal.type = t; modal.data = {}; }
 };
 
 boot();
