@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v30',
+  version: 'v31',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3900, margin: 26 },
@@ -428,6 +428,8 @@ var CONFIG = {
     quiltD:  { name:'双层棉被', short:'被', color:'#b8a88a', price:7, cat:'cloth', wt:3.4, rar:1, ic:'quilt', nest:'quilt2' },
     stove:   { name:'砖头小灶', short:'灶', color:'#a05a44', price:6, cat:'mat', wt:4, rar:1, ic:'brick', nest:'stove' },
     kettleW: { name:'热水瓶', short:'瓶', color:'#4a7a6a', price:4, cat:'tool', wt:1.6, rar:1, ic:'kettle', nest:'kettle2' },
+    /* 稀有故事物品：年货礼包（还失主换人情用） */
+    newYear: { name:'未拆封年货', short:'货', color:'#b8532f', price:3.5, cat:'story', wt:1.2, rar:3, ic:'box' },
     /* 第 4 步：分拣台洗出来的 */
     clothC: { name:'洗净的旧衣', short:'衣', color:'#a88a7a', price:3.2, cat:'cloth', wt:0.8, rar:1, ic:'cloth',
               wear:'coat', warm:8, charm:2, dc:'#a88a7a' },
@@ -442,13 +444,13 @@ var CONFIG = {
                    nest:['sheet'] },
     market:      { list:['crate','foam','oil','dish','box','glass','canned','soap','quiltD'],
                    nest:['sheet'] },
-    station:     { list:['ticket','letter','paper','box','bottle','can','wallet','pancake','kettleW'],
+    station:     { list:['ticket','letter','paper','box','bottle','can','wallet','pancake','kettleW','newYear'],
                    nest:['mat'] },
     bridge:      { list:['bottle','box','can','wire','copper','brick','coal','candle','bedWood','stove'],
                    nest:['faom2'] },
     park:        { list:['paper','bottle','cloth','book','toy','glass','soap','kettleW'],
                    nest:['mat'] },
-    nightMarket: { list:['canned','dish','oil','can','crate','foam','bun','glove','quiltD'],
+    nightMarket: { list:['canned','dish','oil','can','crate','foam','bun','glove','quiltD','newYear'],
                    nest:['sheet'] },
     factory:     { list:['wire','copper','board','nail','brick','battery','bulb','torch','kettle','bedWood','stove','quiltD'],
                    nest:['faom2'] }
@@ -568,6 +570,25 @@ var CONFIG = {
     { id:'spring',  name:'开春做选择',     hint:'第 45 天到开春，看存款做选择' }
   ],
   endingTiers: [200, 600, 1500, 3000],
+
+  /* 稀有物品的故事：翻到时弹一句，可卖可收藏可还失主换人情 */
+  storyItems: {
+    album:   { fav:'factory', favN:5,
+      story:'相册里是一家三口 93 年在火车站的合影，边角烧糊了一块。失主多半是早年在这片厂里干过的人。',
+      give:'厂里的老师傅翻着相册手直抖：「谢谢你了兄弟，厂里的人记你一辈子。」' },
+    ring:    { fav:'station', favN:8,
+      story:'一对婚戒，里圈刻着 88。丢戒指的人指定急疯了——这是要紧的东西。',
+      give:'赶火车的媳妇当场就哭了。男人要塞钱，你摆手没要。站前都传遍了。' },
+    toy:     { fav:'night', favN:4,
+      story:'铁皮青蛙，发条还能跳两下。夜市摆摊的常拿这个哄孩子。',
+      give:'阿May把青蛙修好摆上摊头，孩子围了一圈。她硬塞给你两个馒头。' },
+    newYear: { fav:'bridge', favN:6,
+      story:'没拆封的年货礼包，红纸上印着「恭喜发财」，准是哪家人买了没来得及带回家。',
+      give:'拾荒的一人分了包桃酥，刘婶把红纸抹平，压在窝顶上算过年。' },
+    tape:    { skill:'talk', skillN:15,
+      story:'《恋曲 1990》，带壳都裂了，学生仔最稀罕这个。',
+      give:'学生仔拿两本旧书跟你换了磁带：「哥，这叫等价交换。」' }
+  },
 
   /* 第三期主线节点：到日子就来说一段，一周一两个，只做节点不做剧情游戏 */
   storyNodes: [
@@ -1373,10 +1394,11 @@ function newGameState(){
     quests: { liu:0, ma:0, may:0, hu:0 },
     ctr: { dump:0, dumpArm:0, maSold:0, maArm:0 },
     flags: { liuBuyer:0, maFair:0, maOrder:0, mayStall:0, huCold:0, loan:0, lottery:0, idCard:0,
-             streetClear:0, dinnerDone:0, callHome:0 },
+             streetClear:0, dinnerDone:0, callHome:0, collector:0 },
     evT: 640,
     story: {},
     letterT: 0, letterN: 0,
+    collection: {},
     stats: { dumps:0, soldTotal:0, met:{}, maxMoney:18, slept:0 },
     goalSeen: {}
   };
@@ -1411,6 +1433,7 @@ function saveGame(){
       fav:game.fav, heat:game.heat,
       quests:game.quests, ctr:game.ctr, flags:game.flags, evT:game.evT,
       story:game.story, letterT:game.letterT, letterN:game.letterN,
+      collection:game.collection,
       stats:game.stats, goalSeen:game.goalSeen
     }));
   } catch(e){}
@@ -1449,6 +1472,7 @@ function loadGame(){
     if (o.story) game.story = o.story;
     if (typeof o.letterT === 'number') game.letterT = o.letterT;
     if (typeof o.letterN === 'number') game.letterN = o.letterN;
+    if (o.collection) game.collection = o.collection;
     if (typeof o.x === 'number' && typeof o.y === 'number'){
       hero.x = o.x; hero.y = o.y;
     }
@@ -1848,7 +1872,12 @@ function takeItem(id){
     return;
   }
   game.bag.push(id);
-  showToast('捡到' + it.name + (it.price > 0 ? '（¥' + it.price + '）' : ''));
+  /* 故事物品翻到时先讲一句，勾着你去查它的来历 */
+  if (CONFIG.storyItems[id]){
+    showToast('捡到' + it.name + '——' + CONFIG.storyItems[id].story.slice(0, 18) + '…');
+  } else {
+    showToast('捡到' + it.name + (it.price > 0 ? '（¥' + it.price + '）' : ''));
+  }
 }
 
 /* ---------------- 逻辑层：弹窗通用 ---------------- */
@@ -1996,6 +2025,7 @@ function sellValue(){
     if (game.flags.maOrder && (id === 'copper' || id === 'radio' || id === 'torch')) order += it.price * (game.flags.maOrder2 ? 1.5 : 1);
   }
   if (game.flags.maFair) raw *= game.flags.maFair2 ? 1.3 : 1.15;
+  if (game.flags.collector) raw *= 1.05;
   return Math.round((raw + cloth + order) * 10) / 10;
 }
 
@@ -2904,7 +2934,51 @@ function openMenu(){ modal.type = 'menu'; modal.data = {}; }
 function openConfirm(){ modal.type = 'confirm'; modal.data = {}; }
 function openBag(){ modal.type = 'bag'; modal.data = {}; }
 
+/* ---------------- 逻辑层：稀有物品的故事、图鉴、还失主 ---------------- */
+function openItemStory(id){
+  if (!CONFIG.storyItems[id]) return;
+  modal.type = 'itemStory';
+  modal.data = { id: id };
+}
+function itemStoryPick(i){
+  var d = modal.data, id = d.id, si = CONFIG.storyItems[id], it = CONFIG.items[id];
+  var at = game.bag.indexOf(id);
+  if (at < 0){ closeModal(); return; }
+  if (i === 0){
+    /* 卖了：按卖价出手 */
+    game.bag.splice(at, 1);
+    game.money = Math.round((game.money + it.price) * 10) / 10;
+    showToast(it.name + '卖了 ' + it.price + ' 块');
+  } else if (i === 1){
+    /* 还失主：换人情或换本事 */
+    game.bag.splice(at, 1);
+    if (si.fav) favAdd(si.fav, si.favN);
+    else if (si.skill) skillGain(si.skill, si.skillN);
+    showToast(si.give);
+    game.mood = clamp(game.mood + 5, 0, 100);
+  } else {
+    /* 留着收藏：进图鉴 */
+    game.bag.splice(at, 1);
+    game.collection[id] = 1;
+    game.mood = clamp(game.mood + 4, 0, 100);
+    showToast(it.name + '收进图鉴');
+    /* 一套集齐：往后卖货价再升半成 */
+    var all = true, key;
+    for (key in CONFIG.storyItems) if (!game.collection[key]) all = false;
+    if (all && !game.flags.collector){
+      game.flags.collector = 1;
+      game.mood = clamp(game.mood + 20, 0, 100);
+      showToast('图鉴集齐一套：以后卖货，人家都高看你半成');
+    }
+  }
+  saveGame();
+}
+
 /* ---------------- 逻辑层：开局交代与目标日记 ---------------- */
+function openCollection(){
+  modal.type = 'collection';
+  modal.data = {};
+}
 function openIntro(){
   modal.type = 'intro';
   modal.data = {};
@@ -3055,6 +3129,17 @@ function modalTap(x, y, held){
     p = modalPanel(340, 440);
     cb = closeBtnRect(p);
     if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
+    /* 图鉴按钮 */
+    r = { x: p.x + 18, y: p.y + p.h - 32 * UI, w: 120 * UI, h: 26 * UI };
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ openCollection(); return; }
+    /* 点故事物品看来历 */
+    var gs2 = bagGroups();
+    for (i = 0; i < gs2.length && i < 7; i++){
+      r = { x: p.x + 16, y: p.y + 62 * UI + i * 30 * UI, w: p.w - 32, h: 28 * UI };
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){
+        if (CONFIG.storyItems[gs2[i].id]){ openItemStory(gs2[i].id); return; }
+      }
+    }
     return;
   }
   if (modal.type === 'food'){
@@ -5213,6 +5298,8 @@ function drawModal(){
   else if (modal.type === 'goals') drawGoalPanel();
   else if (modal.type === 'story') drawStoryPanel();
   else if (modal.type === 'phone') drawPhonePanel();
+  else if (modal.type === 'itemStory') drawItemStoryPanel();
+  else if (modal.type === 'collection') drawCollectionPanel();
   else if (modal.type === 'ending') drawEndingPanel();
   else if (modal.type === 'endCard') drawEndCardPanel();
 }
@@ -5327,8 +5414,8 @@ function drawBagPanel(){
   for (i = 0; i < g.length && i < 7; i++){
     drawItemCell(g[i].id, p.x + 16, y - 12 * UI, Math.round(26 * UI), false);
     ctx.textAlign = 'left';
-    ctx.fillStyle = TICKET.ink;
-    ctx.fillText(g[i].it.name + ' ×' + g[i].n, p.x + 50 * UI, y);
+    ctx.fillStyle = CONFIG.storyItems[g[i].id] ? '#8d6a1e' : TICKET.ink;
+    ctx.fillText(g[i].it.name + ' ×' + g[i].n + (CONFIG.storyItems[g[i].id] ? '（有来历，点开看）' : ''), p.x + 50 * UI, y);
     ctx.textAlign = 'right';
     ctx.fillStyle = TICKET.red;
     ctx.fillText('¥' + (g[i].it.price * g[i].n).toFixed(1), p.x + p.w - 18, y);
@@ -5345,6 +5432,9 @@ function drawBagPanel(){
   ctx.fillText('一共值 ¥' + sellValue(), p.x + 18, p.y + p.h - 74 * UI);
   ctx.fillStyle = TICKET.muted;
   ctx.fillText('去商业街的废品回收站换钱', p.x + 18, p.y + p.h - 52 * UI);
+  /* 图鉴入口 */
+  panelButton({ x: p.x + 18, y: p.y + p.h - 34 * UI, w: 110 * UI, h: 26 * UI },
+    '图鉴 ' + Object.keys(game.collection).length + '/5', '#42543a');
 }
 
 function drawRecyclePanel(){
@@ -6021,6 +6111,71 @@ function drawPhonePanel(){
   ctx.fillText('长途一分钟就几毛，可你得排队，还得有零钱。', p.x + 18, p.y + 56 * UI, p.w - 36);
   panelButton(eventBtnRect(p, 0), '给家里打（3 块）', '#8d3b2e');
   panelButton(eventBtnRect(p, 1), '给老乡打（2 块）', '#3f5560');
+}
+
+/* ---------------- 绘制层：故事物品、图鉴 ---------------- */
+function drawItemStoryPanel(){
+  var p = modalPanel(320, 400);
+  var d = modal.data, id = d.id, si = CONFIG.storyItems[id], it = CONFIG.items[id];
+  panelFrame(p);
+  panelTitle(p, it.name + (game.collection[id] ? ' · 已收藏' : ''));
+  panelClose(p);
+  ctx.textBaseline = 'middle';
+  drawItemCell(id, p.x + 20, p.y + 48 * UI, 48 * UI, true);
+  ctx.textAlign = 'left';
+  ctx.font = Math.round(11.5 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillStyle = TICKET.ink;
+  wrapDraw(si.story, p.x + 82, p.y + 52 * UI, p.w - 100, 17 * UI);
+  /* 三条出路 */
+  var labels = [
+    '卖了（' + it.price.toFixed(1) + ' 块）',
+    si.fav ? '还失主（' + favName(si.fav) + ' +' + si.favN + '）' : '还给失主（谈判 +' + si.skillN + '）',
+    '留着收藏（进图鉴）'
+  ];
+  var cols = ['#6d5a34', '#3f5560', '#42543a'];
+  for (var i = 0; i < 3; i++){
+    panelButton(eventBtnRect(p, i), labels[i], cols[i]);
+  }
+}
+
+function drawCollectionPanel(){
+  var p = modalPanel(330, 380);
+  panelFrame(p);
+  panelTitle(p, '图鉴 · 稀有物件');
+  panelClose(p);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = TICKET.muted;
+  ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillText('捡回来的稀罕物件都有来历。收藏一套，往后卖货高看半成。', p.x + 16, p.y + 44 * UI, p.w - 32);
+  var i = 0, id;
+  for (id in CONFIG.storyItems){
+    var x = p.x + 24 + (i % 3) * 100, y = p.y + 66 * UI + Math.floor(i / 3) * 92 * UI;
+    var got = !!game.collection[id];
+    if (got) drawItemCell(id, x, y, 56 * UI, true);
+    else {
+      fillA(x, y, 56 * UI, 56 * UI, '#e4d7b4', 1);
+      ctx.strokeStyle = '#a08a62'; ctx.lineWidth = 1.6;
+      roundRect(x + 2, y + 2, 56 * UI - 4, 56 * UI - 4, 6); ctx.stroke();
+      ctx.fillStyle = '#8a7550';
+      ctx.font = Math.round(16 * UI) + 'px "PingFang SC",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('？', x + 28 * UI, y + 26 * UI);
+      ctx.font = Math.round(10 * UI) + 'px "PingFang SC",sans-serif';
+      ctx.fillText(CONFIG.items[id].name, x + 28 * UI, y + 68 * UI, 88);
+    }
+    if (got){
+      ctx.fillStyle = '#425438';
+      ctx.font = Math.round(10 * UI) + 'px "PingFang SC",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('已收藏', x + 28 * UI, y + 70 * UI, 88);
+    }
+    i++;
+  }
+  ctx.textAlign = 'left';
+  ctx.fillStyle = game.flags.collector ? '#425438' : TICKET.muted;
+  ctx.font = Math.round(11 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillText(game.flags.collector ? '一套集齐了：卖货一律 +5%' : '集齐一套（5 件），卖货 +5%', p.x + 16, p.y + p.h - 22 * UI, p.w - 32);
 }
 
 function drawFavPanel(){
@@ -9933,7 +10088,9 @@ window.__t = {
   nestInstall: nestInstall, openNest: openNest, openEnding: openEnding,
   openIntro: openIntro, openGoals: openGoals, goalState: goalState, nextEndingTier: nextEndingTier,
   openMenu: openMenu, openStory: openStory, storyPick: storyPick, openPhoneCall: openPhoneCall,
-  phoneCall: phoneCall, maxFav: maxFav, openLetter: openLetter
+  phoneCall: phoneCall, maxFav: maxFav, openLetter: openLetter,
+  openItemStory: openItemStory, itemStoryPick: itemStoryPick, openCollection: openCollection,
+  takeItem: takeItem
 };
 
 boot();
