@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v16',
+  version: 'v17',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -483,11 +483,11 @@ var CONFIG = {
   /* 天气提前一天预报；每种天气改体温、改画面，也改掉心情 */
   weather: {
     kinds: [
-      { id:'clear',  name:'晴',   cold:0,     snow:0,   rain:0, mood:0.002,  tint:'rgba(255,236,190,0.04)' },
-      { id:'cloudy', name:'阴',   cold:0.005, snow:0,   rain:0, mood:-0.002, tint:'rgba(122,134,148,0.13)' },
-      { id:'snow',   name:'雪',   cold:0.014, snow:1,   rain:0, mood:0.001,  tint:'rgba(206,222,230,0.08)' },
-      { id:'rain',   name:'雨',   cold:0.022, snow:0,   rain:1, mood:-0.004, tint:'rgba(92,112,126,0.16)' },
-      { id:'cold',   name:'寒潮', cold:0.034, snow:0.5, rain:0, mood:-0.006, tint:'rgba(118,150,184,0.18)' }
+      { id:'clear',  name:'晴',   cold:0,     snow:0,   rain:0, mood:0.002,  tint:'rgba(255,236,190,0.03)' },
+      { id:'cloudy', name:'阴',   cold:0.005, snow:0,   rain:0, mood:-0.002, tint:'rgba(122,134,148,0.06)' },
+      { id:'snow',   name:'雪',   cold:0.014, snow:1,   rain:0, mood:0.001,  tint:'rgba(206,222,230,0.05)' },
+      { id:'rain',   name:'雨',   cold:0.022, snow:0,   rain:1, mood:-0.004, tint:'rgba(92,112,126,0.08)' },
+      { id:'cold',   name:'寒潮', cold:0.034, snow:0.5, rain:0, mood:-0.006, tint:'rgba(118,150,184,0.09)' }
     ],
     changeChance: 0.65
   },
@@ -3478,7 +3478,7 @@ function buildGrade(){
 function drawVignette(){
   if (!vignetteGrad) return;
   ctx.save();
-  ctx.globalAlpha = 0.38;
+  ctx.globalAlpha = 0.26;
   ctx.fillStyle = vignetteGrad;
   ctx.fillRect(0, 0, viewW, viewH);
   ctx.restore();
@@ -6853,9 +6853,9 @@ function drawGrade(){
 
   /* 雪天的反光、清晨的灰蓝和褪色相纸底色。 */
   var g = ctx.createLinearGradient(0, 0, 0, viewH);
-  g.addColorStop(0, 'rgba(104,132,147,0.10)');
-  g.addColorStop(0.58, 'rgba(222,198,149,0.07)');
-  g.addColorStop(1, 'rgba(234,202,151,0.11)');
+  g.addColorStop(0, 'rgba(104,132,147,0.04)');
+  g.addColorStop(0.58, 'rgba(222,198,149,0.045)');
+  g.addColorStop(1, 'rgba(234,202,151,0.075)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, viewW, viewH);
 
@@ -6868,7 +6868,7 @@ function drawGrade(){
     ctx.fillRect(0, 0, viewW, viewH);
   }
   if (nightF > 0.02){
-    ctx.fillStyle = 'rgba(22,34,54,' + (0.45 * nightF * (1 - dawnF * .45)).toFixed(3) + ')';
+    ctx.fillStyle = 'rgba(22,34,54,' + (0.30 * nightF * (1 - dawnF * .45)).toFixed(3) + ')';
     ctx.fillRect(0, 0, viewW, viewH);
   }
   var wk = CONFIG.weather.kinds[game.wToday];
