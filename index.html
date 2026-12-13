@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v22',
+  version: 'v23',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -405,6 +405,11 @@ var CONFIG = {
                 wear:'hat', warm:6, charm:1, dc:'#4a463c' },
     pantsOld: { name:'旧棉裤', short:'裤', color:'#3a3f48', price:1.6, cat:'cloth', wt:0.9, rar:0, ic:'pants',
                 wear:'pants', warm:5, charm:1, dc:'#3a3f48' },
+    /* 第 5 步：营地中级四件，窝面板里摆上 */
+    bedWood: { name:'木板床', short:'床', color:'#8a6a44', price:5, cat:'mat', wt:3, rar:1, ic:'board', nest:'bed' },
+    quiltD:  { name:'双层棉被', short:'被', color:'#b8a88a', price:7, cat:'cloth', wt:3.4, rar:1, ic:'quilt', nest:'quilt2' },
+    stove:   { name:'砖头小灶', short:'灶', color:'#a05a44', price:6, cat:'mat', wt:4, rar:1, ic:'brick', nest:'stove' },
+    kettleW: { name:'热水瓶', short:'瓶', color:'#4a7a6a', price:4, cat:'tool', wt:1.6, rar:1, ic:'kettle', nest:'kettle2' },
     /* 第 4 步：分拣台洗出来的 */
     clothC: { name:'洗净的旧衣', short:'衣', color:'#a88a7a', price:3.2, cat:'cloth', wt:0.8, rar:1, ic:'cloth',
               wear:'coat', warm:8, charm:2, dc:'#a88a7a' },
@@ -413,21 +418,21 @@ var CONFIG = {
 
   /* 各片区翻出来的东西：按地点出货 */
   drops: {
-    residential: { list:['cloth','quilt','board','bottle','paper','book','toy','glass','mug','kettle','shoe'],
+    residential: { list:['cloth','quilt','board','bottle','paper','book','toy','glass','mug','kettle','shoe','quiltD','kettleW','bedWood'],
                    nest:['mat','faom2'] },
-    shopping:    { list:['bottle','can','paper','radio','tape','watch','bp','battery','bulb','wallet','torch'],
+    shopping:    { list:['bottle','can','paper','radio','tape','watch','bp','battery','bulb','wallet','torch','kettleW'],
                    nest:['sheet'] },
-    market:      { list:['crate','foam','oil','dish','box','glass','canned','soap'],
+    market:      { list:['crate','foam','oil','dish','box','glass','canned','soap','quiltD'],
                    nest:['sheet'] },
-    station:     { list:['ticket','letter','paper','box','bottle','can','wallet','pancake'],
+    station:     { list:['ticket','letter','paper','box','bottle','can','wallet','pancake','kettleW'],
                    nest:['mat'] },
-    bridge:      { list:['bottle','box','can','wire','copper','brick','coal','candle'],
+    bridge:      { list:['bottle','box','can','wire','copper','brick','coal','candle','bedWood','stove'],
                    nest:['faom2'] },
-    park:        { list:['paper','bottle','cloth','book','toy','glass','soap'],
+    park:        { list:['paper','bottle','cloth','book','toy','glass','soap','kettleW'],
                    nest:['mat'] },
-    nightMarket: { list:['canned','dish','oil','can','crate','foam','bun','glove'],
+    nightMarket: { list:['canned','dish','oil','can','crate','foam','bun','glove','quiltD'],
                    nest:['sheet'] },
-    factory:     { list:['wire','copper','board','nail','brick','battery','bulb','torch','kettle'],
+    factory:     { list:['wire','copper','board','nail','brick','battery','bulb','torch','kettle','bedWood','stove','quiltD'],
                    nest:['faom2'] }
   },
 
@@ -455,9 +460,13 @@ var CONFIG = {
   nest: {
     baseWarm: 18,
     parts: [
-      { key:'mat',  name:'纸板垫',     warm:22 },
-      { key:'roof', name:'塑料布顶棚', warm:26 },
-      { key:'wall', name:'泡沫板挡风墙', warm:22 }
+      { key:'mat',  name:'纸板垫',     warm:22, tier:'初级（垃圾堆里就有的）' },
+      { key:'roof', name:'塑料布顶棚', warm:26, tier:'初级' },
+      { key:'wall', name:'泡沫板挡风墙', warm:22, tier:'初级' },
+      { key:'bed',    name:'木板床',     warm:30, tier:'中级（分拣和废厂里凑）' },
+      { key:'quilt2', name:'双层棉被',   warm:34, tier:'中级' },
+      { key:'stove',  name:'砖头小灶',   warm:26, tier:'中级' },
+      { key:'kettle2',name:'热水瓶暖水袋', warm:18, tier:'中级' }
     ],
     sleepLines: [
       '雪停了一夜，醒来时桥洞里亮着灰白的光，远处有早班火车的汽笛。',
@@ -708,6 +717,25 @@ var CONFIG = {
       a:'掀开塑料布透气', b:'再睡一会儿，暖和' },
     { id:'caipiao', name:'半张彩票',     text:'垃圾箱边捡到半张彩票，日期就是明天开奖。',
       a:'收着，明天看开奖', b:'揉了扔了' }
+  ],
+
+  /* 第 5 步：出门也能睡——各有恢复和风险，都不如把窝搭好 */
+  sleepSpots: [
+    { id:'bench', name:'公园长椅', x:900, y:1130, cost:0, label:'在长椅上眯一宿',
+      health:5, warmth:14, food:20, mood:4, clean:2, stink:2,
+      line:'在长椅上缩了一宿，腰像断了，天亮才缓过来。',
+      risk:0.5, riskLine:'后半夜巡逻的把你叫醒了两回，没睡实。', riskWarmth:8, riskHealth:2 },
+    { id:'shelter', name:'救助站', x:880, y:1450, cost:0, label:'去救助站住一晚',
+      health:14, warmth:42, food:34, mood:-4, clean:18, stink:-14,
+      line:'登记、冲了个热水澡，硬板床，粥是热的。',
+      risk:0.25, riskLine:'床位满了，在门口台阶上打了个盹。', riskWarmth:10, riskHealth:5 },
+    { id:'video', name:'录像厅包夜', x:3300, y:780, cost:5, label:'包个夜（5 块）',
+      health:10, warmth:38, food:10, mood:10, clean:0, stink:2,
+      line:'看了两场港片，椅子上一觉到天亮，放着雪景的录像带。' },
+    { id:'inn', name:'大车店通铺', x:3900, y:680, cost:4, label:'住大车店（4 块）',
+      health:12, warmth:36, food:8, mood:-3, clean:8, stink:8,
+      line:'三十人一间的通铺，鼾声像开火车，脚味熏人。',
+      risk:0.18, riskLine:'半夜有人翻了你的包，丢了一件最不值钱的。' }
   ],
 
   saveKey: 'qiaodong.save.v1',
@@ -1081,6 +1109,17 @@ function initLayout(){
     else if (pr.type === 'stallcart') obstacles.push({ x: pr.x, y: pr.y, w: 46, d: 28 });
   }
 
+  /* 7b. 睡觉地点：被楼挡住就往下挪、挪不动再往右挪，跟任务线的人一个待遇 */
+  for (i = 0; i < CONFIG.sleepSpots.length; i++){
+    var sp0 = CONFIG.sleepSpots[i];
+    var st2 = 0;
+    while (hitsObstacle(sp0.x, sp0.y) && st2 < 12){
+      sp0.y += 46;
+      if (st2 % 3 === 2) sp0.x += 60;
+      st2++;
+    }
+  }
+
   /* 8. 任务线 NPC：站在自己的地盘，被楼挡住就往下挪，直到站得下 */
   for (i = 0; i < CONFIG.questNpcs.length; i++){
     var qn0 = CONFIG.questNpcs[i];
@@ -1188,7 +1227,7 @@ function newGameState(){
   return {
     money: CONFIG.start.money, food: CONFIG.start.food, health: CONFIG.start.health,
     warmth: CONFIG.start.warmth, mood: CONFIG.start.mood, clean: CONFIG.start.clean,
-    t: 0, bag: [], nest: { mat:0, roof:0, wall:0 }, refill: {},
+    t: 0, bag: [], nest: { mat:0, roof:0, wall:0, bed:0, quilt2:0, stove:0, kettle2:0 }, refill: {},
     wToday: 0, wTomorrow: 1, wDay: 1, ended: 0,
     skills: { scav:0, talk:0, steal:0, lock:0, plan:0, craft:0, body:0, art:0 },
     clothes: { hat:null, coat:null, pants:null, shoes:null, acc:null },
@@ -1246,7 +1285,7 @@ function loadGame(){
     game.mood = o.mood; game.clean = o.clean;
     game.t = o.t || 0;
     game.bag = (o.bag || []).filter(function(id){ return !!CONFIG.items[id]; });
-    game.nest = o.nest || { mat:0, roof:0, wall:0 };
+    game.nest = Object.assign({ mat:0, roof:0, wall:0, bed:0, quilt2:0, stove:0, kettle2:0 }, o.nest || {});
     game.refill = o.refill || {};
     if (typeof o.wToday === 'number') game.wToday = o.wToday;
     if (typeof o.wTomorrow === 'number') game.wTomorrow = o.wTomorrow;
@@ -1513,6 +1552,17 @@ function findTarget(){
       ? { kind:'sort', label:'分拣', obj:pr3 }
       : { kind:'haggle', label:'摆摊', obj:pr3 };
   }
+  /* 睡觉地点：靠近按钮显示「眯一宿」这些 */
+  for (i = 0; i < CONFIG.sleepSpots.length; i++){
+    var sp = CONFIG.sleepSpots[i];
+    dx = sp.x - hero.x; dy = sp.y - hero.y; d2 = dx * dx + dy * dy;
+    if (d2 > r2) continue;
+    dist = Math.sqrt(d2);
+    if (dist - 10 >= bestD) continue;
+    if (!seesPoint(sp.x, sp.y)) continue;
+    bestD = dist - 10;
+    best = { kind:'sleepspot', label:sp.label, obj:sp };
+  }
   /* 任务线的人：走近按钮变成「找刘婶」这些，一样认最近、认视线 */
   for (i = 0; i < CONFIG.questNpcs.length; i++){
     var qn = CONFIG.questNpcs[i];
@@ -1553,6 +1603,7 @@ function pressInteract(){
   else if (t.kind === 'quest') openQuest(t.obj);
   else if (t.kind === 'sort') openSort();
   else if (t.kind === 'haggle') pressHaggle();
+  else if (t.kind === 'sleepspot') openSleepSpot(t.obj);
 }
 
 function showToast(text){
@@ -1779,24 +1830,78 @@ function openNest(){
   modal.data = {};
 }
 
+/* 洞位名（mat/roof/wall/bed…）→ 背包里对应的物品名：以前只有纸板垫恰好同名，
+   塑料布顶棚和泡沫板墙其实一直装不上，这次一并修掉 */
+function nestItemId(key){
+  if (CONFIG.items[key] && CONFIG.items[key].nest === key) return key;
+  for (var id in CONFIG.items){
+    if (CONFIG.items[id].nest === key) return id;
+  }
+  return null;
+}
 function nestInstall(key){
-  var i = game.bag.indexOf(key);
+  var id = nestItemId(key);
+  var i = id ? game.bag.indexOf(id) : -1;
   if (i < 0){ showToast('包里还没有这件，翻桶时留意'); return; }
   game.bag.splice(i, 1);
   game.nest[key] = 1;
-  showToast('摆上了' + CONFIG.items[key].name + '，保暖 ' + nestWarm());
+  showToast('摆上了' + CONFIG.items[id].name + '，保暖 ' + nestWarm());
 }
 
 function sleepNow(){
   var warm = nestWarm();
   game.t = (Math.floor(game.t / 1440) + 1) * 1440;
-  game.health = clamp(game.health + 12 + warm * 0.22, 0, 100);
+  /* 砖头小灶：睡前熬上一锅，早上多回血，还能垫口热乎的 */
+  var stewed = !!game.nest.stove;
+  game.health = clamp(game.health + 12 + warm * 0.22 + (stewed ? 6 : 0), 0, 100);
   game.warmth = clamp(30 + warm * 0.7, 0, 100);
-  game.food = clamp(game.food - 18, 0, 100);
+  game.food = clamp(game.food - 18 + (stewed ? 10 : 0), 0, 100);
   game.clean = clamp(game.clean - 6, 0, 100);
   game.mood = clamp(game.mood + 12, 0, 100);
   var c = clockNow();
-  var line = CONFIG.nest.sleepLines[c.day % CONFIG.nest.sleepLines.length];
+  var line = stewed
+    ? '灶上小火煨了一夜，早上是热粥。碗沿一圈白汽，今天想干点活。'
+    : CONFIG.nest.sleepLines[c.day % CONFIG.nest.sleepLines.length];
+  modal.type = 'sleep';
+  modal.data = { text: line, warm: warm };
+  saveGame();
+}
+
+/* ---------------- 逻辑层：第 5 步，出门睡觉（各有恢复和风险） ---------------- */
+function openSleepSpot(spot){
+  modal.type = 'sleepspot';
+  modal.data = { spot: spot };
+}
+
+function sleepSpotNow(){
+  var spot = modal.data.spot;
+  if (game.money + 0.001 < spot.cost){
+    showToast('兜里不够 ' + spot.cost + ' 块');
+    return;
+  }
+  if (spot.cost) game.money = Math.round((game.money - spot.cost) * 10) / 10;
+  var warm = spot.warmth, line = spot.line, health = spot.health;
+  /* 长椅被赶、救助站满床、大车店丢东西：概率风险 */
+  if (spot.risk && Math.random() < spot.risk){
+    warm = spot.riskWarmth;
+    health = spot.riskHealth;
+    line = spot.riskLine + ' ' + spot.line;
+    if (spot.id === 'inn' && game.bag.length){
+      var cheap = 1e9, ci = -1, i;
+      for (i = 0; i < game.bag.length; i++){
+        var pv = CONFIG.items[game.bag[i]] ? CONFIG.items[game.bag[i]].price : 9;
+        if (pv < cheap){ cheap = pv; ci = i; }
+      }
+      if (ci >= 0) game.bag.splice(ci, 1);
+    }
+  }
+  game.t = (Math.floor(game.t / 1440) + 1) * 1440;
+  game.health = clamp(game.health + health, 0, 100);
+  game.warmth = clamp(warm, 0, 100);
+  game.food = clamp(game.food - spot.food, 0, 100);
+  game.clean = clamp(game.clean - spot.clean, 0, 100);
+  game.mood = clamp(game.mood + spot.mood, 0, 100);
+  game.stink = clamp(game.stink + (spot.stink || 0), 0, 100);
   modal.type = 'sleep';
   modal.data = { text: line, warm: warm };
   saveGame();
@@ -2656,6 +2761,14 @@ function modalTap(x, y, held){
     }
     return;
   }
+  if (modal.type === 'sleepspot'){
+    p = modalPanel(320, 330);
+    cb = closeBtnRect(p);
+    if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
+    r = { x: p.x + 18, y: p.y + p.h - 58 * UI, w: p.w - 36, h: 42 * UI };
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ sleepSpotNow(); return; }
+    return;
+  }
   if (modal.type === 'fav'){
     p = modalPanel(330, 400);
     cb = closeBtnRect(p);
@@ -2763,8 +2876,9 @@ function foodRowRect(p, i){
   return { x: p.x + 16, y: p.y + 74 * UI + i * (h + 8), w: p.w - 32, h: h };
 }
 function nestRowRect(p, i){
-  var h = 40 * UI;
-  return { x: p.x + 16, y: p.y + 96 * UI + i * (h + 8), w: p.w - 32, h: h };
+  /* 7 行分两段：初级 3 行、中级 4 行，中间多出一段小标题的空 */
+  var yy = p.y + 78 * UI + i * 40 * UI + (i >= 3 ? 22 * UI : 0);
+  return { x: p.x + 14, y: yy, w: p.w - 28, h: 34 * UI };
 }
 function sleepBtnRect(p){
   return { x: p.x + 16, y: p.y + p.h - 58 * UI, w: p.w - 32, h: 42 * UI };
@@ -4613,6 +4727,7 @@ function drawModal(){
   else if (modal.type === 'haggle') drawHagglePanel();
   else if (modal.type === 'sort') drawSortPanel();
   else if (modal.type === 'event') drawEventPanel();
+  else if (modal.type === 'sleepspot') drawSleepSpotPanel();
   else if (modal.type === 'ending') drawEndingPanel();
   else if (modal.type === 'endCard') drawEndCardPanel();
 }
@@ -4805,18 +4920,27 @@ function drawFoodPanel(){
 }
 
 function drawNestPanel(){
-  var p = modalPanel(340, 460);
+  var p = modalPanel(340, 500);
   panelFrame(p);
   panelTitle(p, '桥洞里的窝');
   panelClose(p);
+  ctx.textBaseline = 'middle';
+  var max = 0, i, part;
+  for (i = 0; i < CONFIG.nest.parts.length; i++) max += CONFIG.nest.parts[i].warm;
   ctx.font = Math.round(12 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
   ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
   ctx.fillStyle = TICKET.muted;
-  ctx.fillText('保暖 ' + nestWarm() + ' / 88', p.x + 16, p.y + 56 * UI);
-  var i, r, part, have;
+  ctx.fillText('保暖 ' + nestWarm() + ' / ' + (CONFIG.nest.baseWarm + max), p.x + 16, p.y + 56 * UI);
+  var r, have, tierDrawn = '';
   for (i = 0; i < CONFIG.nest.parts.length; i++){
     part = CONFIG.nest.parts[i];
+    if (part.tier !== tierDrawn){
+      tierDrawn = part.tier;
+      ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC",sans-serif';
+      ctx.fillStyle = TICKET.muted;
+      ctx.textAlign = 'left';
+      ctx.fillText(tierDrawn, p.x + 16, p.y + 70 * UI + i * 40 * UI + (i >= 3 ? 22 * UI : 0) - 4 * UI);
+    }
     have = game.nest[part.key];
     r = nestRowRect(p, i);
     ctx.fillStyle = have ? '#c7cdaf' : TICKET.row;
@@ -4828,7 +4952,7 @@ function drawNestPanel(){
     ctx.fillText(part.name + '　保暖 +' + part.warm, r.x + 12, r.y + r.h / 2);
     ctx.textAlign = 'right';
     if (have){ ctx.fillStyle = '#425438'; ctx.fillText('已摆上', r.x + r.w - 12, r.y + r.h / 2); }
-    else if (game.bag.indexOf(part.key) >= 0){ ctx.fillStyle = TICKET.red; ctx.fillText('摆上', r.x + r.w - 12, r.y + r.h / 2); }
+    else if (game.bag.indexOf(nestItemId(part.key)) >= 0){ ctx.fillStyle = TICKET.red; ctx.fillText('摆上', r.x + r.w - 12, r.y + r.h / 2); }
     else { ctx.fillStyle = TICKET.muted; ctx.fillText('还没捡到', r.x + r.w - 12, r.y + r.h / 2); }
   }
   panelButton(sleepBtnRect(p), '睡一觉（到明天早上 7 点）', '#5a4a34');
@@ -5632,6 +5756,51 @@ function drawSleepPanel(){
   ctx.font = Math.round(11 * UI) + 'px "PingFang SC",sans-serif';
   ctx.fillText('保暖 ' + modal.data.warm + '　健康 ' + Math.round(game.health) + '　体温 ' + Math.round(game.warmth), p.x + 18, p.y + p.h - 74 * UI, p.w - 36);
   panelButton({ x: p.x + 18, y: p.y + p.h - 54 * UI, w: p.w - 36, h: 40 * UI }, '起来', '#5a4a34');
+}
+
+/* ---------------- 绘制层：第 5 步，睡觉地点 ---------------- */
+/* 出门过夜的票据：写清花销、恢复和风险 */
+function drawSleepSpotPanel(){
+  var p = modalPanel(320, 330);
+  var d = modal.data, spot = d.spot;
+  panelFrame(p);
+  panelTitle(p, spot.name);
+  panelClose(p);
+  ctx.font = Math.round(11.5 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = TICKET.ink;
+  ctx.fillText((spot.cost ? '花 ' + spot.cost + ' 块，' : '不要钱，') +
+    '早上体温 ' + spot.warmth + '，回血 +' + spot.health, p.x + 18, p.y + 58 * UI, p.w - 36);
+  ctx.fillStyle = TICKET.muted;
+  ctx.fillText('不挡风的窝到底是好些：恢复少、还可能出岔子。', p.x + 18, p.y + 82 * UI, p.w - 36);
+  if (spot.risk){
+    ctx.fillStyle = TICKET.red;
+    ctx.fillText(spot.id === 'bench' ? '小心：后半夜可能被巡逻的叫醒'
+      : spot.id === 'shelter' ? '小心：床位可能满了'
+      : spot.id === 'inn' ? '小心：人多手杂，可能丢东西' : '', p.x + 18, p.y + 106 * UI, p.w - 36);
+  }
+  panelButton({ x: p.x + 18, y: p.y + p.h - 58 * UI, w: p.w - 36, h: 42 * UI },
+    spot.label + ' · 到明早 7 点', '#5a4a34');
+}
+
+/* 街上的木牌：长椅/救助站/录像厅/大车店 */
+function drawSleepSpot(s){
+  var gy = s.y * ISO;
+  drawShadow(s.x, gy, 30, 16);
+  /* 木桩 */
+  ctx.strokeStyle = '#5c4b3b'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(s.x, gy); ctx.lineTo(s.x, gy - 34); ctx.stroke();
+  /* 牌子 */
+  fillA(s.x - 27, gy - 58, 54, 26, '#7a5a3a', 1);
+  ctx.strokeStyle = '#463a2c'; ctx.lineWidth = 2;
+  ctx.strokeRect(s.x - 27, gy - 58, 54, 26);
+  fillA(s.x - 27, gy - 60, 54, 3, ART.snowLit, 0.85);
+  var label = s.id === 'bench' ? '长椅过夜' : (s.id === 'shelter' ? '救助站' : (s.id === 'video' ? '录像厅' : '大车店'));
+  ctx.fillStyle = '#f2e6c8';
+  ctx.font = 'bold 10px "PingFang SC",sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, s.x, gy - 45, 52);
 }
 
 /* ---------------- 绘制层：大地图 ---------------- */
@@ -8119,6 +8288,13 @@ function render(){
     if (vy < py0 - 160 || vy > py1 + 160) continue;
     pushDraw(vy, 'k', lk2);
   }
+  for (i = 0; i < CONFIG.sleepSpots.length; i++){
+    var sp3 = CONFIG.sleepSpots[i];
+    if (sp3.x < vx0 - 60 || sp3.x > vx1 + 60) continue;
+    vy = sp3.y * iso;
+    if (vy < py0 - 160 || vy > py1 + 160) continue;
+    pushDraw(vy, 'w', sp3);
+  }
   pushDraw(hero.y * iso, 'h', hero);
 
   draws.sort(function(a, b2){ return a.py - b2.py; });
@@ -8153,6 +8329,7 @@ function render(){
     else if (it.k === 'o') drawShop(it.o);
     else if (it.k === 'j') drawJobSpot(it.o);
     else if (it.k === 'k') drawLockBox(it.o);
+    else if (it.k === 'w') drawSleepSpot(it.o);
     else if (it.k === 'd') drawDumpster(it.o);
     else if (it.k === 'p') drawProp(it.o);
     else if (it.k === 'n') drawNPC(it.o);
@@ -9051,7 +9228,9 @@ window.__t = {
   openCaught: openCaught, favAdd: favAdd,
   openEvent: openEvent, eventPick: eventPick, openSort: openSort, sortDo: sortDo,
   pressHaggle: pressHaggle, hagglePick: hagglePick, openJob: openJob, jobGameTap: jobGameTap,
-  jobG: function(){ return jobG; }
+  jobG: function(){ return jobG; },
+  openSleepSpot: openSleepSpot, sleepSpotNow: sleepSpotNow, sleepNow: sleepNow, nestWarm: nestWarm,
+  nestInstall: nestInstall, openNest: openNest
 };
 
 boot();
