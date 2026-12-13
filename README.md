@@ -43,3 +43,15 @@ Settings → Pages → Source 选 `Deploy from a branch` → `main` / `(root)` �
 
 第二、三期：天气、NPC 任务线、偷窃、撬锁、技能、打零工、摆摊、多结局，
 以及河边公园、夜市、废弃厂房三个片区。
+
+## 发布与提交（给维护者和 AI 看）
+
+改完 `index.html` 就按这套走，不用问：
+
+1. `git commit`（一次改动一个提交，说明写清改了什么）
+2. 推到两个远端：`origin`（私有仓库 qiaodong-xiaowo）和 `public`（公开仓库 qiaodong-xiaowo-game）
+3. 用新提交的 SHA 更新本文上面两处试玩地址，再提交一次
+4. 发布预览（publish_preview），让 Run 打开就是最新版
+
+公开地址锁在提交 SHA 上，所以第 3 步不能省；只推不换链接，朋友点开的还是老版本。
+
