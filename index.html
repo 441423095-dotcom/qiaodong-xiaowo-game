@@ -885,6 +885,17 @@ function findTarget(){
   var r = CONFIG.interact.range, r2 = r * r;
   var best = null, bestD = 1e18;
   var i, dx, dy, d2;
+  /* 走到柜台前（115 以内）优先用铺子，路人不会把按钮抢走 */
+  for (i = 0; i < CONFIG.shops.length; i++){
+    var s = CONFIG.shops[i];
+    dx = s.x - hero.x; dy = s.y - hero.y; d2 = dx * dx + dy * dy;
+    if (d2 > 115 * 115 || d2 >= bestD) continue;
+    bestD = d2;
+    if (s.kind === 'recycle') best = { kind:'recycle', label:'卖废品', obj:s };
+    else if (s.kind === 'nest') best = { kind:'nest', label:'回窝', obj:s };
+    else best = { kind:'food', label:'买东西', obj:s };
+  }
+  if (best) return best;
   for (i = 0; i < CONFIG.dumpsters.length; i++){
     var d = CONFIG.dumpsters[i];
     dx = d.x - hero.x; dy = d.y - hero.y; d2 = dx * dx + dy * dy;
@@ -900,15 +911,6 @@ function findTarget(){
     if (!seesPoint(n.x, n.y)) continue;
     bestD = d2;
     best = { kind:'npc', label:'搭话', obj:n };
-  }
-  for (i = 0; i < CONFIG.shops.length; i++){
-    var s = CONFIG.shops[i];
-    dx = s.x - hero.x; dy = s.y - hero.y; d2 = dx * dx + dy * dy;
-    if (d2 > 150 * 150 || d2 >= bestD) continue;
-    bestD = d2;
-    if (s.kind === 'recycle') best = { kind:'recycle', label:'卖废品', obj:s };
-    else if (s.kind === 'nest') best = { kind:'nest', label:'回窝', obj:s };
-    else best = { kind:'food', label:'买东西', obj:s };
   }
   return best;
 }
