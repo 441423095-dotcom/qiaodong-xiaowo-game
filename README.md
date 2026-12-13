@@ -6,6 +6,11 @@ https://441423095-dotcom.github.io/qiaodong-xiaowo-game/
 
 这是 GitHub Pages 正式地址，跟着 `main` 分支走：以后我推到 main，这里就是最新的，链接不用换。
 
+**看到 404 时**：地址里必须是 `qiaodong-xiaowo-game`（不是 `qiaodong-xiaowo`），
+我每次推代码 Pages 会重建几十秒，那期间可能 404 或还是旧版，等一分钟刷新即可。
+急着玩可以用备用地址（锁在这一版，不会 404）：
+https://raw.githack.com/441423095-dotcom/qiaodong-xiaowo-game/1150d8a/index.html
+
 1997 年冬天，河南农村青年陈小满进城打工，被黑中介骗走二百块介绍费，身份证被扣，
 兜里只剩 18 块钱，没有暂住证，在高架桥下搭了个窝，靠捡垃圾熬过这个冬天。
 
