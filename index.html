@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v12',
+  version: 'v13',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -540,15 +540,23 @@ var CONFIG = {
   ],
   moods: ['心情不错', '平常', '有点烦', '急着走'],
   talkLines: {
-    greet: ['这天儿冻得，棉裤都扛不住。', '站住歇会儿？', '哎，这天儿。'],
-    weather: ['冷得厉害，听说今晚还要下雪。', '这风刮得，脸都裂了。'],
-    home:    ['老家哪儿的？听口音像河南的。', '俺也是外地来的，回不去了。'],
-    food:    ['菜价又涨了，白菜都吃不起了。', '这年头，吃口热乎的难。'],
-    praise:  ['你这话说得我爱听。', '哎，别夸我，脸都红了。'],
-    joke:    ['哈哈哈哈，你这人挺逗。', '嘿，这笑话有点年头了。'],
-    work:    ['厂子倒了，就这么闲着。', '找点零活干，一天挣几块。'],
-    kids:    ['孩子在南方打工，一年回来一趟。', '我家那孩子，跟你差不多大。']
+    greet:   ['这天儿冻得，棉裤都扛不住。', '站住歇会儿？', '哎，这天儿。', '你也是外地的吧？', '这风刮得人睁不开眼。'],
+    weather: ['冷得厉害，听说今晚还要下雪。', '这风刮得，脸都裂了。', '我家那屋没炉子，冻得睡不着。', '再冷下去，菜都得冻坏。', '听说西边下大雪，路都封了。'],
+    home:    ['老家哪儿的？听口音像河南的。', '俺也是外地来的，回不去了。', '家里还有爹娘，等着我寄钱。', '出来三年，没回过一趟。', '这城里，谁不是外地来的。'],
+    food:    ['菜价又涨了，白菜都吃不起了。', '这年头，吃口热乎的难。', '早上就啃了半个馒头。', '面馆那碗面，两块钱，舍不得。', '你要有剩的，给我点也行。'],
+    praise:  ['你这话说得我爱听。', '哎，别夸我，脸都红了。', '多少年没人这么说了。', '你这嘴会说话。', '嘿，那我今天算没白来。'],
+    joke:    ['哈哈哈哈，你这人挺逗。', '嘿，这笑话有点年头了。', '再来一个，再来一个。', '我好久没笑过了。', '行啊你，嘴皮子挺溜。'],
+    work:    ['厂子倒了，就这么闲着。', '找点零活干，一天挣几块。', '劳务市场蹲一上午，没人要。', '干了二十年钳工，现在没人认。', '明天去车站扛包，一天八块。'],
+    kids:    ['孩子在南方打工，一年回来一趟。', '我家那孩子，跟你差不多大。', '娃上学要钱，我这不正愁着。', '孩子他妈走了，就我一个带。', '过年回来一趟，待三天就走。']
   },
+  talkGain: [10, 14, 18],
+  askBack: [
+    { q:'你哪儿的人啊？', a:['河南的，周口那边。', '不说了，都是苦地方。'], good:0 },
+    { q:'你咋混成这样？', a:['被中介骗了，身份证还被扣了。'], good:0 },
+    { q:'晚上住哪儿？', a:['桥洞底下，搭了个窝。', '随便找个避风的地方。'], good:0 },
+    { q:'吃了没？', a:['没，一整天就啃了半个馒头。', '吃了，您呢？'], good:0 }
+  ],
+  talkNeed: 55,
   talkOpts: [
     { id:'weather', say:'这天儿真冷，您不冷啊？', line:'weather' },
     { id:'home',    say:'听口音不是本地人吧？', line:'home' },
@@ -559,7 +567,6 @@ var CONFIG = {
     { id:'kids',    say:'家里孩子多大了？', line:'kids' }
   ],
   talkNeed: 55,
-  talkGain: [10, 14, 18],
   stealSkill: 0,
 
   saveKey: 'qiaodong.save.v1',
@@ -1560,11 +1567,26 @@ function openTalk(n){
   qte.on = false;
 }
 
-/* 选一句说出口的话：他接一句，耐心涨或掉，用过的换成新选项 */
+/* 选一句说出口的话：他接一句，耐心涨或掉，聊过的换成新选项
+   每两轮他会反问一句，你从两个回答里挑，答对了耐心多涨 */
 function talkPick(slot){
   var d = modal.data;
   if (!d || qte.on) return;
-  var n = d.npc, i = n.opts[slot];
+  var n = d.npc, i;
+  if (d.askBack){
+    var ab = d.askBack;
+    var gained = slot === ab.good ? 12 : -5;
+    n.patience = clamp(n.patience + gained, 0, 100);
+    d.say = ab.a[Math.min(slot, ab.a.length - 1)];
+    n.line = slot === ab.good ? '他点点头，脸色缓下来。' : '他撇撇嘴，不太想说了。';
+    d.result = (gained > 0 ? '+' : '') + gained + ' 耐心';
+    d.color = gained > 0 ? '#2f5a3a' : '#7a3a2a';
+    d.askBack = null;
+    d.asked = n.patience >= CONFIG.talkNeed;
+    skillGain('talk', 1);
+    return;
+  }
+  i = n.opts[slot];
   if (i === undefined) return;
   var opt = CONFIG.talkOpts[i];
   var used = n.used[opt.id] || 0;
@@ -1575,17 +1597,31 @@ function talkPick(slot){
   n.used[opt.id] = used + 1;
   skillGain('talk', 1);
   d.say = opt.say;
-  n.line = pick(CONFIG.talkLines[opt.line] || CONFIG.talkLines.greet);
+  /* 说同一件事他每次回得不一样；聊到他的心头好有专属一句 */
+  var pool = CONFIG.talkLines[opt.line] || CONFIG.talkLines.greet;
+  if (like && n.persona.likeLine && Math.random() < 0.6) n.line = n.persona.likeLine;
+  else n.line = pool[Math.floor(Math.random() * pool.length)];
+  if (n.mood === 2 && Math.random() < 0.5) n.line = '他皱着眉：说快点，我还忙着呢。';
+  if (n.mood === 3 && Math.random() < 0.6) n.line = '他边看表边说：我赶时间，你长话短说。';
   d.pop = 1;
   d.color = like ? '#2f5a3a' : '#7a3a2a';
   d.result = like ? '+' + Math.round(gain) + ' 耐心' : Math.round(gain) + ' 耐心';
+  /* 每两轮他反问一句 */
+  d.round = (d.round || 0) + 1;
+  if (d.round % 2 === 0 && Math.random() < 0.75){
+    var qs = CONFIG.askBack, pick2 = qs[Math.floor(Math.random() * qs.length)];
+    d.askBack = { q: pick2.q, a: pick2.a, good: 0 };
+    n.line = pick2.q;
+    d.say = '';
+    d.result = '他在问你话，挑一句答';
+  }
   /* 这一格换成一个没聊过的选项 */
-  var pool = [], k;
+  var np = [], k;
   for (k = 0; k < CONFIG.talkOpts.length; k++){
     if (k === i || n.opts.indexOf(k) >= 0) continue;
-    pool.push(k);
+    np.push(k);
   }
-  if (pool.length) n.opts[slot] = pool[Math.floor(Math.random() * pool.length)];
+  if (np.length) n.opts[slot] = np[Math.floor(Math.random() * np.length)];
   d.asked = n.patience >= CONFIG.talkNeed;
 }
 
@@ -4233,9 +4269,20 @@ function drawTalkPanel(){
       }
     }
   }
-  /* 2x2 说出口的话 */
+  /* 2x2 说出口的话；他反问时只显示两个回答 */
   for (i = 0; i < 4; i++){
     var or2 = talkOptRect(p, i);
+    if (d.askBack){
+      if (i > 1) continue;
+      fillA(or2.x, or2.y, or2.w, or2.h, '#f4e8ca', 1);
+      ctx.strokeStyle = TICKET.rule; ctx.lineWidth = 1.2;
+      roundRect(or2.x, or2.y, or2.w, or2.h, 6); ctx.stroke();
+      ctx.fillStyle = '#3a3024';
+      ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(d.askBack.a[i], or2.x + or2.w / 2, or2.y + or2.h / 2, or2.w - 12);
+      continue;
+    }
     var oi = n.opts[i];
     if (oi === undefined) continue;
     var used = (n.used[CONFIG.talkOpts[oi].id] || 0);
