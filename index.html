@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v5',
+  version: 'v6',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -5768,30 +5768,31 @@ function render(){
   var heroPy = hero.y * iso;
   var heroMid = heroPy - CONFIG.hero.h * 0.55;
   var hidden = false;
-  /* 只有挡住主角的那一栋楼变淡，相邻的楼保持原样 */
+  /* 挡住主角的那一栋楼/铺子变淡，相邻的保持原样 */
   var veilIdx = -1, veilBest = 0;
   for (i = 0; i < draws.length; i++){
-    if (draws[i].k !== 'b') continue;
-    var vb = draws[i].o, vgy = (vb.y + vb.d / 2) * iso, vby = (vb.y - vb.d / 2) * iso - vb.h;
-    if (draws[i].py > heroPy && hero.x > vb.x - vb.w / 2 && hero.x < vb.x + vb.w / 2 &&
+    var vk = draws[i].k;
+    if (vk !== 'b' && vk !== 'o' && vk !== 's') continue;
+    var vo = draws[i].o;
+    if (!vo || vo.w === undefined || vo.d === undefined || vo.h === undefined) continue;
+    var vgy = (vo.y + vo.d / 2) * iso, vby = (vo.y - vo.d / 2) * iso - vo.h;
+    if (draws[i].py > heroPy && hero.x > vo.x - vo.w / 2 && hero.x < vo.x + vo.w / 2 &&
         heroMid > vby && heroMid < vgy && draws[i].py > veilBest){
       veilBest = draws[i].py; veilIdx = i;
     }
   }
   for (i = 0; i < draws.length; i++){
     var it = draws[i];
-    if (it.k === 'b'){
-      var over = (i === veilIdx);
-      if (over){ ctx.globalAlpha = 0.56; hidden = true; }
-      drawBuilding(it.o);
-      if (over) ctx.globalAlpha = 1;
-    }
+    var over = (i === veilIdx);
+    if (over){ ctx.globalAlpha = 0.5; hidden = true; }
+    if (it.k === 'b') drawBuilding(it.o);
     else if (it.k === 's') drawStall(it.o);
     else if (it.k === 'o') drawShop(it.o);
     else if (it.k === 'd') drawDumpster(it.o);
     else if (it.k === 'p') drawProp(it.o);
     else if (it.k === 'n') drawNPC(it.o);
     else if (it.k === 'h') drawHero(it.o);
+    if (over) ctx.globalAlpha = 1;
   }
   if (hidden) drawHero(hero);
   /* 高架桥压在上面（也吃缩放） */
