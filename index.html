@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v36',
+  version: 'v37',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3900, margin: 26 },
@@ -732,8 +732,11 @@ var CONFIG = {
     { id:'kai', name:'阿凯', role:'跑运输的', where:'车站广场', x:930, y:1500,
       coat:'#4a4a52', pants:'#2c323b', hat:'#3a3a42', scale:1.05, girth:1.0 },
     { id:'san', name:'三哥', role:'站前的', where:'台球厅门口', x:3200, y:1150,
-      coat:'#8a4a3a', pants:'#3a3230', hat:'#7a4a3a', scale:1.0, girth:1.0 }
+      coat:'#8a4a3a', pants:'#3a3230', hat:'#7a4a3a', scale:1.0, girth:1.0 },
+    { id:'zhang', name:'张大姐', role:'救助站值班', where:'救助站', x:880, y:1500,
+      coat:'#7a8a8a', pants:'#4a525a', hat:'#5a6a6a', scale:0.95, girth:1.1 }
   ],
+
 
   /* 四条任务线：每人 3 步，每步跟玩法挂钩，做完有实在好处 */
   quests: {
@@ -861,6 +864,22 @@ var CONFIG = {
       ]
     },
 
+    /* 救助站值班大姐：两步小线，挂活下去 */
+    zhang: {
+      where:'救助站',
+      idle:'外头冷就进来登记，别硬扛。',
+      steps:[
+        { say:['新来的？先登个记。','救助站不查暂住证，查的是你肯不肯守规矩。','寒潮夜床位紧张，登记过的优先。'],
+          kind:'visit', goal:'登个记',
+          done:['登记了。往后寒潮夜你来，我给你留床。','别的帮不了你，这一晚的暖气是实在的。'],
+          reward:'寒潮夜救助站基本不掉链子 · 桥洞认可 +2' },
+        { say:['登记了就常来坐坐。','清退检查的事你听说了吧？','街道那边就看谁有担保。你把桥洞的日子过出个样儿，比什么都强。'],
+          kind:'visit', goal:'再来坐坐，听听安置的信儿',
+          done:['街道老主任就认两条：有手艺、有人替你说话。','你两条都攒着呢，我看着呢。','去吧，过冬的事，一步一步来。'],
+          reward:'站前认可 +3 · 心里踏实了（情绪 +5）' }
+      ]
+    },
+
     /* 第三期整合：四条三步线，各挂玩法奖励 */
     qin: {
       where:'河边公园',
@@ -973,11 +992,14 @@ var CONFIG = {
       a:'顺着脚印找到人', b:'认了，重新攒' }
   ],
 
-  /* 第 4 步：寄信等回信，一封比一封实在 */
+  /* 第 4 步：寄信等回信，六封按阶段推进，不一开始全放出来 */
   letters: [
     '娘的信到了：「家里都好，麦种完了。你在厂里好好干，别舍不得吃穿。」你把信压在砖底下，看了三遍。',
     '村里二叔来信问：一个月能落多少？你回信写了六百，其实是兜里全部的数。',
-    '老乡捎话：开春东边有厂子招学徒，让先攒着盘缠。你把信折成小方块，塞进棉袄内兜。'
+    '老乡捎话：东边有厂子招学徒，让先攒着盘缠。你把信折成小方块，塞进棉袄内兜。',
+    '娘的第二封信来了：「你妗子说你厂子不景气，娘夜里睡不着。有难处就跟家里说。」你攥着信，半天没动。',
+    '二叔又来信：「村里传言你在城里有出息了，别忘了本家。」你笑了笑，把信垫在了窝的砖底下。',
+    '腊月的信最厚。娘缝了双鞋垫寄来，针脚歪歪扭扭。你当场垫进鞋里，脚心一暖，眼眶也热了。'
   ],
 
   /* 第 5 步：出门也能睡——各有恢复和风险，都不如把窝搭好 */
@@ -1499,7 +1521,7 @@ function newGameState(){
     quests: { liu:0, ma:0, may:0, hu:0 },
     ctr: { dump:0, dumpArm:0, maSold:0, maArm:0 },
     flags: { liuBuyer:0, maFair:0, maOrder:0, mayStall:0, huCold:0, loan:0, lottery:0, idCard:0,
-             streetClear:0, dinnerDone:0, callHome:0, collector:0, hutKnown:0, debtWon:0 },
+             streetClear:0, dinnerDone:0, callHome:0, collector:0, hutKnown:0, debtWon:0, shelterBed:0 },
     evT: 640,
     story: {},
     letterT: 0, letterN: 0,
@@ -1692,13 +1714,15 @@ function updateGame(dt){
     }
   }
 
-  /* 书信：寄出去两天，回信到家 */
+  /* 书信：寄出去两天，回信到家；信按阶段轮，不重复同一封 */
   if (game.letterT && game.t >= game.letterT){
     game.letterT = 0;
     game.letterN = (game.letterN || 0) + 1;
     game.mood = clamp(game.mood + 8, 0, 100);
     giveItem('letter');
-    showToast(CONFIG.letters[(game.letterN - 1) % CONFIG.letters.length]);
+    var day0 = clockNow().day;
+    var idx = day0 < 8 ? 0 : (day0 < 19 ? 1 : (day0 < 33 ? 2 : (day0 < 43 ? (game.letterN % 2 + 3) : 5)));
+    showToast(CONFIG.letters[Math.min(idx, CONFIG.letters.length - 1)]);
   }
 
   /* 前两天的引路提示：翻桶 → 卖废品 → 回窝睡觉，各提一回 */
@@ -2278,8 +2302,11 @@ function sleepSpotNow(){
   }
   if (spot.cost) game.money = Math.round((game.money - spot.cost) * 10) / 10;
   var warm = spot.warmth, line = spot.line, health = spot.health;
+  /* 救助站：登记过的，张大姐给留床 */
+  var rk = spot.risk;
+  if (spot.id === 'shelter' && game.flags.shelterBed) rk = 0.05;
   /* 长椅被赶、救助站满床、大车店丢东西：概率风险 */
-  if (spot.risk && Math.random() < spot.risk){
+  if (rk && Math.random() < rk){
     warm = spot.riskWarmth;
     health = spot.riskHealth;
     line = spot.riskLine + ' ' + spot.line;
@@ -3098,6 +3125,8 @@ function questAdvance(){
   if (qid === 'kai' && st === 1) skillGain('body', 20);
   if (qid === 'kai' && st === 2) game.flags.kaiOk2 = 1;
   if (qid === 'san' && st === 1){ game.heat = clamp(game.heat + 15, 0, 100); skillGain('steal', 30); }
+  if (qid === 'zhang' && st === 0){ game.flags.shelterBed = 1; favAdd('bridge', 2); }
+  if (qid === 'zhang' && st === 1){ favAdd('station', 3); game.mood = clamp(game.mood + 5, 0, 100); }
 
   var pairs = (QFAV[qid] || [])[st] || [];
   for (i = 0; i < pairs.length; i++){
@@ -3358,6 +3387,7 @@ function debtTap(){
 function phoneCall(i){
   var d = modal.data;
   if (d && d.result) { closeModal(); return; }
+  var day0 = clockNow().day;
   if (i === 0){
     if (game.money < 3){ showToast('兜里不够 3 块长途费'); return; }
     game.money = Math.max(0, Math.round((game.money - 3) * 10) / 10);
@@ -3365,6 +3395,9 @@ function phoneCall(i){
       game.flags.callHome = 1;
       game.mood = clamp(game.mood + 8, 0, 100);
       d.result = '「娘，厂子黄了，我在桥洞住着，人没事，年前攒了点钱……」电话那头半天没声，然后是「钱存好，天冷加衣」。你挂上电话，雪还在下。';
+    } else if (day0 >= 19){
+      game.mood = clamp(game.mood + 4, 0, 100);
+      d.result = '「娘……都挺好。就是厂里活少，加班费不好挣。」话到嘴边拐了个弯，你听见自己声音发飘。挂上电话，雪还在下。';
     } else {
       game.mood = clamp(game.mood + 6, 0, 100);
       d.result = '「娘，都好，厂里加班，年三十发双工资。」你听见自己声音发飘。挂上电话，雪还在下。';
@@ -3372,8 +3405,13 @@ function phoneCall(i){
   } else {
     if (game.money < 2){ showToast('兜里不够 2 块'); return; }
     game.money = Math.max(0, Math.round((game.money - 2) * 10) / 10);
-    game.mood = clamp(game.mood + 2, 0, 100);
-    d.result = '「二娃在广东一个月八百呢。」你含糊应了句「差不多」。挂上电话，风更硬了。';
+    if (day0 >= 33){
+      game.mood = clamp(game.mood - 2, 0, 100);
+      d.result = '「二娃？哦，他早换地方了。」你顺着话头应付了几句，挂上电话。清退的风声，你一个字没提。';
+    } else {
+      game.mood = clamp(game.mood + 2, 0, 100);
+      d.result = '「二娃在广东一个月八百呢。」你含糊应了句「差不多」。挂上电话，风更硬了。';
+    }
   }
   saveGame();
 }
@@ -6620,7 +6658,7 @@ function drawFavPanel(){
 /* ---------------- 绘制层：任务线 NPC 与任务面板 ---------------- */
 /* 头顶搪瓷牌名牌；这步能办时就多一个红「！」 */
 function drawQuestNpc(q){
-  var qcol = { liu:4, ma:7, may:6, hu:2, zhou:9, qin:1, wu:5, kai:0, san:10 }[q.id];
+  var qcol = { liu:4, ma:7, may:6, hu:2, zhou:9, qin:1, wu:5, kai:0, san:10, zhang:3 }[q.id];
   if (typeof NPC_ATLAS !== 'undefined' && NPC_ATLAS.ready && qcol !== undefined){
     drawNpcAtlas(qcol, q.x, q.y * ISO, 'down', 0, false, CONFIG.hero.h * 1.04 * ((q.look && q.look.scale) || 1));
   } else drawWinterPerson(q, false);
