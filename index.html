@@ -32,10 +32,10 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v24',
+  version: 'v25',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
-  world: { w: 4200, h: 3400, margin: 26 },
+  world: { w: 4200, h: 3900, margin: 26 },
 
   /* 视角：isoY 把纵向压扁，做出 2.5D 斜俯视 */
   view: { isoY: 0.62, groundScale: 0.6 },
@@ -59,6 +59,8 @@ var CONFIG = {
   /* 五个区域（只做 5 个，靠走路自然连通） */
   districts: [
     /* 第二期新片区放前面：重叠时按先命中算 */
+    { id:'shackTown', name:'城中村', tint:'#a8926a', label:{x:3260,y:3620},
+      area:{x:3100,y:3600,w:1200,d:540} },
     { id:'park', name:'河边公园', tint:'#6f9a6a', label:{x:1080,y:1060},
       area:{x:1100,y:1050,w:900,d:500} },
     { id:'nightMarket', name:'夜市', tint:'#c08a3a', label:{x:3720,y:3120},
@@ -123,7 +125,15 @@ var CONFIG = {
 
     /* 第二期：废厂 */
     { id:'factoryRoad', name:'厂房路', a:[3660,540], b:[3960,320], w:170, peds:1,
-      rows:[ {side: 1,t0:0.25,t1:0.90,n:1,depth:200,w:[190,230],h:[240,300],style:'brick'} ] }
+      rows:[ {side: 1,t0:0.25,t1:0.90,n:1,depth:200,w:[190,230],h:[240,300],style:'brick'} ] },
+
+    /* 第三期：城中村与劳务市场，从夜市往南走过去 */
+    { id:'shackLane', name:'城中村小巷', a:[3400,3330], b:[3400,3760], w:170, peds:4,
+      rows:[ {side:-1,t0:0.15,t1:0.90,n:2,depth:170,w:[130,170],h:[180,240],style:'brick'} ] },
+    { id:'shackRow', name:'城中村横街', a:[3400,3760], b:[2600,3800], w:180, peds:5,
+      rows:[ {side:-1,t0:0.15,t1:0.90,n:2,depth:180,w:[140,180],h:[180,240],style:'brick'} ] },
+    { id:'laborPath', name:'劳务市场边路', a:[2600,3800], b:[2480,3350], w:160, peds:3,
+      rows:[] }
   ],
 
   /* 弯曲河边步道（不是马路，是压实的土路） */
@@ -142,7 +152,8 @@ var CONFIG = {
   plazas: [ { id:'roundPlaza', x:3000, y:960, r:190 } ],
   squares: [
     { id:'stationSquare', x:1100, y:1720, w:620, d:780, kind:'plaza' },
-    { id:'underBridge', x:1500, y:3150, w:2300, d:500, kind:'dirt' }
+    { id:'underBridge', x:1500, y:3150, w:2300, d:500, kind:'dirt' },
+    { id:'laborSquare', x:2900, y:3760, w:640, d:420, kind:'dirt' }
   ],
 
   /* 河 */
@@ -208,7 +219,12 @@ var CONFIG = {
     { street:'resAlleyE',    t:0.20, side:-1, type:'small' },
     { street:'resAlleyE',    t:0.62, side: 1, type:'mid'   },
     { street:'resAlleyW',    t:0.70, side: 1, type:'small' },
-    { street:'deadAlley',    t:0.85, side: 1, type:'big'   }
+    { street:'deadAlley',    t:0.85, side: 1, type:'big'   },
+    { street:'shackLane',    t:0.28, side:-1, type:'small' },
+    { street:'shackLane',    t:0.70, side: 1, type:'mid'   },
+    { street:'shackRow',     t:0.18, side:-1, type:'mid'   },
+    { street:'shackRow',     t:0.55, side:-1, type:'big'   },
+    { street:'shackRow',     t:0.85, side: 1, type:'small' }
   ],
 
   /* 摊位：建筑一样有碰撞 */
@@ -303,7 +319,9 @@ var CONFIG = {
   /* 站着不动的路人 */
   idlerSpots: [
     {x:1100, y:1560},{x:1320, y:1660},{x:980, y:1900},{x:1260, y:1980},
-    {x:2980, y:1040},{x:3060, y:880},{x:3180, y:980}
+    {x:2980, y:1040},{x:3060, y:880},{x:3180, y:980},
+    /* 城中村与劳务市场：蹲活的、找活的 */
+    {x:3340, y:3520},{x:3480, y:3600},{x:2960, y:3700},{x:2800, y:3740}
   ],
 
   /* 路人配色：按衣服款式分开，颜色差别拉大 */
@@ -620,7 +638,9 @@ var CONFIG = {
     { id:'may', name:'阿May', role:'夜市摆摊', where:'夜市',       x:3540, y:2990,
       coat:'#8a4a5a', pants:'#3a3330', hat:'#6a4a3a', scarf:'#c88a8a', scale:0.92, girth:0.9 },
     { id:'hu',  name:'小胡',  role:'保安',     where:'车站广场',   x:940,  y:1340,
-      coat:'#2f3a4a', pants:'#242a32', hat:'#2f3a4a', scale:1.0,  girth:0.95 }
+      coat:'#2f3a4a', pants:'#242a32', hat:'#2f3a4a', scale:1.0,  girth:0.95 },
+    { id:'zhou', name:'老周', role:'老乡·蹲活的', where:'劳务市场', x:2900, y:3760,
+      coat:'#6a5a3a', pants:'#33363b', hat:'#4a3a2a', scarf:'#a89a8a', scale:1.02, girth:1.0 }
   ],
 
   /* 四条任务线：每人 3 步，每步跟玩法挂钩，做完有实在好处 */
@@ -695,6 +715,25 @@ var CONFIG = {
           kind:'buyBp', goal:'花 15 块买他的 BP 机',
           done:['拿好了，别丢。','桥洞那边的说你了，自己掂量。'],
           reward:'得 BP 机 · 站前认可 +8 · 桥洞 -4' }
+      ]
+    },
+    /* 第三期主线：找回身份证，回乡才算从正门回 */
+    zhou: {
+      where:'劳务市场',
+      idle:'开春要是还在这儿蹲着，就白混这一年了。',
+      steps:[
+        { say:['河南的？听口音就亲。','我在这儿蹲了三年活，见得多了。','黑中介那伙人我知道，货场后身的平房里。'],
+          kind:'visit', goal:'蹲点打听消息',
+          done:['你不像外人，我把话放这儿。','他们专骗咱这种没证的，钱一收就换窝。','想拿回证，得找人递话，还得花点钱。'],
+          reward:'摸清了中介窝点 · 城中村的路算是认下了' },
+        { say:['递话的门路有了。','人家开口 50 块，一分不能少。','凑够了再来找我，我领你去。'],
+          kind:'pay50', goal:'凑 50 块赎回身份证',
+          done:['证来了，你自个儿点点。','红本本揣好，往后报个名号，人家不敢糊弄你。'],
+          reward:'身份证回来了 · 回乡就是从正门回' },
+        { say:['证到手，心里踏实了吧？','年前我在这儿再蹲几天，攒够路费。','开春要是走，咱一起买票。'],
+          kind:'visit', goal:'年前再来找他一趟',
+          done:['一言为定。','开春站台见，谁先到谁等谁。','冬天再长，也有到头的时候。'],
+          reward:'老周答应开春一起买票回乡' }
       ]
     }
   },
@@ -1236,7 +1275,7 @@ function newGameState(){
     heat: 0,
     quests: { liu:0, ma:0, may:0, hu:0 },
     ctr: { dump:0, dumpArm:0, maSold:0, maArm:0 },
-    flags: { liuBuyer:0, maFair:0, maOrder:0, mayStall:0, huCold:0, loan:0, lottery:0 },
+    flags: { liuBuyer:0, maFair:0, maOrder:0, mayStall:0, huCold:0, loan:0, lottery:0, idCard:0 },
     evT: 640
   };
 }
@@ -2255,8 +2294,14 @@ function openEnding(){
 function chooseEnding(id){
   game.ended = 1;
   game.endingId = id;
+  var text = ENDING_TEXT[id], name = ENDING_NAME[id];
+  /* 主线拿到身份证：回家的结局就不一样了 */
+  if (id === 'home' && game.flags.idCard){
+    name = '带着身份证回河南';
+    text = '你把红本本贴着内兜按了按，买了张硬座票。老周在站台上冲你扬扬下巴。出站口，娘在人群里喊你的小名——这一回，是从正门回的家。';
+  }
   modal.type = 'endCard';
-  modal.data = { id: id, name: ENDING_NAME[id], text: ENDING_TEXT[id] };
+  modal.data = { id: id, name: name, text: text };
   saveGame();
 }
 
@@ -2516,6 +2561,10 @@ function questGoalState(qid){
     return { ready: co >= 3, prog: co + '/3', label:'送他 3 个煤球' };
   }
   if (kind === 'buyBp')   return { ready: game.money >= 15, prog:'', label:'花 15 块买' };
+  if (kind === 'pay50'){
+    var m50 = Math.min(50, Math.round(game.money));
+    return { ready: game.money >= 50, prog: m50 + '/50', label:'凑 50 块' };
+  }
   return { ready:false, prog:'', label:'' };
 }
 
@@ -2554,6 +2603,7 @@ function questAdvance(){
   else if (kind === 'coal3') takeFromBag('coal', 3);
   else if (kind === 'pay10'){ game.money = Math.max(0, Math.round((game.money - 10) * 10) / 10); }
   else if (kind === 'buyBp'){ game.money = Math.max(0, Math.round((game.money - 15) * 10) / 10); giveItem('bp'); }
+  else if (kind === 'pay50'){ game.money = Math.max(0, Math.round((game.money - 50) * 10) / 10); }
   else if (kind === 'night'){
     game.t += 120;
     giveMoney(6);
@@ -2567,6 +2617,9 @@ function questAdvance(){
   if (qid === 'may' && st === 1) skillGain('talk', 30);
   if (qid === 'ma' && st === 1) giveMoney(8);
   if (qid === 'ma' && st === 2) giveMoney(10);
+  /* 主线：拿回身份证，回乡的结局就不一样了 */
+  if (qid === 'zhou' && st === 1) game.flags.idCard = 1;
+  if (qid === 'zhou' && st === 2) skillGain('talk', 20);
 
   var pairs = (QFAV[qid] || [])[st] || [];
   for (i = 0; i < pairs.length; i++){
@@ -5514,7 +5567,7 @@ function drawFavPanel(){
 /* ---------------- 绘制层：任务线 NPC 与任务面板 ---------------- */
 /* 头顶搪瓷牌名牌；这步能办时就多一个红「！」 */
 function drawQuestNpc(q){
-  var qcol = { liu:4, ma:7, may:6, hu:2 }[q.id];
+  var qcol = { liu:4, ma:7, may:6, hu:2, zhou:9 }[q.id];
   if (typeof NPC_ATLAS !== 'undefined' && NPC_ATLAS.ready && qcol !== undefined){
     drawNpcAtlas(qcol, q.x, q.y * ISO, 'down', 0, false, CONFIG.hero.h * 1.04 * ((q.look && q.look.scale) || 1));
   } else drawWinterPerson(q, false);
@@ -9322,7 +9375,7 @@ window.__t = {
   pressHaggle: pressHaggle, hagglePick: hagglePick, openJob: openJob, jobGameTap: jobGameTap,
   jobG: function(){ return jobG; },
   openSleepSpot: openSleepSpot, sleepSpotNow: sleepSpotNow, sleepNow: sleepNow, nestWarm: nestWarm,
-  nestInstall: nestInstall, openNest: openNest
+  nestInstall: nestInstall, openNest: openNest, openEnding: openEnding
 };
 
 boot();
