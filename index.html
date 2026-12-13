@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v13',
+  version: 'v14',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -568,6 +568,15 @@ var CONFIG = {
   ],
   talkNeed: 55,
   stealSkill: 0,
+
+  /* 第二期第 3 步：上锁的箱子，撬锁小游戏 */
+  locks: [
+    { name:'后巷储物柜', x:3420, y:2700, items:['radio', 'tape', 'watch'] },
+    { name:'厂房铁皮箱', x:3900, y:620,  items:['copper', 'torch', 'battery'] },
+    { name:'死胡同木柜', x:3580, y:880,  items:['bp', 'wallet', 'bulb'] }
+  ],
+  locksNeed: 3,
+  lockSpeed: 132,
 
   saveKey: 'qiaodong.save.v1',
 
@@ -1287,6 +1296,14 @@ function findTarget(){
     bestD = dist - 16;
     best = { kind:'job', label:'干活', obj:jb };
   }
+  /* 上锁的箱子：走近撬锁 */
+  for (i = 0; i < CONFIG.locks.length; i++){
+    var lk0 = CONFIG.locks[i];
+    dist = Math.sqrt((lk0.x - hero.x) * (lk0.x - hero.x) + (lk0.y - hero.y) * (lk0.y - hero.y));
+    if (dist > 74 || dist - 10 >= bestD) continue;
+    bestD = dist - 10;
+    best = { kind:'lock', label:'撬锁', obj:lk0 };
+  }
   /* 垃圾桶：认矩形边 */
   for (i = 0; i < CONFIG.dumpsters.length; i++){
     var d = CONFIG.dumpsters[i];
@@ -1320,6 +1337,7 @@ function pressInteract(){
   else if (t.kind === 'food') openFood(t.obj);
   else if (t.kind === 'nest') openNest();
   else if (t.kind === 'job') openJob(t.obj);
+  else if (t.kind === 'lock') openLock(t.obj);
 }
 
 function showToast(text){
@@ -1804,6 +1822,48 @@ function takeOff(slot){
   saveGame();
 }
 
+/* ---------------- 逻辑层：撬锁 ---------------- */
+function lockGeom(p){
+  var r = Math.min(p.w, p.h) * 0.34;
+  return { cx: p.x + p.w / 2, cy: p.y + p.h * 0.46, r: r };
+}
+
+function openLock(lk){
+  var idx = CONFIG.locks.indexOf(lk);
+  var next = (game.refill['lock' + idx] || 0);
+  if (game.t < next){ showToast('铁丝断了，' + Math.ceil(next - game.t) + ' 分钟后再来'); return; }
+  modal.type = 'lock';
+  modal.data = { lock: lk, idx: idx, hits: 0, miss: 0, pos: -90, dir: 1, done: 0 };
+}
+
+function lockHit(){
+  var d = modal.data;
+  if (!d || d.done) return;
+  var a = d.pos, diff = Math.abs(((a + 450) % 360) - 180);
+  /* 指针在 12 点方向 ±(14 + 撬锁等级*3) 度算对 */
+  var win = 14 + skillLv('lock') * 3;
+  var off = Math.abs(((a - (-90) + 540) % 360) - 180);
+  if (off <= win){
+    d.hits++;
+    skillGain('lock', 3);
+    if (d.hits >= CONFIG.locksNeed){
+      d.done = 1;
+      var i;
+      for (i = 0; i < d.lock.items.length; i++) takeItem(d.lock.items[i]);
+      game.refill['lock' + d.idx] = game.t + 240;
+      showToast('锁开了，里面的东西归你');
+    }
+  } else {
+    d.miss++;
+    if (d.miss >= 2){
+      d.done = 1;
+      game.refill['lock' + d.idx] = game.t + 90;
+      showToast('铁丝断了，锁卡死');
+    }
+  }
+  void diff;
+}
+
 /* ---------------- 逻辑层：菜单与确认 ---------------- */
 function openMenu(){ modal.type = 'menu'; modal.data = {}; }
 function openConfirm(){ modal.type = 'confirm'; modal.data = {}; }
@@ -1930,6 +1990,14 @@ function modalTap(x, y, held){
     if (inRect(x, y, r.x, r.y, r.w, r.h)){ resetGame(); return; }
     r = confirmBtnRect(p, 1);
     if (inRect(x, y, r.x, r.y, r.w, r.h)){ closeModal(); return; }
+    return;
+  }
+  if (modal.type === 'lock'){
+    p = modalPanel(320, 420);
+    cb = closeBtnRect(p);
+    if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
+    var lg = lockGeom(p);
+    if (inCircle(x, y, lg.cx, lg.cy, lg.r + 10)){ lockHit(); return; }
     return;
   }
   if (modal.type === 'sleep'){
@@ -3773,6 +3841,7 @@ function drawModal(){
   else if (modal.type === 'confirm') drawConfirmPanel();
   else if (modal.type === 'sleep') drawSleepPanel();
   else if (modal.type === 'job') drawJobPanel();
+  else if (modal.type === 'lock') drawLockPanel();
   else if (modal.type === 'ending') drawEndingPanel();
   else if (modal.type === 'endCard') drawEndCardPanel();
 }
@@ -4294,6 +4363,68 @@ function drawTalkPanel(){
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(CONFIG.talkOpts[oi].say, or2.x + or2.w / 2, or2.y + or2.h / 2, or2.w - 12);
   }
+}
+
+function drawLockPanel(){
+  var p = modalPanel(320, 420);
+  var d = modal.data;
+  panelFrame(p);
+  panelTitle(p, d.lock.name);
+  panelClose(p);
+  var g = lockGeom(p);
+  var win = 14 + skillLv('lock') * 3;
+  /* 铁盘 */
+  artOval(g.cx, g.cy, g.r, g.r, '#4a4438');
+  artOval(g.cx, g.cy, g.r * 0.86, g.r * 0.86, '#6b6252');
+  /* 成功扇区（12 点方向） */
+  var a0 = (-90 - win) * Math.PI / 180, a1 = (-90 + win) * Math.PI / 180;
+  ctx.beginPath();
+  ctx.moveTo(g.cx, g.cy);
+  ctx.arc(g.cx, g.cy, g.r * 0.8, a0, a1);
+  ctx.closePath();
+  ctx.fillStyle = '#5f9a62';
+  ctx.fill();
+  /* 刻度 */
+  var i;
+  ctx.strokeStyle = '#3a352c';
+  ctx.lineWidth = 1.4;
+  for (i = 0; i < 12; i++){
+    var aa = i * Math.PI / 6;
+    ctx.beginPath();
+    ctx.moveTo(g.cx + Math.cos(aa) * g.r * 0.72, g.cy + Math.sin(aa) * g.r * 0.72);
+    ctx.lineTo(g.cx + Math.cos(aa) * g.r * 0.84, g.cy + Math.sin(aa) * g.r * 0.84);
+    ctx.stroke();
+  }
+  /* 指针 */
+  var ar = d.pos * Math.PI / 180;
+  ctx.strokeStyle = d.done ? '#8a8070' : '#e8dcb8';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(g.cx, g.cy);
+  ctx.lineTo(g.cx + Math.cos(ar) * g.r * 0.8, g.cy + Math.sin(ar) * g.r * 0.8);
+  ctx.stroke();
+  artOval(g.cx, g.cy, 5, 5, '#e8dcb8');
+  /* 进度与提示 */
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = TICKET.ink;
+  ctx.font = 'bold ' + Math.round(13 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillText('对 ' + d.hits + ' / ' + CONFIG.locksNeed + '　错 ' + d.miss + ' / 2', p.x + p.w / 2, p.y + p.h - 58 * UI);
+  ctx.fillStyle = TICKET.muted;
+  ctx.font = Math.round(11 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillText(d.done ? '这次到头了，回头再来' : '指针转到绿扇区点一下（点盘面）', p.x + p.w / 2, p.y + p.h - 36 * UI, p.w - 24);
+}
+
+function drawLockBox(lk){
+  var gy = lk.y * ISO;
+  drawShadow(lk.x, gy, 40, 22);
+  fillA(lk.x - 20, gy - 26, 40, 26, '#5a5346', 1);
+  ctx.strokeStyle = '#3a352c'; ctx.lineWidth = 1.6;
+  ctx.strokeRect(lk.x - 20, gy - 26, 40, 26);
+  fillA(lk.x - 20, gy - 30, 40, 6, '#6b6252', 1);
+  /* 挂锁 */
+  ctx.strokeStyle = '#b8a878'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(lk.x, gy - 16, 4, Math.PI, 6.2832); ctx.stroke();
+  fillA(lk.x - 5, gy - 16, 10, 8, '#9a8a5a', 1);
 }
 
 function drawMenuPanel(){
@@ -6789,6 +6920,13 @@ function render(){
     if (vy < py0 - 200 || vy > py1 + 160) continue;
     pushDraw(vy, 'j', ji);
   }
+  for (i = 0; i < CONFIG.locks.length; i++){
+    var lk2 = CONFIG.locks[i];
+    if (lk2.x < vx0 - 60 || lk2.x > vx1 + 60) continue;
+    vy = lk2.y * iso;
+    if (vy < py0 - 160 || vy > py1 + 160) continue;
+    pushDraw(vy, 'k', lk2);
+  }
   pushDraw(hero.y * iso, 'h', hero);
 
   draws.sort(function(a, b2){ return a.py - b2.py; });
@@ -6822,6 +6960,7 @@ function render(){
     else if (it.k === 's') drawStall(it.o);
     else if (it.k === 'o') drawShop(it.o);
     else if (it.k === 'j') drawJobSpot(it.o);
+    else if (it.k === 'k') drawLockBox(it.o);
     else if (it.k === 'd') drawDumpster(it.o);
     else if (it.k === 'p') drawProp(it.o);
     else if (it.k === 'n') drawNPC(it.o);
@@ -6988,6 +7127,10 @@ function updatePress(){
 
 /* QTE 游标：弹窗打开时只跑这个，时钟和路人不走 */
 function updateQte(dt){
+  if (modal.type === 'lock' && modal.data && !modal.data.done){
+    modal.data.pos += CONFIG.lockSpeed * dt;
+    if (modal.data.pos > 360) modal.data.pos -= 360;
+  }
   if (modal.type === 'talk' && qte.on){
     qte.pos += qte.dir * 118 * dt;
     if (qte.pos > 100){ qte.pos = 100; qte.dir = -1; }
