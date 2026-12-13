@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v37',
+  version: 'v38',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3900, margin: 26 },
@@ -2100,6 +2100,7 @@ function revealCell(i){
   if (!m || m.cells[i].open || m.cells[i].flag) return;
   var c = m.cells[i];
   c.open = 1;
+  sfx('dig');
   if (c.f){
     game.clean = clamp(game.clean - CONFIG.filth.clean, 0, 100);
     game.health = clamp(game.health - CONFIG.filth.health, 0, 100);
@@ -2181,6 +2182,7 @@ function sellAll(){
   game.stats.soldTotal = Math.round(((game.stats.soldTotal || 0) + v) * 10) / 10;
   game.bag = [];
   favAdd('bridge', 1);
+  sfx('cash');
   showToast('卖了 ' + v + ' 元，现在有 ' + game.money + ' 元');
   closeModal();
 }
@@ -2466,9 +2468,11 @@ function qteStop(){
     n.patience = clamp(n.patience - 6, 0, 100);
     skillGain('talk', 3);
     d.say = '他掏出 ' + money + ' 块：拿着吧。';
+    sfx('coin');
   } else {
     n.patience = clamp(n.patience - 22, 0, 100);
     d.say = '他摇摇头：手头也紧。';
+    sfx('fail');
   }
   d.pop = 1;
   d.asked = 1;
@@ -2532,8 +2536,8 @@ function jobGameTap(){
   if (!g) return;
   if (g.done){ closeModal(); return; }
   var ok = Math.abs(g.pos - g.zoneC) <= g.zoneW;
-  if (ok){ g.hits++; g.msg = '接住了！'; skillGain(g.job.game.skill, 1); }
-  else g.msg = '脱手了，摔一筐。';
+  if (ok){ g.hits++; g.msg = g.job.kind === 'art' ? '调子稳了！' : '接住了！'; skillGain(g.job.game.skill, 1); sfx(g.job.kind === 'art' ? 'string' : 'good'); }
+  else { g.msg = g.job.kind === 'art' ? '跑了调。' : '脱手了，摔一筐。'; sfx('fail'); }
   g.round++;
   g.zoneC = rr(28, 72);
   g.pos = 0; g.dir = 1;
@@ -3166,6 +3170,85 @@ function questAdvance(){
   saveGame();
 }
 
+/* 音效：单文件合成，不引用外部音频；开关存独立 localStorage 键，不进存档 */
+var AU = { ctx:null, on:true, wind:null };
+try { AU.on = localStorage.getItem('qiaodong.sfx') !== '0'; } catch(e){}
+function audioCtx(){
+  if (!AU.ctx){
+    try { AU.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return null; }
+  }
+  if (AU.ctx.state === 'suspended') { try { AU.ctx.resume(); } catch(e){} }
+  return AU.ctx;
+}
+function tone(freq, dur, type, gain, slide){
+  var ac = audioCtx();
+  if (!ac || !AU.on) return;
+  try {
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, ac.currentTime);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, ac.currentTime + dur);
+    g.gain.setValueAtTime(gain || 0.08, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(); o.stop(ac.currentTime + dur);
+  } catch(e){}
+}
+function noiseBurst(dur, gain){
+  var ac = audioCtx();
+  if (!ac || !AU.on) return;
+  try {
+    var n = Math.floor(ac.sampleRate * dur);
+    var buf = ac.createBuffer(1, n, ac.sampleRate);
+    var ch = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var src = ac.createBufferSource(); src.buffer = buf;
+    var g = ac.createGain(); g.gain.value = gain || 0.06;
+    src.connect(g); g.connect(ac.destination);
+    src.start();
+  } catch(e){}
+}
+function sfx(name){
+  if (!AU.on) return;
+  switch (name){
+    case 'dig':     noiseBurst(0.18, 0.05); tone(180, 0.1, 'triangle', 0.05); break;
+    case 'coin':    tone(880, 0.09, 'square', 0.05); setTimeout(function(){ tone(1320, 0.12, 'square', 0.05); }, 70); break;
+    case 'cash':    tone(660, 0.08, 'square', 0.05); setTimeout(function(){ tone(990, 0.08, 'square', 0.05); }, 60);
+                    setTimeout(function(){ tone(1320, 0.14, 'square', 0.05); }, 120); break;
+    case 'good':    tone(523, 0.09, 'sine', 0.07); setTimeout(function(){ tone(784, 0.14, 'sine', 0.07); }, 80); break;
+    case 'bad':     tone(220, 0.16, 'sawtooth', 0.05, 110); break;
+    case 'string':  tone(392, 0.22, 'triangle', 0.06, 388); break;
+    case 'cold':    noiseBurst(0.5, 0.03); break;
+    case 'fail':    tone(196, 0.2, 'sawtooth', 0.05, 98); break;
+  }
+}
+/* 雪风环境音：很轻的一层风声，弹窗开着不吹 */
+function windLoop(){
+  var ac = audioCtx();
+  if (!ac || !AU.on || AU.wind) return;
+  try {
+    var n = ac.sampleRate * 2;
+    var buf = ac.createBuffer(1, n, ac.sampleRate);
+    var ch = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * 0.4;
+    var src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+    var f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420;
+    var g = ac.createGain(); g.gain.value = 0.028;
+    var lfo = ac.createOscillator(); lfo.frequency.value = 0.13;
+    var lg = ac.createGain(); lg.gain.value = 0.014;
+    lfo.connect(lg); lg.connect(g.gain);
+    src.connect(f); f.connect(g); g.connect(ac.destination);
+    src.start(); lfo.start();
+    AU.wind = src;
+  } catch(e){}
+}
+function sfxToggle(){
+  AU.on = !AU.on;
+  try { localStorage.setItem('qiaodong.sfx', AU.on ? '1' : '0'); } catch(e){}
+  if (AU.on){ audioCtx(); windLoop(); showToast('音效开：声音都很小，怕吵着谁'); }
+  else { try { if (AU.wind){ AU.wind.stop(); AU.wind = null; } } catch(e){} showToast('音效关'); }
+}
+
 /* ---------------- 逻辑层：菜单与确认 ---------------- */
 function openMenu(){ modal.type = 'menu'; modal.data = {}; }
 function openConfirm(){ modal.type = 'confirm'; modal.data = {}; }
@@ -3512,7 +3595,7 @@ function modalTap(x, y, held){
     return;
   }
   if (modal.type === 'menu'){
-    p = modalPanel(280, 474);
+    p = modalPanel(280, 528);
     r = menuBtnRect(p, 0);
     if (inRect(x, y, r.x, r.y, r.w, r.h)){ modal.type = 'skills'; modal.data = {}; return; }
     r = menuBtnRect(p, 1);
@@ -3524,8 +3607,10 @@ function modalTap(x, y, held){
     r = menuBtnRect(p, 4);
     if (inRect(x, y, r.x, r.y, r.w, r.h)){ modal.type = 'fav'; modal.data = {}; return; }
     r = menuBtnRect(p, 5);
-    if (inRect(x, y, r.x, r.y, r.w, r.h)){ openConfirm(); return; }
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ sfxToggle(); return; }
     r = menuBtnRect(p, 6);
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ openConfirm(); return; }
+    r = menuBtnRect(p, 7);
     if (inRect(x, y, r.x, r.y, r.w, r.h)){ closeModal(); return; }
     return;
   }
@@ -6796,7 +6881,7 @@ function drawQuestListPanel(){
 }
 
 function drawMenuPanel(){
-  var p = modalPanel(280, 474);
+  var p = modalPanel(280, 528);
   panelFrame(p);
   panelTitle(p, '菜单');
   panelClose(p);
@@ -6805,8 +6890,9 @@ function drawMenuPanel(){
   panelButton(menuBtnRect(p, 2), '目标', '#8d3b2e');
   panelButton(menuBtnRect(p, 3), '衣柜', '#4a4a38');
   panelButton(menuBtnRect(p, 4), '人情', '#5a4a34');
-  panelButton(menuBtnRect(p, 5), '重新开始', '#6d3a32');
-  panelButton(menuBtnRect(p, 6), '继续玩', '#4a4638');
+  panelButton(menuBtnRect(p, 5), AU.on ? '音效：开' : '音效：关', AU.on ? '#42543a' : '#756b58');
+  panelButton(menuBtnRect(p, 6), '重新开始', '#6d3a32');
+  panelButton(menuBtnRect(p, 7), '继续玩', '#4a4638');
 }
 
 /* ---------------- 绘制层：开局交代与目标日记 ---------------- */
@@ -9706,6 +9792,7 @@ function inRect(x, y, rx, ry, rw, rh){
 function onStart(e){
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   e.preventDefault();
+  if (AU.on) windLoop();   /* 第一次触碰才起风声（浏览器要求先有交互） */
   var p = touchPos(e);
   if (modal.type){
     if (modal.type === 'dumpster') press = { id: e.pointerId, x: p.x, y: p.y, t0: now };
@@ -10547,7 +10634,8 @@ window.__t = {
   phoneCall: phoneCall, maxFav: maxFav, openLetter: openLetter,
   openItemStory: openItemStory, itemStoryPick: itemStoryPick, openCollection: openCollection,
   takeItem: takeItem, openNestPlace: openNestPlace, nestPlaceToggle: nestPlaceToggle,
-  nestUninstall: nestUninstall, openDebt: openDebt, debtTry: debtTry, debtTap: debtTap
+  nestUninstall: nestUninstall, openDebt: openDebt, debtTry: debtTry, debtTap: debtTap,
+  sfxToggle: sfxToggle, sfx: sfx
 };
 
 boot();
