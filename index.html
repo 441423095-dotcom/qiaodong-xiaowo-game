@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v14',
+  version: 'v15',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -578,6 +578,14 @@ var CONFIG = {
   locksNeed: 3,
   lockSpeed: 132,
 
+  /* 第二期第 3 步下：四家人情与警戒 */
+  favs: [
+    { id:'bridge',  name:'桥洞拾荒的' },
+    { id:'station', name:'车站广场' },
+    { id:'night',   name:'夜市摊' },
+    { id:'factory', name:'下岗工人' }
+  ],
+
   saveKey: 'qiaodong.save.v1',
 
   /* 由 initLayout 填好，绘制层只读这些 */
@@ -1038,7 +1046,9 @@ function newGameState(){
     wToday: 0, wTomorrow: 1, wDay: 1, ended: 0,
     skills: { scav:0, talk:0, steal:0, lock:0, plan:0, craft:0, body:0, art:0 },
     clothes: { hat:null, coat:null, pants:null, shoes:null, acc:null },
-    stink: 0
+    stink: 0,
+    fav: { bridge:0, station:0, night:0, factory:0 },
+    heat: 0
   };
 }
 
@@ -1067,7 +1077,8 @@ function saveGame(){
       mood:game.mood, clean:game.clean, t:game.t, bag:game.bag,
       nest:game.nest, refill:game.refill, x:hero.x, y:hero.y,
       wToday:game.wToday, wTomorrow:game.wTomorrow, wDay:game.wDay, ended:game.ended,
-      skills:game.skills, clothes:game.clothes, stink:game.stink
+      skills:game.skills, clothes:game.clothes, stink:game.stink,
+      fav:game.fav, heat:game.heat
     }));
   } catch(e){}
 }
@@ -1093,6 +1104,8 @@ function loadGame(){
     if (o.skills) for (var sk in game.skills) if (typeof o.skills[sk] === 'number') game.skills[sk] = o.skills[sk];
     if (o.clothes) game.clothes = o.clothes;
     if (typeof o.stink === 'number') game.stink = o.stink;
+    if (o.fav) for (var fk in game.fav) if (typeof o.fav[fk] === 'number') game.fav[fk] = o.fav[fk];
+    if (typeof o.heat === 'number') game.heat = o.heat;
     if (typeof o.x === 'number' && typeof o.y === 'number'){
       hero.x = o.x; hero.y = o.y;
     }
@@ -1513,6 +1526,7 @@ function sellAll(){
   var v = bagValue();
   game.money = Math.round((game.money + v) * 10) / 10;
   game.bag = [];
+  favAdd('bridge', 1);
   showToast('卖了 ' + v + ' 元，现在有 ' + game.money + ' 元');
   closeModal();
 }
@@ -1685,6 +1699,7 @@ function talkAction(kind){
       d.say = '他一把抓住你手腕：干啥呢！';
       d.pop = 1;
       d.result = '被赶走了';
+      openCaught(n);
     }
   }
 }
@@ -1723,6 +1738,7 @@ function doJob(){
   var jb = d.job;
   var pay = rrInt(jb.pay);
   skillGain('body', 3);
+  favAdd('factory', 2);
   game.t += jb.minutes;
   game.money = Math.round((game.money + pay) * 10) / 10;
   game.food = clamp(game.food - jb.hunger, 0, 100);
@@ -1864,6 +1880,51 @@ function lockHit(){
   void diff;
 }
 
+/* ---------------- 逻辑层：被抓与人情 ---------------- */
+function favAdd(id, n){
+  game.fav[id] = clamp((game.fav[id] || 0) + n, 0, 100);
+  if (n > 0) showToast(CONFIG.favs.filter(function(f){ return f.id === id; })[0].name + ' 更认你了（+' + n + '）');
+}
+
+function openCaught(n){
+  modal.type = 'caught';
+  modal.data = { npc: n, say: '他一把抓住你手腕：干啥呢！', result: '' };
+  game.heat = clamp(game.heat + 10, 0, 100);
+}
+
+function caughtPick(i){
+  var d = modal.data;
+  if (!d || d.result) return;
+  var n = d.npc;
+  if (i === 0){
+    if (skillLv('talk') >= 2){
+      d.result = '你陪着笑脸解释是自己掉的，他半信半疑松了手。';
+      n.patience = clamp(n.patience - 20, 0, 100);
+    } else {
+      game.money = Math.max(0, Math.round((game.money - 5) * 10) / 10);
+      d.result = '你嘴笨，说不出个所以然，只好掏了 5 块赔不是。';
+      n.gone = 60;
+    }
+  } else if (i === 1){
+    game.money = Math.max(0, Math.round((game.money - 5) * 10) / 10);
+    d.result = '你掏出 5 块：算我不对。他哼了一声走了。';
+    n.gone = 60;
+  } else {
+    if (Math.random() < 0.5){
+      d.result = '你甩开手就跑，钻进巷子，回头没人追。';
+      n.gone = 90;
+    } else {
+      game.t = (Math.floor(game.t / 1440) + 1) * 1440;
+      game.bag = [];
+      game.heat = clamp(game.heat + 25, 0, 100);
+      d.result = '没跑掉。派出所蹲了一晚，赃物全没收。';
+      n.gone = 90;
+    }
+  }
+  favAdd('bridge', -4);
+  saveGame();
+}
+
 /* ---------------- 逻辑层：菜单与确认 ---------------- */
 function openMenu(){ modal.type = 'menu'; modal.data = {}; }
 function openConfirm(){ modal.type = 'confirm'; modal.data = {}; }
@@ -1944,15 +2005,36 @@ function modalTap(x, y, held){
     return;
   }
   if (modal.type === 'menu'){
-    p = modalPanel(280, 330);
+    p = modalPanel(280, 390);
     r = menuBtnRect(p, 0);
     if (inRect(x, y, r.x, r.y, r.w, r.h)){ modal.type = 'skills'; modal.data = {}; return; }
     r = menuBtnRect(p, 1);
     if (inRect(x, y, r.x, r.y, r.w, r.h)){ modal.type = 'closet'; modal.data = {}; return; }
     r = menuBtnRect(p, 2);
-    if (inRect(x, y, r.x, r.y, r.w, r.h)){ openConfirm(); return; }
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ modal.type = 'fav'; modal.data = {}; return; }
     r = menuBtnRect(p, 3);
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ openConfirm(); return; }
+    r = menuBtnRect(p, 4);
     if (inRect(x, y, r.x, r.y, r.w, r.h)){ closeModal(); return; }
+    return;
+  }
+  if (modal.type === 'fav'){
+    p = modalPanel(330, 400);
+    cb = closeBtnRect(p);
+    if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
+    return;
+  }
+  if (modal.type === 'caught'){
+    p = modalPanel(320, 360);
+    if (modal.data.result){
+      r = { x: p.x + 18, y: p.y + p.h - 56 * UI, w: p.w - 36, h: 40 * UI };
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ closeModal(); return; }
+      return;
+    }
+    for (i = 0; i < 3; i++){
+      r = { x: p.x + 18, y: p.y + 96 * UI + i * 52 * UI, w: p.w - 36, h: 42 * UI };
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ caughtPick(i); return; }
+    }
     return;
   }
   if (modal.type === 'skills'){
@@ -3842,6 +3924,8 @@ function drawModal(){
   else if (modal.type === 'sleep') drawSleepPanel();
   else if (modal.type === 'job') drawJobPanel();
   else if (modal.type === 'lock') drawLockPanel();
+  else if (modal.type === 'fav') drawFavPanel();
+  else if (modal.type === 'caught') drawCaughtPanel();
   else if (modal.type === 'ending') drawEndingPanel();
   else if (modal.type === 'endCard') drawEndCardPanel();
 }
@@ -4427,15 +4511,63 @@ function drawLockBox(lk){
   fillA(lk.x - 5, gy - 16, 10, 8, '#9a8a5a', 1);
 }
 
+function drawCaughtPanel(){
+  var p = modalPanel(320, 360);
+  var d = modal.data;
+  panelFrame(p);
+  panelTitle(p, '被抓住了');
+  ctx.font = Math.round(12 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = TICKET.ink;
+  ctx.fillText(d.result || d.say, p.x + 18, p.y + 56 * UI, p.w - 36);
+  var names = ['解释清楚', '交 5 块罚款', '甩手就跑'];
+  var colors = ['#3f5560', '#6d5a34', '#6d3a32'];
+  if (d.result){
+    panelButton({ x: p.x + 18, y: p.y + p.h - 56 * UI, w: p.w - 36, h: 40 * UI }, '知道了', TICKET.blue);
+    return;
+  }
+  for (var i = 0; i < 3; i++){
+    panelButton({ x: p.x + 18, y: p.y + 96 * UI + i * 52 * UI, w: p.w - 36, h: 42 * UI }, names[i], colors[i]);
+  }
+}
+
+function drawFavPanel(){
+  var p = modalPanel(330, 400);
+  panelFrame(p);
+  panelTitle(p, '人情');
+  panelClose(p);
+  var i, y = p.y + 60 * UI;
+  ctx.textBaseline = 'middle';
+  for (i = 0; i < CONFIG.favs.length; i++){
+    var f = CONFIG.favs[i], v = clamp((game.fav[f.id] || 0) / 100, 0, 1);
+    ctx.textAlign = 'left'; ctx.fillStyle = TICKET.ink;
+    ctx.font = Math.round(12 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillText(f.name, p.x + 18, y);
+    ctx.textAlign = 'right'; ctx.fillStyle = TICKET.muted;
+    ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillText(Math.round(v * 100) + ' 认可', p.x + p.w - 18, y);
+    var bx = p.x + 18, bw = p.w - 60 * UI;
+    fillA(bx, y + 9 * UI, bw, 8 * UI, 'rgba(60,48,36,0.18)', 1);
+    ctx.fillStyle = v > 0.6 ? '#5f8f56' : (v > 0.3 ? '#b08a3a' : '#a25a4a');
+    roundRect(bx, y + 9 * UI, bw * v, 8 * UI, 4); ctx.fill();
+    y += 40 * UI;
+  }
+  ctx.textAlign = 'left'; ctx.fillStyle = TICKET.muted;
+  ctx.font = Math.round(11 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillText('警戒 ' + Math.round(game.heat) + '　帮一家会得罪另一家', p.x + 18, p.y + p.h - 46 * UI, p.w - 36);
+  ctx.fillText('干活涨厂里、卖废品涨拾荒的、夜市摆摊涨摊上', p.x + 18, p.y + p.h - 26 * UI, p.w - 36);
+}
+
 function drawMenuPanel(){
-  var p = modalPanel(280, 330);
+  var p = modalPanel(280, 390);
   panelFrame(p);
   panelTitle(p, '菜单');
   panelClose(p);
   panelButton(menuBtnRect(p, 0), '技能', '#3f5560');
   panelButton(menuBtnRect(p, 1), '衣柜', '#4a4a38');
-  panelButton(menuBtnRect(p, 2), '重新开始', '#6d3a32');
-  panelButton(menuBtnRect(p, 3), '继续玩', '#4a4638');
+  panelButton(menuBtnRect(p, 2), '人情', '#5a4a34');
+  panelButton(menuBtnRect(p, 3), '重新开始', '#6d3a32');
+  panelButton(menuBtnRect(p, 4), '继续玩', '#4a4638');
 }
 
 function drawConfirmPanel(){
