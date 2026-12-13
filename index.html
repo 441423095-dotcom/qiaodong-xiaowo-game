@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v28',
+  version: 'v29',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3900, margin: 26 },
@@ -828,7 +828,31 @@ var CONFIG = {
     { id:'du',      name:'炉子烧得旺',   text:'寒夜里桥洞的炉子烧得正旺，风门关着，暖是暖，头有点发晕。',
       a:'掀开塑料布透气', b:'再睡一会儿，暖和' },
     { id:'caipiao', name:'半张彩票',     text:'垃圾箱边捡到半张彩票，日期就是明天开奖。',
-      a:'收着，明天看开奖', b:'揉了扔了' }
+      a:'收着，明天看开奖', b:'揉了扔了' },
+    /* 第 4 步：再补七个，凑足十五个；失败了都能挽回 */
+    { id:'rain',    name:'雨困屋檐',     text:'雨下大了，你困在录像厅屋檐下。旁边等活的大姐把半把伞往你这边挪了挪：「挤挤，都淋透了。」',
+      a:'挤进去一起躲', b:'把伞让给她' },
+    { id:'wallet',  name:'捡到钱包',     text:'雪窝里躺着个钱包，鼓鼓的，里头有票有证。四下没人看见。',
+      a:'站在原地等失主', b:'先收进兜里' },
+    { id:'route',   name:'同行抢路线',   text:'一起拾荒的老头堵在你常走的路线上：「这条街我先来的，你换条道。」',
+      a:'让给他，绕远路', b:'各翻各的，互不相干' },
+    { id:'trash',   name:'垃圾分类检查', text:'街道的人挨个桶翻查：「混装的罚款！谁往里头扔煤渣了？」你刚翻过的桶就在边上。',
+      a:'上前认下来帮忙分', b:'往人群后退一步' },
+    { id:'reporter',name:'记者来拍照',   text:'市报的记者扛着相机拍桥洞：「老乡，说说你们的日子，登报能引起重视。」',
+      a:'对着镜头说实话', b:'摆摆手躲开镜头' },
+    { id:'liuSick', name:'刘婶病了',     text:'刘婶缩在窝里直咳嗽，烧得脸通红，还念叨着要去翻桶。',
+      a:'买药喂水守一天', b:'劝她歇着，帮她翻一上午' },
+    { id:'extort',  name:'混混勒索',     text:'两个愣头青把路一堵：「拾荒的也得交份子，一天 3 块。」',
+      a:'给 3 块买个清静', b:'不交，硬顶' },
+    { id:'foodStolen', name:'储备粮被偷', text:'夜里窝边的塑料袋被撕开了，攒的两个馒头不翼而飞，雪地里一串脚印。',
+      a:'顺着脚印找到人', b:'认了，重新攒' }
+  ],
+
+  /* 第 4 步：寄信等回信，一封比一封实在 */
+  letters: [
+    '娘的信到了：「家里都好，麦种完了。你在厂里好好干，别舍不得吃穿。」你把信压在砖底下，看了三遍。',
+    '村里二叔来信问：一个月能落多少？你回信写了六百，其实是兜里全部的数。',
+    '老乡捎话：开春东边有厂子招学徒，让先攒着盘缠。你把信折成小方块，塞进棉袄内兜。'
   ],
 
   /* 第 5 步：出门也能睡——各有恢复和风险，都不如把窝搭好 */
@@ -1352,6 +1376,7 @@ function newGameState(){
              streetClear:0, dinnerDone:0, callHome:0 },
     evT: 640,
     story: {},
+    letterT: 0, letterN: 0,
     stats: { dumps:0, soldTotal:0, met:{}, maxMoney:18, slept:0 },
     goalSeen: {}
   };
@@ -1385,7 +1410,8 @@ function saveGame(){
       skills:game.skills, clothes:game.clothes, stink:game.stink,
       fav:game.fav, heat:game.heat,
       quests:game.quests, ctr:game.ctr, flags:game.flags, evT:game.evT,
-      story:game.story, stats:game.stats, goalSeen:game.goalSeen
+      story:game.story, letterT:game.letterT, letterN:game.letterN,
+      stats:game.stats, goalSeen:game.goalSeen
     }));
   } catch(e){}
 }
@@ -1421,6 +1447,8 @@ function loadGame(){
     if (o.stats && o.stats.met) game.stats.met = o.stats.met;
     if (o.goalSeen) game.goalSeen = o.goalSeen;
     if (o.story) game.story = o.story;
+    if (typeof o.letterT === 'number') game.letterT = o.letterT;
+    if (typeof o.letterN === 'number') game.letterN = o.letterN;
     if (typeof o.x === 'number' && typeof o.y === 'number'){
       hero.x = o.x; hero.y = o.y;
     }
@@ -1532,6 +1560,15 @@ function updateGame(dt){
       openStory(sn);
       break;
     }
+  }
+
+  /* 书信：寄出去两天，回信到家 */
+  if (game.letterT && game.t >= game.letterT){
+    game.letterT = 0;
+    game.letterN = (game.letterN || 0) + 1;
+    game.mood = clamp(game.mood + 8, 0, 100);
+    giveItem('letter');
+    showToast(CONFIG.letters[(game.letterN - 1) % CONFIG.letters.length]);
   }
 
   /* 前两天的引路提示：翻桶 → 卖废品 → 回窝睡觉，各提一回 */
@@ -2002,6 +2039,15 @@ function openNest(){
   modal.type = 'nest';
   modal.data = {};
 }
+/* 第 4 步：给家里写信，贴 5 分邮票；letterT 记的是回信到货的时刻 */
+function openLetter(){
+  if (game.letterT){ showToast('信已经在路上了，到家还有 ' + Math.ceil((game.letterT - game.t) / 1440) + ' 天'); return; }
+  if (game.money < 0.5){ showToast('邮票钱 5 分都凑不出，先翻两个桶'); return; }
+  game.money = Math.round((game.money - 0.5) * 10) / 10;
+  game.letterT = game.t + 2880;
+  showToast('信寄出去了，两天到家。就报了喜。');
+  saveGame();
+}
 
 /* 洞位名（mat/roof/wall/bed…）→ 背包里对应的物品名：以前只有纸板垫恰好同名，
    塑料布顶棚和泡沫板墙其实一直装不上，这次一并修掉 */
@@ -2408,7 +2454,24 @@ var EVFX = {
   du:     { a:function(){ game.warmth=clamp(game.warmth-6,0,100); return '冷风吹进来，头清醒了。'; },
             b:function(){ if (Math.random()<0.3){ game.health=clamp(game.health-14,0,100); game.mood=clamp(game.mood-5,0,100); return '醒来一阵恶心，后怕——差点煤气闷着。'; } game.warmth=clamp(game.warmth-2,0,100); return '睡了个整觉，没事。'; } },
   caipiao:{ a:function(){ game.flags.lottery=game.t+1440; return '彩票压在搪瓷缸底下，就等明天。'; },
-            b:function(){ game.mood=clamp(game.mood+2,0,100); return '这种财不是咱的，扔了踏实。'; } }
+            b:function(){ game.mood=clamp(game.mood+2,0,100); return '这种财不是咱的，扔了踏实。'; } },
+  /* 第 4 步补的七个：每个都有选项有后果，坏了能挽回 */
+  rain:   { a:function(){ game.mood=clamp(game.mood+8,0,100); favAdd('factory',2); return '半边肩膀湿了，人心里是暖的。她说明天菜市缺人手，让你去找她。'; },
+            b:function(){ game.mood=clamp(game.mood+4,0,100); game.warmth=clamp(game.warmth-6,0,100); return '你把伞塞给她，自己顶着雨跑到桥洞。淋是淋了，心里舒坦。'; } },
+  wallet: { a:function(){ favAdd('station',6); game.mood=clamp(game.mood+6,0,100); return '失主是个赶火车的，千恩万谢要塞钱，你只收了 2 块路费。'; },
+            b:function(){ if (Math.random()<0.55){ game.money=Math.round((game.money+12)*10)/10; game.heat=clamp(game.heat+10,0,100); return '钱包进兜的第二天你就后了悔，远远丢了回去——里头少了 12 块，权当良心税。'; } game.money=Math.round((game.money+12)*10)/10; return '钱包里 12 块。你数了三遍，一晚上没睡踏实。'; } },
+  route:  { a:function(){ game.mood=clamp(game.mood-3,0,100); favAdd('bridge',2); return '绕了半条街，桶倒也够翻。老头后来把东头的桶让给了你。'; },
+            b:function(){ if (Math.random()<0.5){ favAdd('bridge',3); return '各翻各的，翻到后来两人蹲在一块分了半包烟。'; } game.clean=clamp(game.clean-5,0,100); game.mood=clamp(game.mood-5,0,100); return '呛了一架，一身雪。桶还是那些桶，谁也没翻痛快。'; } },
+  trash:  { a:function(){ favAdd('station',4); skillGain('plan',4); return '你蹲下替他们把桶分了类，检查的人记了你的名字：「这小伙子懂事。」'; },
+            b:function(){ if (Math.random()<0.5){ return '人多，你缩在后头，没人注意你。'; } game.money=Math.max(0,Math.round((game.money-5)*10)/10); return '还是被点了出来，罚了 5 块。「下回注意！」'; } },
+  reporter:{ a:function(){ game.mood=clamp(game.mood+6,0,100); favAdd('bridge',3); return '你说：「不偷不抢，凭手吃饭。」照片登了报，标题写的是《桥洞下的年》。'; },
+            b:function(){ game.mood=clamp(game.mood-2,0,100); return '你躲进了巷子。镜头里少了一张脸，你心里少了一口气。'; } },
+  liuSick:{ a:function(){ if (game.money<2){ game.mood=clamp(game.mood-4,0,100); return '兜里连盒药钱都凑不出，你只能多添了件衣裳给她。'; } game.money=Math.max(0,Math.round((game.money-2)*10)/10); game.t+=180; game.mood=clamp(game.mood+8,0,100); favAdd('bridge',6); return '药买回来了，喂了水，守了一下午。她退了烧：「好孩子，比亲闺女还细心。」'; },
+            b:function(){ game.t+=150; skillGain('scav',5); favAdd('bridge',4); return '你替她翻了一上午，货给她送窝里去。她烧退了些，直念叨这孩子没白教。'; } },
+  extort: { a:function(){ game.money=Math.max(0,Math.round((game.money-3)*10)/10); return '3 块递过去，他们让开了道。破财免灾，账你记着。'; },
+            b:function(){ if (Math.random()<0.45){ game.heat=clamp(game.heat+5,0,100); favAdd('bridge',3); return '你把扁担往地上一杵，瞪着他们。他们嘀咕两句走了——桥洞的都看着呢。'; } game.health=clamp(game.health-6,0,100); game.money=Math.max(0,Math.round((game.money-3)*10)/10); return '挨了两下，钱还是被翻走了。你记下他们的脸——找小胡说理去。'; } },
+  foodStolen:{ a:function(){ if (game.fav.station>=15){ favAdd('station',3); return '小胡派人顺着脚印把人带来了——是隔壁收废品的孩子。馒头还回来两个，冻硬了。'; } game.mood=clamp(game.mood-6,0,100); return '脚印到了劳务市场就断了。你攥着空塑料袋站了半天。'; },
+            b:function(){ game.mood=clamp(game.mood-4,0,100); game.food=clamp(game.food-10,0,100); return '认了。当晚你把新翻的两个馒头压上了砖头。'; } }
 };
 function eventPick(i){
   var d = modal.data;
@@ -2971,7 +3034,7 @@ function modalTap(x, y, held){
     return;
   }
   if (modal.type === 'nest'){
-    p = modalPanel(340, 460);
+    p = modalPanel(340, 500);
     cb = closeBtnRect(p);
     if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
     for (i = 0; i < CONFIG.nest.parts.length; i++){
@@ -2981,6 +3044,8 @@ function modalTap(x, y, held){
         return;
       }
     }
+    r = { x: p.x + 16, y: p.y + p.h - 104 * UI, w: p.w - 32, h: 40 * UI };
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ openLetter(); return; }
     r = sleepBtnRect(p);
     if (inRect(x, y, r.x, r.y, r.w, r.h)){ sleepNow(); return; }
     return;
@@ -5342,6 +5407,10 @@ function drawNestPanel(){
     else { ctx.fillStyle = TICKET.muted; ctx.fillText('还没捡到', r.x + r.w - 12, r.y + r.h / 2); }
   }
   panelButton(sleepBtnRect(p), '睡一觉（到明天早上 7 点）', '#5a4a34');
+  /* 写信给家里：等回信 */
+  panelButton({ x: p.x + 16, y: p.y + p.h - 104 * UI, w: p.w - 32, h: 40 * UI },
+    game.letterT ? '信在路上，还差 ' + Math.max(1, Math.ceil((game.letterT - game.t) / 1440)) + ' 天'
+                 : '写信给家里（邮票 5 分，回信 ' + (game.letterN || 0) + ' 封）', '#3f5560');
 }
 
 function drawTalkPanel(){
@@ -9825,7 +9894,7 @@ window.__t = {
   nestInstall: nestInstall, openNest: openNest, openEnding: openEnding,
   openIntro: openIntro, openGoals: openGoals, goalState: goalState, nextEndingTier: nextEndingTier,
   openMenu: openMenu, openStory: openStory, storyPick: storyPick, openPhoneCall: openPhoneCall,
-  phoneCall: phoneCall, maxFav: maxFav
+  phoneCall: phoneCall, maxFav: maxFav, openLetter: openLetter
 };
 
 boot();
