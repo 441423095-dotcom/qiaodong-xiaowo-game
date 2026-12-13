@@ -2170,12 +2170,12 @@ function questGoalState(qid){
   return { ready:false, prog:'', label:'' };
 }
 
-/* 认可与得罪：帮一家，另一家看在眼里 */
+/* 认可与得罪：帮一家，另一家看在眼里；每步一组配对 [谁, 多少] */
 var QFAV = {
-  liu: [ ['bridge',5],['station',-2],  ['bridge',10],['station',-2],  ['bridge',10] ],
-  ma:  [ ['factory',8],['bridge',2],   ['factory',10],              ['factory',10],['bridge',2] ],
-  may: [ ['night',8],                  ['night',5],['station',-2],  ['night',12],['station',-3] ],
-  hu:  [ ['station',6],['bridge',-2],   ['station',10],['bridge',-2], ['station',8],['bridge',-4] ]
+  liu: [ [['bridge',5],['station',-2]], [['bridge',10],['station',-2]], [['bridge',10]] ],
+  ma:  [ [['factory',8],['bridge',2]],  [['factory',10]],               [['factory',10],['bridge',2]] ],
+  may: [ [['night',8]],                 [['night',5],['station',-2]],   [['night',12],['station',-3]] ],
+  hu:  [ [['station',6],['bridge',-2]], [['station',10],['bridge',-2]], [['station',8],['bridge',-4]] ]
 };
 
 function openQuest(qn){
@@ -2219,9 +2219,9 @@ function questAdvance(){
   if (qid === 'ma' && st === 1) giveMoney(8);
   if (qid === 'ma' && st === 2) giveMoney(10);
 
-  var fv = QFAV[qid] || [], base = st * 2;
-  for (i = 0; i < 2 && base + i < fv.length; i += 2){
-    var idF = fv[base + i], nF = fv[base + i + 1];
+  var pairs = (QFAV[qid] || [])[st] || [];
+  for (i = 0; i < pairs.length; i++){
+    var idF = pairs[i][0], nF = pairs[i][1];
     if (nF > 0) favAdd(idF, nF);
     else { game.fav[idF] = clamp((game.fav[idF] || 0) + nF, 0, 100); showToast(favName(idF) + '对你有点看法（' + nF + '）'); }
   }
@@ -8459,7 +8459,8 @@ window.__t = {
   wearItem: wearItem, takeOff: takeOff, charmNow: charmNow, clothesWarm: clothesWarm,
   skillLv: skillLv, openModalType: function(t){ modal.type = t; modal.data = {}; },
   openQuest: openQuest, questAdvance: questAdvance, questGoalState: questGoalState,
-  sellValue: sellValue, bagCount: bagCount, bagCountCat: bagCountCat, giveItem: giveItem
+  sellValue: sellValue, bagCount: bagCount, bagCountCat: bagCountCat, giveItem: giveItem,
+  openCaught: openCaught, favAdd: favAdd
 };
 
 boot();
