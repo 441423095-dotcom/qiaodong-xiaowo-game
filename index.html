@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v3',
+  version: 'v4',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -528,6 +528,40 @@ function findStreet(id){
   return null;
 }
 
+/* 摆放检查：别压楼、别堵门口、别扎堆 */
+function rectHitsBuilding(x, y, w, d, pad){
+  for (var i = 0; i < CONFIG.buildings.length; i++){
+    var b = CONFIG.buildings[i];
+    if (rectsHit(x, y, w, d, b.x, b.y, b.w, b.d, pad)) return true;
+  }
+  return false;
+}
+
+/* 门口留站位：楼和铺子的正门前方 120 不许立东西 */
+function blocksDoorway(x, y){
+  var i, b, dy;
+  for (i = 0; i < CONFIG.buildings.length; i++){
+    b = CONFIG.buildings[i];
+    dy = y - (b.y + b.d / 2);
+    if (Math.abs(x - b.x) < 62 && dy > -28 && dy < 126) return true;
+  }
+  for (i = 0; i < CONFIG.shops.length; i++){
+    b = CONFIG.shops[i];
+    dy = y - (b.y + b.d / 2);
+    if (Math.abs(x - b.x) < 68 && dy > -30 && dy < 120) return true;
+  }
+  return false;
+}
+
+function nearProp(x, y, rad){
+  for (var i = 0; i < CONFIG.props.length; i++){
+    var p2 = CONFIG.props[i];
+    var dx = p2.x - x, dy = p2.y - y;
+    if (dx * dx + dy * dy < rad * rad) return true;
+  }
+  return false;
+}
+
 function initLayout(){
   var i, j;
   CONFIG.buildings = [];
@@ -546,66 +580,96 @@ function initLayout(){
     if (!st.rows) continue;
     for (j = 0; j < st.rows.length; j++) addRow(st, st.rows[j]);
   }
-  /* 3. 垃圾桶 */
+  /* 3. 垃圾桶：从路缘往里试，避开楼房和门口 */
   for (i = 0; i < CONFIG.dumpsterSpots.length; i++){
     var ds = CONFIG.dumpsterSpots[i];
     var str = findStreet(ds.street);
     if (!str) continue;
-    var p = spotOnStreet(str, ds.t, ds.side, -14);
     var size = CONFIG.dumpsterSize[ds.type] || CONFIG.dumpsterSize.small;
+    var spot = null, k;
+    for (k = 0; k < 5; k++){
+      var dOff = -14 + k * 20;
+      var pp = spotOnStreet(str, ds.t, ds.side, dOff);
+      if (rectHitsBuilding(pp.x, pp.y, size.w, size.d, 6)) continue;
+      if (blocksDoorway(pp.x, pp.y)) continue;
+      spot = pp;
+      break;
+    }
+    if (!spot) continue;
     var cols = ds.type === 'small' ? 4 : (ds.type === 'mid' ? 6 : 8);
     var rows = ds.type === 'small' ? 3 : (ds.type === 'mid' ? 5 : 6);
     CONFIG.dumpsters.push({
-      x: p.x, y: p.y, w: size.w, d: size.d, h: size.h, cols: cols, rows: rows,
-      type: ds.type, dir: p.dx, shade: rr(-0.05, 0.05), seed: ri(1, 999)
+      x: spot.x, y: spot.y, w: size.w, d: size.d, h: size.h, cols: cols, rows: rows,
+      type: ds.type, dir: spot.dx, shade: rr(-0.05, 0.05), seed: ri(1, 999)
     });
   }
-  /* 4. 摊位 */
+  /* 4. 摊位：同样避开楼和门口 */
   for (i = 0; i < CONFIG.stallSpots.length; i++){
     var ss = CONFIG.stallSpots[i];
     var st2 = findStreet(ss.street);
     if (!st2) continue;
-    var p2 = spotOnStreet(st2, ss.t, ss.side, 54);
+    var spotS = null, ks;
+    for (ks = 0; ks < 4; ks++){
+      var p2 = spotOnStreet(st2, ss.t, ss.side, 40 + ks * 18);
+      if (rectHitsBuilding(p2.x, p2.y, 92, 62, 6)) continue;
+      spotS = p2;
+      break;
+    }
+    if (!spotS) continue;
     CONFIG.stalls.push({
-      x: p2.x, y: p2.y, w: 92, d: 62, h: 52,
-      type: ss.type, dir: p2.dx, shade: rr(-0.05, 0.05), seed: ri(1, 999)
+      x: spotS.x, y: spotS.y, w: 92, d: 62, h: 52,
+      type: ss.type, dir: spotS.dx, shade: rr(-0.05, 0.05), seed: ri(1, 999)
     });
   }
-  /* 5. 道具 */
+  /* 5. 道具：路灯、电话亭、电线杆一律避开门口和楼，别扎堆 */
   for (i = 0; i < CONFIG.propSpots.length; i++){
     var ps = CONFIG.propSpots[i];
+    var px2, py2;
     if (ps.x !== undefined && ps.y !== undefined){
-      CONFIG.props.push({ x: ps.x, y: ps.y, type: ps.type, seed: ri(1, 999) });
-      continue;
+      px2 = ps.x; py2 = ps.y;
+    } else {
+      var st3 = findStreet(ps.street);
+      if (!st3) continue;
+      var p3 = spotOnStreet(st3, ps.t, ps.side, ps.type === 'tree' ? -22 : 14);
+      px2 = p3.x; py2 = p3.y;
     }
-    var st3 = findStreet(ps.street);
-    if (!st3) continue;
-    var p3 = spotOnStreet(st3, ps.t, ps.side, ps.type === 'tree' ? -22 : -12);
-    CONFIG.props.push({ x: p3.x, y: p3.y, type: ps.type, seed: ri(1, 999) });
+    if (ps.type === 'tree') continue;
+    if (rectHitsBuilding(px2, py2, 22, 18, 4)) continue;
+    if (ps.type !== 'bikepark' && ps.type !== 'bench' && blocksDoorway(px2, py2)) continue;
+    if (ps.type === 'lamp' && nearProp(px2, py2, 150)) continue;
+    if (ps.type === 'phone' && nearProp(px2, py2, 90)) continue;
+    CONFIG.props.push({ x: px2, y: py2, type: ps.type, seed: ri(1, 999) });
   }
-  /* 5b. 沿街自动撒街具，街道不空 */
+  /* 5b. 沿街补街具：窄巷少放，路灯贴路缘但留出通行宽度 */
   for (i = 0; i < CONFIG.streets.length; i++){
     var st5 = CONFIG.streets[i];
     var ax5 = st5.a[0], ay5 = st5.a[1], ex5 = st5.b[0], ey5 = st5.b[1];
     var len5 = Math.sqrt((ex5 - ax5) * (ex5 - ax5) + (ey5 - ay5) * (ey5 - ay5)) || 1;
-    var cnt5 = Math.max(2, Math.round(len5 / 300));
+    var cnt5 = Math.max(2, Math.round(len5 / 320));
+    if (st5.w < 175) cnt5 = Math.max(1, Math.round(cnt5 / 2));
     for (j = 0; j < cnt5; j++){
       var t5 = (j + 0.5) / cnt5;
       var sg5 = (j % 2 === 0) ? 1 : -1;
-      var q1 = spotOnStreet(st5, t5, sg5, -8);
-      CONFIG.props.push({ x:q1.x, y:q1.y, type:'lamp', seed: ri(1, 999) });
+      var q1 = spotOnStreet(st5, t5, sg5, 18);
+      if (!rectHitsBuilding(q1.x, q1.y, 20, 16, 4) && !blocksDoorway(q1.x, q1.y) && !nearProp(q1.x, q1.y, 170)){
+        CONFIG.props.push({ x: q1.x, y: q1.y, type: 'lamp', seed: ri(1, 999) });
+      }
       if (j % 3 === 1){
-        var q2 = spotOnStreet(st5, Math.min(0.96, t5 + 0.05), -sg5, -24);
-        CONFIG.props.push({ x:q2.x, y:q2.y, type:'bikepark', seed: ri(1, 999) });
+        var q2 = spotOnStreet(st5, Math.min(0.96, t5 + 0.05), -sg5, 26);
+        if (!rectHitsBuilding(q2.x, q2.y, 40, 26, 4) && !nearProp(q2.x, q2.y, 110)){
+          CONFIG.props.push({ x: q2.x, y: q2.y, type: 'bikepark', seed: ri(1, 999) });
+        }
       }
       if (j % 4 === 2){
-        var q3 = spotOnStreet(st5, Math.max(0.04, t5 - 0.04), sg5, -34);
-        CONFIG.props.push({ x:q3.x, y:q3.y, type:'trashpile', seed: ri(1, 999) });
+        var q3 = spotOnStreet(st5, Math.max(0.04, t5 - 0.04), sg5, 30);
+        if (!rectHitsBuilding(q3.x, q3.y, 44, 24, 4) && !nearProp(q3.x, q3.y, 110)){
+          CONFIG.props.push({ x: q3.x, y: q3.y, type: 'trashpile', seed: ri(1, 999) });
+        }
       }
     }
   }
 
-  /* 6. 路人 */
+  /* 6. 路人：走在人行道内侧，不踩进楼里 */
   var pal = CONFIG.npcPalette;
   for (i = 0; i < CONFIG.streets.length; i++){
     var st4 = CONFIG.streets[i];
@@ -617,11 +681,13 @@ function initLayout(){
     var ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
     for (j = 0; j < n; j++){
       var side = (j % 2 === 0) ? 1 : -1;
-      var off = side * (st4.w * 0.55 + rr(-6, 14));
+      var off = side * (st4.w * 0.4 + rr(-10, 4));
       var ax2 = ax + nx * off + ux * len * 0.04;
       var ay2 = ay + ny * off + uy * len * 0.04;
       var bx2 = ax + nx * off + ux * len * 0.96;
       var by2 = ay + ny * off + uy * len * 0.96;
+      if (rectHitsBuilding(ax2, ay2, 20, 20, 0)) continue;
+      if (rectHitsBuilding(bx2, by2, 20, 20, 0)) continue;
       CONFIG.npcs.push({
         kind: 'walker', ax: ax2, ay: ay2, bx: bx2, by: by2,
         x: ax2, y: ay2, u: rr(0.05, 0.95), dir: (j % 2 ? 1 : -1),
@@ -632,6 +698,7 @@ function initLayout(){
   }
   var idle = CONFIG.idlerSpots;
   for (i = 0; i < idle.length; i++){
+    if (rectHitsBuilding(idle[i].x, idle[i].y, 18, 18, 2)) continue;
     CONFIG.npcs.push({
       kind: 'idler', ax: idle[i].x, ay: idle[i].y, bx: idle[i].x, by: idle[i].y,
       x: idle[i].x, y: idle[i].y, u: 0, dir: 1, speed: 0,
@@ -659,9 +726,10 @@ function initLayout(){
   }
   for (i = 0; i < CONFIG.props.length; i++){
     var pr = CONFIG.props[i];
-    if (pr.type === 'tree' || pr.type === 'lamp' || pr.type === 'pole' || pr.type === 'phone'){
-      obstacles.push({ x: pr.x, y: pr.y, w: 24, d: 20 });
-    }
+    if (pr.type === 'lamp') obstacles.push({ x: pr.x, y: pr.y, w: 12, d: 10 });
+    else if (pr.type === 'pole') obstacles.push({ x: pr.x, y: pr.y, w: 14, d: 12 });
+    else if (pr.type === 'tree') obstacles.push({ x: pr.x, y: pr.y, w: 20, d: 16 });
+    else if (pr.type === 'phone') obstacles.push({ x: pr.x, y: pr.y, w: 30, d: 18 });
   }
 }
 
@@ -683,7 +751,9 @@ function updateHero(dt){
   if (mag > 1){ ix /= mag; iy /= mag; mag = 1; }
   hero.moving = mag > 0.08;
   if (hero.moving){
-    var sp = CONFIG.hero.speed * Math.min(1, mag) * dt;
+    /* 身体越差走得越慢 */
+    var sick = game.health < 35 ? 0.55 : (game.health < 62 ? 0.8 : 1);
+    var sp = CONFIG.hero.speed * sick * Math.min(1, mag) * dt;
     /* 屏幕纵向被压扁，世界纵向要除回去，屏幕上速度才均匀 */
     var dx = ix * sp;
     var dy = (iy * sp) / ISO;
@@ -815,6 +885,9 @@ function resetGame(){
 }
 
 /* 时间连续流动，状态随时间掉 */
+/* 时间连续流动，状态随时间掉；弹窗开着时不会走到这里（frame 里暂停） */
+var warnCd = 0;
+
 function updateGame(dt){
   var gm = dt * (1440 / CONFIG.time.realSecondsPerDay);
   var night = isNight();
@@ -828,19 +901,62 @@ function updateGame(dt){
   if (game.warmth < 25) drain += 0.014;
   if (game.clean < 18) drain += 0.005;
   if (game.mood < 15) drain += 0.005;
+  /* 饿到底、冻到底：掉健康明显加快 */
+  if (game.food <= 0.5) drain += 0.055;
+  if (game.warmth <= 0.5) drain += 0.055;
   game.health -= drain * gm;
   game.food = clamp(game.food, 0, 100);
   game.warmth = clamp(game.warmth, 0, 100);
   game.clean = clamp(game.clean, 0, 100);
   game.mood = clamp(game.mood, 0, 100);
   game.health = clamp(game.health, 0, 100);
-  if (modal.type === 'talk' && qte.on){
-    qte.pos += qte.dir * 118 * dt;
-    if (qte.pos > 100){ qte.pos = 100; qte.dir = -1; }
-    if (qte.pos < 0){ qte.pos = 0; qte.dir = 1; }
+
+  /* 状态见底要出声 */
+  warnCd -= dt;
+  if (warnCd <= 0){
+    if (game.health <= 0.5) warnCd = 60;
+    else if (game.food <= 0.5 && game.warmth <= 0.5){
+      showToast('又饿又冷，再这样下去要倒下'); warnCd = 26;
+    } else if (game.food <= 0.5){
+      showToast('饿得发虚，去面馆或小卖部买口吃的'); warnCd = 26;
+    } else if (game.warmth <= 0.5){
+      showToast('冻得发抖，回桥洞的窝里缓一缓'); warnCd = 26;
+    } else if (game.health < 30){
+      showToast('身体撑不住了，吃点东西睡一觉'); warnCd = 32;
+    }
   }
+
+  /* 健康到 0 不结束游戏：晕倒，送回桥洞，过一夜 */
+  if (game.health <= 0) faintNow();
+
   saveTimer += dt;
   if (saveTimer > 3){ saveTimer = 0; saveGame(); }
+}
+
+/* 晕倒：扣掉一天，送回桥洞，不直接结束 */
+function faintNow(){
+  game.t = (Math.floor(game.t / 1440) + 1) * 1440;
+  game.health = 42;
+  game.warmth = 58;
+  game.food = Math.max(game.food, 24);
+  game.clean = clamp(game.clean - 12, 0, 100);
+  game.mood = clamp(game.mood - 10, 0, 100);
+  var nest = CONFIG.shops[3] || { x: CONFIG.hero.spawn.x, y: CONFIG.hero.spawn.y };
+  hero.x = nest.x;
+  hero.y = nest.y + 70;
+  cam.x = hero.x;
+  cam.y = hero.y * ISO;
+  clampCam();
+  modal.type = '';
+  modal.data = null;
+  qte.on = false;
+  stopStick();
+  modal.type = 'sleep';
+  modal.data = {
+    text: '眼前一黑。醒来时天已经亮了，你躺在桥洞的纸板上——昨天在街上晕过去，是扫街的老头把你拖回来的。',
+    warm: nestWarm()
+  };
+  saveGame();
 }
 
 /* ---------------- 逻辑层：找最近的可互动对象 ---------------- */
@@ -881,35 +997,48 @@ function seesPoint(tx, ty){
   return true;
 }
 
+/* 点到矩形的最短距离：铺子、垃圾桶从四个方向都算得着 */
+function rectDist(px, py, r){
+  var dx = Math.max(Math.abs(px - r.x) - r.w / 2, 0);
+  var dy = Math.max(Math.abs(py - r.y) - r.d / 2, 0);
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+/* 只在找一个目标，按钮文字和按下去的动作用的是同一个结果 */
 function findTarget(){
   var r = CONFIG.interact.range, r2 = r * r;
   var best = null, bestD = 1e18;
-  var i, dx, dy, d2;
-  /* 走到柜台前（115 以内）优先用铺子，路人不会把按钮抢走 */
+  var i, dx, dy, d2, dist;
+
+  /* 铺子：认矩形边，站哪一边都行，优先级略高（-12） */
   for (i = 0; i < CONFIG.shops.length; i++){
     var s = CONFIG.shops[i];
-    dx = s.x - hero.x; dy = s.y - hero.y; d2 = dx * dx + dy * dy;
-    if (d2 > 115 * 115 || d2 >= bestD) continue;
-    bestD = d2;
+    dist = rectDist(hero.x, hero.y, s);
+    if (dist > 58) continue;
+    if (dist - 12 >= bestD) continue;
+    bestD = dist - 12;
     if (s.kind === 'recycle') best = { kind:'recycle', label:'卖废品', obj:s };
     else if (s.kind === 'nest') best = { kind:'nest', label:'回窝', obj:s };
     else best = { kind:'food', label:'买东西', obj:s };
   }
-  if (best) return best;
+  /* 垃圾桶：认矩形边 */
   for (i = 0; i < CONFIG.dumpsters.length; i++){
     var d = CONFIG.dumpsters[i];
-    dx = d.x - hero.x; dy = d.y - hero.y; d2 = dx * dx + dy * dy;
-    if (d2 > r2 || d2 >= bestD) continue;
-    bestD = d2;
+    dist = rectDist(hero.x, hero.y, d);
+    if (dist > 64 || dist >= bestD) continue;
+    bestD = dist;
     best = { kind:'dumpster', label:'翻找', obj:d };
   }
+  /* 路人：中心距离 + 视线不被楼挡，最近的才算 */
   for (i = 0; i < CONFIG.npcs.length; i++){
     var n = CONFIG.npcs[i];
     if (n.gone > 0) continue;
     dx = n.x - hero.x; dy = n.y - hero.y; d2 = dx * dx + dy * dy;
-    if (d2 > r2 || d2 >= bestD) continue;
+    if (d2 > r2) continue;
+    dist = Math.sqrt(d2);
+    if (dist >= bestD) continue;
     if (!seesPoint(n.x, n.y)) continue;
-    bestD = d2;
+    bestD = dist;
     best = { kind:'npc', label:'搭话', obj:n };
   }
   return best;
@@ -1014,7 +1143,7 @@ function openDumpster(d){
   modal.type = 'dumpster';
   modal.data = {
     idx: idx, cols: d.cols, rows: d.rows, type: d.type, cells: cells,
-    opened: 0, total: 0, done: 0, got: 0
+    opened: 0, total: 0, done: 0, got: 0, filth: filth
   };
   for (i = 0; i < n; i++) if (!cells[i].f) modal.data.total++;
 }
@@ -1085,7 +1214,7 @@ function checkDumpsterDone(){
 
 /* ---------------- 逻辑层：卖废品 / 吃饭 / 窝 ---------------- */
 function openRecycle(){
-  if (!game.bag.length){ showToast('背包是空的，先去翻桶'); return; }
+  if (!game.bag.length){ showToast('背包里没有废品，先去翻桶'); return; }
   modal.type = 'recycle';
   modal.data = {};
 }
@@ -2780,7 +2909,7 @@ function drawMiniMap(){
 function drawBanner(){
   var d = currentDistrict();
   var name = d ? d.name : '老城区';
-  var ver = 'v3';
+  var ver = 'v4';
   var f = Math.round(14 * UI);
   ctx.font = f + 'px "PingFang SC","Heiti SC",sans-serif';
   ctx.textAlign = 'left';
@@ -2899,27 +3028,34 @@ function drawHUD(){
 }
 
 function menuBtnPos(){
-  return { x: viewW - SAFE.right - 24, y: MINI.y + MINI.h + 28 };
+  var r = 26;
+  return { x: viewW - SAFE.right - r - 10, y: MINI.y + MINI.h + r + 12, r: r };
 }
 
 function drawMenuBtn(){
   var m = menuBtnPos();
-  ctx.globalAlpha = 0.82;
+  var r = m.r;
+  ctx.globalAlpha = 0.86;
   ctx.fillStyle = '#39352e';
   ctx.beginPath();
-  ctx.arc(m.x, m.y, 17, 0, 6.2832);
+  ctx.arc(m.x, m.y, r, 0, 6.2832);
   ctx.fill();
   ctx.strokeStyle = C.light;
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(m.x, m.y, 17, 0, 6.2832);
+  ctx.arc(m.x, m.y, r, 0, 6.2832);
   ctx.stroke();
   ctx.globalAlpha = 1;
-  ctx.fillStyle = '#ecdfc2';
-  ctx.font = Math.round(14 * UI) + 'px "PingFang SC",sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('≡', m.x, m.y + 1);
+  /* 三条横线，比字符「≡」清楚 */
+  ctx.strokeStyle = '#ecdfc2';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  for (var i = -1; i <= 1; i++){
+    ctx.beginPath();
+    ctx.moveTo(m.x - 11, m.y + i * 7);
+    ctx.lineTo(m.x + 11, m.y + i * 7);
+    ctx.stroke();
+  }
 }
 
 /* ---------------- 绘制层：弹窗 ---------------- */
@@ -3078,7 +3214,7 @@ function drawDumpsterPanel(){
   ctx.fillStyle = '#cfc4a8';
   ctx.fillText('背包 ' + game.bag.length + '/' + CONFIG.bagCap, p.x + 14, p.y + p.h - 20 * UI);
   ctx.textAlign = 'right';
-  ctx.fillText(m.done ? '翻完了，回头再来' : '已翻开 ' + m.opened + '/' + m.total, p.x + p.w - 14, p.y + p.h - 20 * UI);
+  ctx.fillText(m.done ? '翻完了，回头再来' : ('已翻开 ' + m.opened + '/' + m.total + ' · 共 ' + (m.cols * m.rows) + ' 格 · 脏东西 ' + (m.filth || 0) + ' 处'), p.x + p.w - 14, p.y + p.h - 20 * UI);
 }
 
 function drawBagPanel(){
@@ -3986,6 +4122,7 @@ function drawBuildingShopfront(b, x0, x1, fy, gy, rF, st, seed, litK){
     var tw = Math.min(ctx.measureText(b.sign).width + 26, b.w - 10);
     var shy = Math.max(20, fpx + 11);
     var sx0 = b.x - tw / 2, sy0 = fy - shy - 8;
+    if (sy0 < rF + 4) sy0 = rF + 4;   /* 楼太矮时别把招牌挂到屋顶外面 */
     fillA(sx0 - 3, sy0 - 3, tw + 6, shy + 6, '#1f1b16', 0.95);
     fillA(sx0, sy0, tw, shy, '#2c2620', 1);
     /* 木框 + 高光 */
@@ -4366,6 +4503,30 @@ function drawStall(s){
   /* 挂着的小灯泡 */
   ctx.fillStyle = 'rgba(248,222,158,0.9)';
   ctx.beginPath(); ctx.arc(x0 + 8, topY + 4, 2.6, 0, 6.2832); ctx.fill();
+
+  /* 门洞：摊位有个开口，不是个方盒子 */
+  var dw2 = Math.min(30, w * 0.34);
+  fillA(s.x - dw2 / 2, gy - 26, dw2, 26, '#221e18', 1);
+  fillA(s.x - dw2 / 2 + 3, gy - 22, dw2 - 6, 11, '#8a6a4a', 0.5);
+  /* 门两侧的立柱 */
+  fillA(s.x - dw2 / 2 - 4, gy - 30, 4, 30, shade('#7a5a3c', s.shade), 1);
+  fillA(s.x + dw2 / 2, gy - 30, 4, 30, shade('#7a5a3c', s.shade), 1);
+
+  /* 招牌：按货色写名 */
+  var label = s.type === 'veg' ? '菜摊' : (s.type === 'foam' ? '泡沫箱' :
+              (s.type === 'food' ? '小吃' : '修鞋'));
+  var lf = Math.round(Math.max(9, Math.min(12, w / 8)));
+  ctx.font = 'bold ' + lf + 'px "PingFang SC","Heiti SC",sans-serif';
+  var lw = ctx.measureText(label).width + 16;
+  var lx = s.x - lw / 2, ly = topY + 12;
+  fillA(lx, ly, lw, lf + 8, '#2f2a22', 0.95);
+  ctx.strokeStyle = 'rgba(200,180,130,0.5)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(lx + 0.5, ly + 0.5, lw - 1, lf + 7);
+  ctx.fillStyle = '#f0d8a8';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, s.x, ly + (lf + 8) / 2 + 1, lw - 6);
 }
 
 /* ---------------- 绘制层：铺子 ---------------- */
@@ -5387,8 +5548,23 @@ function render(){
   drawModal();
 }
 
-/* ---------------- 输入 ---------------- */
-var stickTouch = null, btnTouch = null;
+/* ---------------- 输入：统一用 Pointer Events（手机触摸 + 桌面鼠标） ----------------
+   摇杆任何情况下松手都必须归零：pointerup / pointercancel / 滑出画面 /
+   窗口失焦 / 切后台 / 打开弹窗，全部走 stopStick()。 */
+var stickId = null, btnId = null;
+var skipTapUntil = 0;
+
+function stopStick(){
+  stickId = null;
+  input.x = 0;
+  input.y = 0;
+}
+function stopBtn(){ btnId = null; }
+function dropInput(){
+  stopStick();
+  btnId = null;
+  press = null;
+}
 
 function touchPos(t){
   var r = canvas.getBoundingClientRect();
@@ -5405,47 +5581,41 @@ function inRect(x, y, rx, ry, rw, rh){
 }
 
 function onStart(e){
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
   e.preventDefault();
-  var i;
-  for (i = 0; i < e.changedTouches.length; i++){
-    var t = e.changedTouches[i];
-    var p = touchPos(t);
-    if (modal.type){
-      if (modal.type === 'dumpster') press = { x:p.x, y:p.y, t0:now };
-      continue;
+  var p = touchPos(e);
+  if (modal.type){
+    if (modal.type === 'dumpster') press = { id: e.pointerId, x: p.x, y: p.y, t0: now };
+    return;
+  }
+  if (bigMapOpen){ bigMapOpen = false; return; }
+  if (hudBagHit(p.x, p.y)){ skipTapUntil = now + 260; openBag(); return; }
+  if (menuBtnHit(p.x, p.y)){ skipTapUntil = now + 260; openMenu(); return; }
+  if (inRect(p.x, p.y, MINI.x - 10, MINI.y - 10, MINI.w + 20, MINI.h + 20)){
+    skipTapUntil = now + 200;
+    bigMapOpen = true;
+    return;
+  }
+  if (inCircle(p.x, p.y, BTN.x, BTN.y, BTN.r + 14)){
+    if (btnId === null){
+      btnId = e.pointerId;
+      skipTapUntil = now + 260;
+      pressInteract();
     }
-    if (bigMapOpen){
-      bigMapOpen = false;
-      continue;
-    }
-    if (hudBagHit(p.x, p.y)){
-      openBag();
-      continue;
-    }
-    if (menuBtnHit(p.x, p.y)){
-      openMenu();
-      continue;
-    }
-    if (inRect(p.x, p.y, MINI.x - 10, MINI.y - 10, MINI.w + 20, MINI.h + 20)){
-      bigMapOpen = true;
-      continue;
-    }
-    if (inCircle(p.x, p.y, BTN.x, BTN.y, BTN.r + 12)){
-      if (btnTouch === null){ btnTouch = t.identifier; pressInteract(); }
-      continue;
-    }
-    if (stickTouch === null &&
-        (inCircle(p.x, p.y, STICK.x, STICK.y, STICK.r + 46) ||
-         (p.x < viewW * 0.5 && p.y > viewH * 0.42))){
-      stickTouch = t.identifier;
-      updateStick(p.x, p.y);
-    }
+    return;
+  }
+  if (stickId === null &&
+      (inCircle(p.x, p.y, STICK.x, STICK.y, STICK.r + 64) ||
+       (p.x < viewW * 0.52 && p.y > viewH * 0.4))){
+    stickId = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    updateStick(p.x, p.y);
   }
 }
 
 function menuBtnHit(x, y){
   var m = menuBtnPos();
-  return inCircle(x, y, m.x, m.y, 32);
+  return inCircle(x, y, m.x, m.y, (m.r || 26) + 6);
 }
 
 function hudBagHit(x, y){
@@ -5457,44 +5627,45 @@ function updateStick(px, py){
   var dx = px - STICK.x, dy = py - STICK.y;
   var d = Math.sqrt(dx * dx + dy * dy);
   var max = STICK.r;
-  if (d > max){ dx = dx / d * max; dy = dy / d * max; d = max; }
+  if (d < 7){ input.x = 0; input.y = 0; return; }   /* 死区，手抖不动 */
+  if (d > max){ dx = dx * max / d; dy = dy * max / d; }
   input.x = dx / max;
   input.y = dy / max;
 }
 
 function onMove(e){
+  if (e.pointerId !== stickId) return;
   e.preventDefault();
-  if (modal.type) return;
-  for (var i = 0; i < e.changedTouches.length; i++){
-    var t = e.changedTouches[i];
-    if (t.identifier === stickTouch){
-      var p = touchPos(t);
-      updateStick(p.x, p.y);
-    }
-  }
+  var p = touchPos(e);
+  updateStick(p.x, p.y);
 }
 
 function onEnd(e){
-  e.preventDefault();
-  for (var i = 0; i < e.changedTouches.length; i++){
-    var t = e.changedTouches[i];
-    if (modal.type){
-      var p2 = touchPos(t);
-      if (modal.type === 'dumpster'){
-        if (press){
-          modalTap(p2.x, p2.y, (now - press.t0) > 380);
-          press = null;
-        }
-      } else if (modal.type === 'sleep'){
-        closeModal();
-      } else {
-        modalTap(p2.x, p2.y, false);
-      }
-      continue;
-    }
-    if (t.identifier === stickTouch){ stickTouch = null; input.x = 0; input.y = 0; }
-    if (t.identifier === btnTouch){ btnTouch = null; }
+  var wasStick = (e.pointerId === stickId);
+  var wasBtn = (e.pointerId === btnId);
+  if (wasStick){
+    try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+    stopStick();
   }
+  if (wasBtn) stopBtn();
+
+  if (!modal.type) return;
+  if (now < skipTapUntil) return;          /* 刚弹出来的窗，别被这一下按掉 */
+  var p = touchPos(e);
+  if (modal.type === 'dumpster'){
+    if (press){ modalTap(p.x, p.y, (now - press.t0) > 380); press = null; }
+  } else if (modal.type === 'sleep'){
+    if (!wasStick && !wasBtn) closeModal();
+  } else {
+    modalTap(p.x, p.y, false);
+  }
+}
+
+/* 被系统打断（来电、手势、pointercancel）：一律松开 */
+function onCancel(e){
+  if (e.pointerId === stickId) stopStick();
+  if (e.pointerId === btnId) stopBtn();
+  press = null;
 }
 
 /* 长按插旗：按住 380ms 就插旗 */
@@ -5505,6 +5676,15 @@ function updatePress(){
       modalTap(press.x, press.y, true);
       press = null;
     }
+  }
+}
+
+/* QTE 游标：弹窗打开时只跑这个，时钟和路人不走 */
+function updateQte(dt){
+  if (modal.type === 'talk' && qte.on){
+    qte.pos += qte.dir * 118 * dt;
+    if (qte.pos > 100){ qte.pos = 100; qte.dir = -1; }
+    if (qte.pos < 0){ qte.pos = 0; qte.dir = 1; }
   }
 }
 
@@ -5525,7 +5705,7 @@ function onKey(e, down){
   if (keys['d'] || keys['arrowright']) x += 1;
   if (keys['w'] || keys['arrowup']) y -= 1;
   if (keys['s'] || keys['arrowdown']) y += 1;
-  if (stickTouch === null){ input.x = x; input.y = y; }
+  if (stickId === null){ input.x = x; input.y = y; }
 }
 
 /* ---------------- 尺寸与启动 ---------------- */
@@ -5587,10 +5767,18 @@ function frame(ts){
   lastT = ts;
   now = ts;
   if (toast.t > 0) toast.t -= dt;
-  if (!modal.type && !bigMapOpen) updateHero(dt);
+
+  /* 弹窗、大地图打开时：时钟、路人、主角全停，只让 QTE 游标跑 */
+  var paused = (modal.type !== '' || bigMapOpen);
+  if (paused){
+    if (stickId !== null) stopStick();
+    updateQte(dt);
+  } else {
+    updateHero(dt);
+    updateNpcs(dt);
+    updateGame(dt);
+  }
   updatePress();
-  updateNpcs(dt);
-  updateGame(dt);
   render();
   requestAnimationFrame(frame);
 }
@@ -5611,14 +5799,14 @@ function boot(){
 }
 
 function drawToast0(loaded){
-  showToast('v3 · ' + (loaded ? '接着上次继续 · 兜里 ' + game.money.toFixed(1) + ' 元' : '左下摇杆走 · 靠近垃圾桶点互动'));
+  showToast('v4 · ' + (loaded ? '接着上次继续 · 兜里 ' + game.money.toFixed(1) + ' 元' : '左下摇杆走 · 靠近垃圾桶点互动'));
   toast.t = 4;
 }
 
-canvas.addEventListener('touchstart', onStart, { passive: false });
-canvas.addEventListener('touchmove', onMove, { passive: false });
-canvas.addEventListener('touchend', onEnd, { passive: false });
-canvas.addEventListener('touchcancel', onEnd, { passive: false });
+canvas.addEventListener('pointerdown', onStart, { passive: false });
+window.addEventListener('pointermove', onMove, { passive: false });
+window.addEventListener('pointerup', onEnd, { passive: false });
+window.addEventListener('pointercancel', onCancel, { passive: false });
 canvas.addEventListener('contextmenu', function(e){ e.preventDefault(); });
 window.addEventListener('keydown', function(e){ onKey(e, true); });
 window.addEventListener('keyup', function(e){ onKey(e, false); });
@@ -5627,8 +5815,11 @@ if (window.visualViewport){
   window.visualViewport.addEventListener('resize', function(){ resize(); });
 }
 window.addEventListener('orientationchange', function(){ setTimeout(resize, 120); });
-window.addEventListener('pagehide', function(){ saveGame(); });
-document.addEventListener('visibilitychange', function(){ if (document.hidden) saveGame(); });
+window.addEventListener('pagehide', function(){ saveGame(); dropInput(); });
+window.addEventListener('blur', dropInput);
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden){ saveGame(); dropInput(); }
+});
 document.addEventListener('touchmove', function(e){ e.preventDefault(); }, { passive: false });
 
 /* 自测钩子：只在控制台里查状态用，不影响玩法 */
@@ -5646,7 +5837,9 @@ window.__t = {
   saveGame: saveGame, loadGame: loadGame, resetGame: resetGame,
   hitsObstacle: hitsObstacle, bagValue: bagValue, clockNow: clockNow,
   updateGame: updateGame, closeModal: closeModal, render: render,
-  cam: function(){ return cam; }, updateHero: updateHero
+  cam: function(){ return cam; }, updateHero: updateHero,
+  stopStick: stopStick, faintNow: faintNow, rectDist: rectDist,
+  input: function(){ return input; }, stickId: function(){ return stickId; }
 };
 
 boot();
