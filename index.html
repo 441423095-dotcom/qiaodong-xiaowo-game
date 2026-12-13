@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v2',
+  version: 'v3',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -1397,7 +1397,7 @@ function roundRect(x, y, w, h, r){
 }
 
 /* ---------------- 绘制层：地面预渲染 ---------------- */
-function drawGroundBase(c){
+function drawGroundBaseLegacy(c){
   var W0 = CONFIG.world.w, H0 = CONFIG.world.h, i, j;
   c.fillStyle = C.snow;
   c.fillRect(0, 0, W0, H0);
@@ -1439,7 +1439,7 @@ function drawGroundBase(c){
   }
 }
 
-function drawGroundRiver(c){
+function drawGroundRiverLegacy(c){
   var i, j;
   for (j = 0; j < 2; j++){
     c.strokeStyle = (j === 0) ? C.bank : C.water;
@@ -1468,7 +1468,7 @@ function drawGroundRiver(c){
   c.globalAlpha = 1;
 }
 
-function drawGroundStreet(c, st){
+function drawGroundStreetLegacy(c, st){
   c.lineCap = 'round';
   c.strokeStyle = C.walk;
   c.lineWidth = st.w + 96;
@@ -1496,7 +1496,7 @@ function drawGroundStreet(c, st){
   c.globalAlpha = 1;
 }
 
-function drawGroundPath(c, p){
+function drawGroundPathLegacy(c, p){
   c.lineCap = 'round';
   c.strokeStyle = C.dirt;
   c.lineWidth = p.w;
@@ -1508,7 +1508,7 @@ function drawGroundPath(c, p){
   c.globalAlpha = 1;
 }
 
-function drawGroundPlaza(c, p){
+function drawGroundPlazaLegacy(c, p){
   c.fillStyle = C.plaza;
   c.beginPath();
   c.arc(p.x, p.y, p.r, 0, 6.2832);
@@ -1526,7 +1526,7 @@ function drawGroundPlaza(c, p){
   c.fill();
 }
 
-function drawGroundRail(c){
+function drawGroundRailLegacy(c){
   var y = 1300, i;
   c.strokeStyle = '#6f6a60';
   c.lineWidth = 8;
@@ -1549,7 +1549,7 @@ function drawGroundRail(c){
   c.fillRect(-20, y - 60, 340, 120);
 }
 
-function drawGroundViaductShadow(c){
+function drawGroundViaductShadowLegacy(c){
   var v = CONFIG.viaduct;
   c.fillStyle = 'rgba(56,60,68,0.18)';
   c.fillRect(v.x0, v.y - v.d / 2 + 10, v.x1 - v.x0, v.d);
@@ -1579,14 +1579,14 @@ function buildGround(){
 }
 
 /* ---------------- 绘制层：物件 ---------------- */
-function drawShadow(x, gy, w, d){
+function drawShadowLegacy(x, gy, w, d){
   ctx.fillStyle = C.shadow;
   ctx.beginPath();
   ctx.ellipse(x + 8, gy + 3, w * 0.56, Math.max(4, d * 0.34), 0, 0, 6.2832);
   ctx.fill();
 }
 
-function drawBuilding(b){
+function drawBuildingLegacy(b){
   var gy = (b.y + b.d / 2) * ISO;
   var by = (b.y - b.d / 2) * ISO;
   var x0 = b.x - b.w / 2, x1 = b.x + b.w / 2;
@@ -2012,7 +2012,7 @@ function deadOldBuildingDraw(b){
   ctx.fillRect(b.x - 15, gy - 40, 30, 4);
 }
 
-function drawDumpster(d){
+function drawDumpsterLegacy(d){
   var size = CONFIG.dumpsterSize[d.type] || CONFIG.dumpsterSize.small;
   var gy = (d.y + size.d / 2) * ISO;
   var by = (d.y - size.d / 2) * ISO;
@@ -2078,7 +2078,7 @@ function drawDumpster(d){
   }
 }
 
-function drawStall(s){
+function drawStallLegacy(s){
   var gy = (s.y + s.d / 2) * ISO;
   var x0 = s.x - s.w / 2;
   drawShadow(s.x, gy, s.w, s.d);
@@ -2119,7 +2119,7 @@ function drawStall(s){
 function by0(s){ return (s.y - s.d / 2) * ISO; }
 
 /* 铺子：柜台 + 招牌 + 灯泡 */
-function drawShop(s){
+function drawShopLegacy(s){
   var gy = (s.y + s.d / 2) * ISO;
   var x0 = s.x - s.w / 2;
   if (s.kind === 'nest'){
@@ -2152,7 +2152,7 @@ function drawShop(s){
 }
 
 /* 窝：纸板垫、塑料布顶棚、泡沫板挡风墙，按 game.nest 显示 */
-function drawNest(s, gy){
+function drawNestLegacy(s, gy){
   var x0 = s.x - s.w / 2;
   drawShadow(s.x, gy, s.w, s.d);
   /* 纸板垫 */
@@ -2195,7 +2195,7 @@ function drawNest(s, gy){
   ctx.fillText('窝 · 保暖 ' + nestWarm(), s.x, gy - (game.nest.roof ? 70 : 48));
 }
 
-function drawLamp(p){
+function drawLampLegacy(p){
   var gy = p.y * ISO;
   drawShadow(p.x, gy, 18, 12);
   ctx.strokeStyle = '#565248';
@@ -2215,7 +2215,7 @@ function drawLamp(p){
   ctx.fill();
 }
 
-function drawTree(p){
+function drawTreeLegacy(p){
   var gy = p.y * ISO;
   var x = p.x;
   drawShadow(x, gy, 28, 16);
@@ -2271,7 +2271,7 @@ function drawTree(p){
   ctx.fill();
 }
 
-function drawBikePark(p){
+function drawBikeParkLegacy(p){
   var gy = p.y * ISO;
   var i;
   for (i = 0; i < 3; i++){
@@ -2298,7 +2298,7 @@ function drawBikePark(p){
   }
 }
 
-function drawPhone(p){
+function drawPhoneLegacy(p){
   var gy = p.y * ISO;
   drawShadow(p.x, gy, 34, 18);
   ctx.fillStyle = '#8d3b2e';
@@ -2315,7 +2315,7 @@ function drawPhone(p){
   ctx.fillText('公用电话', p.x, gy - 14);
 }
 
-function drawCoal(p){
+function drawCoalLegacy(p){
   var gy = p.y * ISO;
   drawShadow(p.x, gy, 30, 16);
   var i, j;
@@ -2335,7 +2335,7 @@ function drawCoal(p){
   }
 }
 
-function drawPole(p){
+function drawPoleLegacy(p){
   var gy = p.y * ISO;
   drawShadow(p.x, gy, 16, 10);
   ctx.strokeStyle = '#4a443c';
@@ -2359,7 +2359,7 @@ function drawPole(p){
   ctx.stroke();
 }
 
-function drawBench(p){
+function drawBenchLegacy(p){
   var gy = p.y * ISO;
   drawShadow(p.x, gy, 42, 16);
   ctx.fillStyle = '#6a5a44';
@@ -2371,7 +2371,7 @@ function drawBench(p){
   ctx.fillRect(p.x + 14, gy - 10, 4, 10);
 }
 
-function drawTrashPile(p){
+function drawTrashPileLegacy(p){
   var gy = p.y * ISO;
   drawShadow(p.x, gy, 44, 20);
   var i;
@@ -2383,7 +2383,7 @@ function drawTrashPile(p){
   }
 }
 
-function drawProp(p){
+function drawPropLegacy(p){
   if (p.type === 'lamp') drawLamp(p);
   else if (p.type === 'tree') drawTree(p);
   else if (p.type === 'bikepark') drawBikePark(p);
@@ -2395,7 +2395,7 @@ function drawProp(p){
 }
 
 /* ---------------- 绘制层：人物 ---------------- */
-function drawHero(h){
+function drawHeroLegacy(h){
   var gy = h.y * ISO;
   var x = h.x;
   var ph = h.walkPhase;
@@ -2507,7 +2507,7 @@ function drawHero(h){
   ctx.fill();
 }
 
-function drawNPC(n){
+function drawNPCLegacy(n){
   var gy = n.y * ISO;
   var x = n.x;
   var ph = n.walkPhase;
@@ -2589,7 +2589,7 @@ function drawNPC(n){
 }
 
 /* ---------------- 绘制层：高架桥（画在最上面） ---------------- */
-function drawViaduct(){
+function drawViaductLegacy(){
   var v = CONFIG.viaduct;
   var topY = v.y * ISO - v.deckH;
   var half = (v.d * ISO) / 2;
@@ -2640,7 +2640,7 @@ function drawViaduct(){
 }
 
 /* ---------------- 绘制层：旧照片色调 ---------------- */
-function drawGrade(){
+function drawGradeLegacy(){
   if (!gradeGrad) return;
   ctx.fillStyle = gradeGrad;
   ctx.fillRect(0, 0, viewW, viewH);
@@ -2780,7 +2780,7 @@ function drawMiniMap(){
 function drawBanner(){
   var d = currentDistrict();
   var name = d ? d.name : '老城区';
-  var ver = 'v2';
+  var ver = 'v3';
   var f = Math.round(14 * UI);
   ctx.font = f + 'px "PingFang SC","Heiti SC",sans-serif';
   ctx.textAlign = 'left';
@@ -3433,6 +3433,1821 @@ function drawBigMap(){
   ctx.fillText('关闭', cb.x + cb.w / 2, cb.y + cb.h / 2 + 1);
 }
 
+/* ============================================================
+   绘制层 DRAW LAYER · v3 精细美术
+   ------------------------------------------------------------
+   这一整块是「换美术时唯一要动的地方」：
+   · ART / TILES：可调视觉参数与贴图块，不影响任何数值
+   · 只读 CONFIG / game / hero，不写游戏状态
+   · 坐标、尺寸、碰撞全部沿用 CONFIG，这里只决定怎么画
+   ============================================================ */
+
+var ART = {
+  glass: '#94a7ae', glassLow: '#5c6e76',
+  snowLit: '#f2f5ee', snowMid: '#dbe2da', snowShade: '#bfc9c4',
+  ice: '#a8c1c8', concrete: '#9b988f', concreteLow: '#75726a',
+  ink: '#2b2520', soot: 'rgba(38,34,30,0.45)'
+};
+
+/* 绘制专用哈希：不用 rnd()，避免打乱地图生成 */
+function h01(i){ var x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); }
+
+/* 0 = 大白天，1 = 夜里（只在视觉上用） */
+function nightAmount(){
+  var c = clockNow(), h = c.h + c.m / 60;
+  if (h >= 19) return 1;
+  if (h >= 17) return (h - 17) / 2;
+  if (h < 6) return 1;
+  if (h < 8) return (8 - h) / 2;
+  return 0;
+}
+
+/* ---------------- 贴图块（雪、柏油、砖、抹灰、冰） ---------------- */
+var TILES = {};
+
+function buildTile(kind){
+  var s = 64, cv = document.createElement('canvas'), c, i, x, y, v;
+  cv.width = s; cv.height = s;
+  c = cv.getContext('2d');
+  if (kind === 'snow'){
+    c.fillStyle = '#eef2ea'; c.fillRect(0, 0, s, s);
+    for (i = 0; i < 240; i++){
+      x = h01(i * 2.3) * s; y = h01(i * 5.9) * s; v = h01(i * 11.7);
+      c.fillStyle = v > 0.5 ? 'rgba(255,255,255,0.7)' : 'rgba(198,208,202,0.5)';
+      c.fillRect(x, y, 1.5, 1.5);
+    }
+    c.strokeStyle = 'rgba(212,222,216,0.45)'; c.lineWidth = 1;
+    for (i = 0; i < 5; i++){
+      c.beginPath(); c.moveTo(0, h01(i * 3.3) * s);
+      c.bezierCurveTo(s * 0.3, h01(i * 7.1) * s, s * 0.6, h01(i * 9.3) * s, s, h01(i * 4.4) * s);
+      c.stroke();
+    }
+  } else if (kind === 'asphalt'){
+    c.fillStyle = '#71736b'; c.fillRect(0, 0, s, s);
+    for (i = 0; i < 400; i++){
+      x = h01(i * 1.7) * s; y = h01(i * 4.3) * s; v = h01(i * 8.9);
+      c.fillStyle = v > 0.55 ? 'rgba(152,154,146,0.45)' : 'rgba(52,54,50,0.4)';
+      c.fillRect(x, y, 1.7, 1.7);
+    }
+    c.strokeStyle = 'rgba(44,46,44,0.4)'; c.lineWidth = 1.2;
+    for (i = 0; i < 3; i++){
+      c.beginPath(); c.moveTo(h01(i * 6.1) * s, 0);
+      c.lineTo(h01(i * 2.7) * s, s * 0.5); c.lineTo(h01(i * 5.3) * s, s);
+      c.stroke();
+    }
+  } else if (kind === 'brick'){
+    for (y = 0; y < s; y += 8){
+      for (x = ((y / 8) % 2 ? -8 : 0); x < s; x += 16){
+        c.fillStyle = h01(x * 0.3 + y * 0.7) > 0.5 ? 'rgba(58,34,26,0.13)' : 'rgba(126,76,58,0.11)';
+        c.fillRect(x + 1, y + 1, 14, 6);
+      }
+      c.fillStyle = 'rgba(228,224,212,0.07)'; c.fillRect(0, y + 7, s, 1);
+    }
+  } else if (kind === 'plaster'){
+    for (i = 0; i < 160; i++){
+      x = h01(i * 3.7) * s; y = h01(i * 6.2) * s; v = h01(i * 9.1);
+      c.fillStyle = v > 0.5 ? 'rgba(255,250,236,0.09)' : 'rgba(70,60,50,0.09)';
+      c.fillRect(x, y, 3, 2);
+    }
+    for (i = 0; i < 4; i++){
+      c.fillStyle = 'rgba(90,96,88,0.06)';
+      c.fillRect(h01(i * 8.8) * s, 0, 4 + h01(i) * 6, s);
+    }
+  } else if (kind === 'ice'){
+    c.strokeStyle = 'rgba(255,255,255,0.3)'; c.lineWidth = 1;
+    for (i = 0; i < 7; i++){
+      c.beginPath(); c.moveTo(h01(i * 2.2) * s, h01(i * 3.9) * s);
+      c.lineTo(h01(i * 7.4) * s, h01(i * 5.1) * s); c.stroke();
+    }
+  }
+  return cv;
+}
+
+function pat(context, kind){
+  var store = context.__pat || (context.__pat = {});
+  if (!store[kind]){
+    if (!TILES[kind]) TILES[kind] = buildTile(kind);
+    store[kind] = context.createPattern(TILES[kind], 'repeat');
+  }
+  return store[kind];
+}
+
+/* 带透明度叠色，尊重外层 globalAlpha（楼半透明时也一起淡） */
+function fillA(x, y, w, h, color, a){
+  if (a <= 0.003 || w <= 0 || h <= 0) return;
+  var g = ctx.globalAlpha;
+  ctx.globalAlpha = g * a;
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w, h);
+  ctx.globalAlpha = g;
+}
+function lineA(x1, y1, x2, y2, color, w, a){
+  if (a <= 0.003) return;
+  var g = ctx.globalAlpha;
+  ctx.globalAlpha = g * a;
+  ctx.strokeStyle = color; ctx.lineWidth = w;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.globalAlpha = g;
+}
+function snowBand(x, y, w, h){
+  fillA(x, y, w, h, ART.snowLit, 0.95);
+  fillA(x, y + h, w, Math.max(1, h * 0.5), 'rgba(150,164,160,0.45)', 0.7);
+}
+
+/* ---------------- 地面工具（画在预渲染画布上，用 c 而不是 ctx） ---------------- */
+function gFill(c, x, y, w, h, color, a){
+  c.globalAlpha = (a === undefined ? 1 : a);
+  c.fillStyle = color;
+  c.fillRect(x, y, w, h);
+  c.globalAlpha = 1;
+}
+function gLine(c, ax, ay, bx, by, color, w, a, dash){
+  c.globalAlpha = (a === undefined ? 1 : a);
+  c.strokeStyle = color; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round';
+  c.setLineDash(dash || []);
+  c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
+  c.setLineDash([]);
+  c.globalAlpha = 1;
+}
+
+/* ---------------- 绘制层：地面 ---------------- */
+function drawGroundBase(c){
+  var W0 = CONFIG.world.w, H0 = CONFIG.world.h, i, x, y, r;
+  gFill(c, 0, 0, W0, H0, C.snow);
+  c.globalAlpha = 0.55; c.fillStyle = pat(c, 'snow'); c.fillRect(0, 0, W0, H0); c.globalAlpha = 1;
+
+  for (i = 0; i < 150; i++){
+    x = h01(i * 3.1) * W0; y = h01(i * 7.7) * H0;
+    r = 60 + h01(i * 2.3) * 240;
+    c.globalAlpha = 0.1 + h01(i * 5.5) * 0.22;
+    c.fillStyle = (i % 3 === 0) ? C.mud : (i % 3 === 1 ? C.snow2 : '#cdd4cc');
+    c.beginPath();
+    c.ellipse(x, y, r, r * 0.62, h01(i) * 3.14, 0, 6.2832);
+    c.fill();
+  }
+  c.globalAlpha = 1;
+
+  /* 区域淡色（只是氛围，不表示边界） */
+  for (i = 0; i < CONFIG.districts.length; i++){
+    var d = CONFIG.districts[i];
+    c.globalAlpha = 0.1;
+    c.fillStyle = d.tint;
+    c.beginPath();
+    c.ellipse(d.area.x, d.area.y, d.area.w * 0.62, d.area.d * 0.62, 0, 0, 6.2832);
+    c.fill();
+  }
+  c.globalAlpha = 1;
+
+  /* 广场、桥下空地 */
+  for (i = 0; i < CONFIG.squares.length; i++){
+    var s = CONFIG.squares[i];
+    var x0 = s.x - s.w / 2, y0 = s.y - s.d / 2;
+    gFill(c, x0, y0, s.w, s.d, (s.kind === 'dirt') ? C.dirt : C.plaza);
+    c.globalAlpha = 0.3;
+    c.fillStyle = pat(c, (s.kind === 'dirt') ? 'plaster' : 'snow');
+    c.fillRect(x0, y0, s.w, s.d);
+    c.globalAlpha = 1;
+    /* 方砖缝 */
+    c.strokeStyle = 'rgba(96,94,88,0.3)';
+    c.lineWidth = 2.5;
+    for (var j = 1; j < 8; j++){
+      var yy = y0 + (s.d / 8) * j;
+      c.beginPath(); c.moveTo(x0, yy); c.lineTo(x0 + s.w, yy); c.stroke();
+    }
+    for (j = 1; j < 6; j++){
+      var xx = x0 + (s.w / 6) * j;
+      c.beginPath(); c.moveTo(xx, y0); c.lineTo(xx, y0 + s.d); c.stroke();
+    }
+    /* 边角的积雪 */
+    for (j = 0; j < 7; j++){
+      var px = x0 + h01(j * 3.3 + i) * s.w, py = y0 + h01(j * 8.1) * s.d;
+      c.globalAlpha = 0.5;
+      c.fillStyle = ART.snowLit;
+      c.beginPath(); c.ellipse(px, py, 18 + h01(j) * 26, 9 + h01(j * 2) * 10, 0, 0, 6.2832); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+}
+
+function drawGroundRiver(c){
+  var i, s, k, t;
+  /* 两岸的雪 */
+  gLine(c, CONFIG.river.segs[0][0][0], CONFIG.river.segs[0][0][1],
+        CONFIG.river.segs[0][1][0], CONFIG.river.segs[0][1][1], C.bank, CONFIG.river.w + 96, 1);
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  c.beginPath();
+  for (i = 0; i < CONFIG.river.segs.length; i++){
+    s = CONFIG.river.segs[i];
+    if (i === 0) c.moveTo(s[0][0], s[0][1]);
+    c.lineTo(s[1][0], s[1][1]);
+  }
+  c.strokeStyle = C.bank; c.lineWidth = CONFIG.river.w + 96; c.stroke();
+  c.strokeStyle = '#c9d3ce'; c.lineWidth = CONFIG.river.w + 44; c.stroke();
+  /* 冰面边缘 */
+  c.strokeStyle = ART.ice; c.lineWidth = CONFIG.river.w + 18; c.stroke();
+  /* 水 */
+  c.strokeStyle = C.water; c.lineWidth = CONFIG.river.w; c.stroke();
+  c.strokeStyle = C.water2; c.lineWidth = CONFIG.river.w * 0.5; c.globalAlpha = 0.35; c.stroke();
+  c.globalAlpha = 1;
+
+  /* 浮冰 */
+  for (i = 0; i < CONFIG.river.segs.length; i++){
+    s = CONFIG.river.segs[i];
+    for (k = 0; k < 3; k++){
+      t = 0.2 + k * 0.28;
+      var px = s[0][0] + (s[1][0] - s[0][0]) * t + (h01(i * 9 + k) - 0.5) * 120;
+      var py = s[0][1] + (s[1][1] - s[0][1]) * t + (h01(i * 4 + k) - 0.5) * 90;
+      c.globalAlpha = 0.5 + h01(i + k) * 0.3;
+      c.fillStyle = '#dce7e6';
+      c.beginPath(); c.ellipse(px, py, 16 + h01(i * 7 + k) * 30, 6 + h01(i * 3 + k) * 9, 0, 0, 6.2832); c.fill();
+    }
+  }
+  c.globalAlpha = 1;
+}
+
+function drawGroundStreet(c, st){
+  var ax = st.a[0], ay = st.a[1], bx = st.b[0], by = st.b[1];
+  var dx = bx - ax, dy = by - ay;
+  var len = Math.sqrt(dx * dx + dy * dy) || 1;
+  var ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+  var half = st.w / 2, i, o, t;
+
+  function band(color, width, alpha){
+    c.globalAlpha = alpha === undefined ? 1 : alpha;
+    c.strokeStyle = color; c.lineWidth = width;
+    c.lineCap = 'butt'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
+    c.globalAlpha = 1;
+  }
+
+  /* 人行道（雪地压过）*/
+  band(C.walk, st.w + 96);
+  c.globalAlpha = 0.32; band('#d8ded5', st.w + 96); c.globalAlpha = 1;
+  /* 路面 */
+  band(C.road, st.w);
+  c.globalAlpha = 0.55;
+  c.strokeStyle = pat(c, 'asphalt'); c.lineWidth = st.w;
+  c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
+  c.globalAlpha = 1;
+
+  /* 路缘石 */
+  for (i = -1; i <= 1; i += 2){
+    var ox = ax + nx * half * i, oy = ay + ny * half * i;
+    var ex = bx + nx * half * i, ey = by + ny * half * i;
+    gLine(c, ox, oy, ex, ey, '#b6b9ae', 6, 0.9);
+  }
+  /* 路缘上堆的雪 */
+  for (i = -1; i <= 1; i += 2){
+    o = half * i * 1.06;
+    gLine(c, ax + nx * o, ay + ny * o, bx + nx * o, by + ny * o, ART.snowLit, 9, 0.55, [26, 14]);
+  }
+
+  /* 车辙 + 中线 */
+  for (i = -1; i <= 1; i += 2){
+    o = half * 0.42 * i;
+    gLine(c, ax + nx * o, ay + ny * o, bx + nx * o, by + ny * o, 'rgba(58,60,58,0.35)', half * 0.3, 0.6);
+  }
+  gLine(c, ax, ay, bx, by, C.roadLine, 3.5, 0.45, [22, 30]);
+
+  /* 路面残雪与水洼 */
+  for (i = 0; i < 14; i++){
+    t = h01(i * 3.7 + st.w) * 0.9 + 0.05;
+    var px = ax + dx * t + nx * (h01(i * 5.1) - 0.5) * st.w * 0.8;
+    var py = ay + dy * t + ny * (h01(i * 5.1) - 0.5) * st.w * 0.8;
+    c.globalAlpha = 0.18 + h01(i) * 0.22;
+    c.fillStyle = (i % 3 === 0) ? 'rgba(52,58,62,0.7)' : ART.snowLit;
+    c.beginPath();
+    c.ellipse(px, py, 14 + h01(i * 2.2) * 26, 7 + h01(i * 4.4) * 10, h01(i) * 3, 0, 6.2832);
+    c.fill();
+  }
+  c.globalAlpha = 1;
+
+  /* 井盖 */
+  for (i = 0; i < 2; i++){
+    t = 0.3 + i * 0.4;
+    var mx = ax + dx * t + nx * half * 0.2, my = ay + dy * t + ny * half * 0.2;
+    c.globalAlpha = 0.5;
+    c.fillStyle = '#5c5b55';
+    c.beginPath(); c.ellipse(mx, my, 13, 7, 0, 0, 6.2832); c.fill();
+    c.strokeStyle = '#3f3e3a'; c.lineWidth = 1.5; c.stroke();
+    c.globalAlpha = 1;
+  }
+}
+
+function drawGroundPath(c, p){
+  var i, t;
+  gLine(c, p.a[0], p.a[1], p.b[0], p.b[1], '#cfd5ca', p.w + 18, 0.55);
+  gLine(c, p.a[0], p.a[1], p.b[0], p.b[1], C.dirt, p.w, 0.9);
+  c.globalAlpha = 0.35;
+  gLine(c, p.a[0], p.a[1], p.b[0], p.b[1], '#8e8574', p.w * 0.5, 0.6);
+  /* 脚印 */
+  for (i = 0; i < 16; i++){
+    t = h01(i * 4.3 + p.w) * 0.96 + 0.02;
+    var px = p.a[0] + (p.b[0] - p.a[0]) * t + (h01(i * 7.7) - 0.5) * p.w * 0.5;
+    var py = p.a[1] + (p.b[1] - p.a[1]) * t + (h01(i * 9.1) - 0.5) * p.w * 0.5;
+    c.globalAlpha = 0.22;
+    c.fillStyle = '#7f7666';
+    c.beginPath(); c.ellipse(px, py, 4, 2.2, h01(i) * 3, 0, 6.2832); c.fill();
+  }
+  c.globalAlpha = 1;
+}
+
+function drawGroundPlaza(c, p){
+  var i;
+  gFill(c, p.x - p.r - 8, p.y - p.r - 8, p.r * 2 + 16, p.r * 2 + 16, 'rgba(150,152,140,0)');
+  c.fillStyle = C.plaza;
+  c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.2832); c.fill();
+  c.globalAlpha = 0.25;
+  c.fillStyle = pat(c, 'snow');
+  c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.2832); c.fill();
+  c.globalAlpha = 1;
+  c.strokeStyle = 'rgba(96,96,90,0.35)';
+  c.lineWidth = 3;
+  for (i = 1; i <= 3; i++){
+    c.beginPath(); c.arc(p.x, p.y, p.r * (i / 3.6), 0, 6.2832); c.stroke();
+  }
+  for (i = 0; i < 12; i++){
+    var a = i * 0.5236;
+    c.beginPath();
+    c.moveTo(p.x + Math.cos(a) * p.r * 0.26, p.y + Math.sin(a) * p.r * 0.26);
+    c.lineTo(p.x + Math.cos(a) * p.r, p.y + Math.sin(a) * p.r);
+    c.stroke();
+  }
+  c.fillStyle = '#9d9a8c';
+  c.beginPath(); c.arc(p.x, p.y, p.r * 0.22, 0, 6.2832); c.fill();
+  c.fillStyle = 'rgba(240,244,238,0.6)';
+  c.beginPath(); c.arc(p.x, p.y - 4, p.r * 0.16, 0, 6.2832); c.fill();
+}
+
+function drawGroundRail(c){
+  var y = 1300, i;
+  /* 道砟床 */
+  c.fillStyle = 'rgba(120,116,105,0.5)';
+  c.fillRect(-20, y - 62, 340, 124);
+  c.globalAlpha = 0.5;
+  c.fillStyle = pat(c, 'asphalt');
+  c.fillRect(-20, y - 62, 340, 124);
+  c.globalAlpha = 1;
+  /* 枕木 */
+  for (i = 0; i <= 22; i++){
+    var x = -20 + i * 15.6;
+    c.fillStyle = '#4a4238';
+    c.fillRect(x - 3, y - 38, 7, 76);
+    c.fillStyle = 'rgba(236,240,232,0.35)';
+    c.fillRect(x - 3, y - 38, 7, 3);
+  }
+  /* 钢轨 */
+  for (i = 0; i < 2; i++){
+    c.fillStyle = '#6e6a62';
+    c.fillRect(-20, y - 26 + i * 44, 340, 7);
+    c.fillStyle = 'rgba(228,232,228,0.75)';
+    c.fillRect(-20, y - 26 + i * 44, 340, 2);
+  }
+  /* 站台 */
+  c.fillStyle = '#b3b0a4';
+  c.fillRect(-20, y - 96, 300, 28);
+  c.fillStyle = 'rgba(240,244,236,0.6)';
+  c.fillRect(-20, y - 96, 300, 4);
+}
+
+function drawGroundViaductShadow(c){
+  var v = CONFIG.viaduct, i;
+  for (i = 0; i < 5; i++){
+    c.globalAlpha = 0.05 - i * 0.006;
+    c.fillStyle = '#2f333b';
+    c.fillRect(v.x0, v.y - v.d / 2 + 6 + i * 8, v.x1 - v.x0, v.d);
+  }
+  c.globalAlpha = 1;
+}
+
+/* ---------------- 绘制层：影子 ---------------- */
+function drawShadow(x, gy, w, d){
+  ctx.fillStyle = 'rgba(38,42,50,0.10)';
+  ctx.beginPath();
+  ctx.ellipse(x + 10, gy + 5, w * 0.66, Math.max(5, d * 0.42), 0, 0, 6.2832);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(38,42,50,0.20)';
+  ctx.beginPath();
+  ctx.ellipse(x + 5, gy + 3, w * 0.54, Math.max(4, d * 0.34), 0, 0, 6.2832);
+  ctx.fill();
+}
+
+/* ---------------- 绘制层：建筑 ---------------- */
+function drawBuilding(b){
+  var gy = (b.y + b.d / 2) * ISO;
+  var by = (b.y - b.d / 2) * ISO;
+  var x0 = b.x - b.w / 2, x1 = b.x + b.w / 2;
+  var rF = gy - b.h, rB = by - b.h;
+  var st = CONFIG.styles[b.style] || CONFIG.styles.brick;
+  var sk = Math.max(7, Math.min(14, b.w * 0.04));
+  var sky = sk * ISO;
+  var seed = b.seed || 0;
+  var litK = nightAmount();
+  var gh = Math.min(88, b.h * 0.34);
+  var fy = gy - gh;
+  var i, lyy;
+
+  /* 地面投影 */
+  ctx.fillStyle = 'rgba(40,44,52,0.22)';
+  ctx.beginPath();
+  ctx.moveTo(x0 + 4, by + 5);
+  ctx.lineTo(x1 + 10, by + 5);
+  ctx.lineTo(x1 + 30, gy + 16);
+  ctx.lineTo(x0 + 18, gy + 16);
+  ctx.closePath();
+  ctx.fill();
+
+  /* 右侧面 */
+  ctx.fillStyle = shade(st.wall, -0.44 + b.shade);
+  ctx.beginPath();
+  ctx.moveTo(x1, rF);
+  ctx.lineTo(x1 + sk, rF - sky);
+  ctx.lineTo(x1 + sk, gy - sky);
+  ctx.lineTo(x1, gy);
+  ctx.closePath();
+  ctx.fill();
+  lineA(x1 + sk, rF - sky, x1 + sk, gy - sky, 'rgba(32,26,22,0.35)', 1.4, 1);
+
+  /* 正立面 */
+  ctx.fillStyle = shade(st.wall, b.shade);
+  ctx.fillRect(x0, rF, b.w, b.h);
+  ctx.fillStyle = pat(ctx, b.style === 'brick' ? 'brick' : 'plaster');
+  ctx.fillRect(x0, rF, b.w, b.h);
+
+  /* 楼层线 */
+  var rows = Math.max(1, Math.min(4, Math.floor((fy - rF - 24) / 92)));
+  var step = (fy - rF) / rows;
+  for (i = 1; i <= rows; i++){
+    lyy = rF + step * i;
+    lineA(x0 + 1, lyy, x1 - 1, lyy, 'rgba(52,38,30,0.16)', 1.6, 1);
+    lineA(x0 + 1, lyy + 1.6, x1 - 1, lyy + 1.6, 'rgba(246,240,226,0.09)', 1.2, 1);
+  }
+
+  /* 底层门面 + 招牌 + 遮阳棚 */
+  drawBuildingShopfront(b, x0, x1, fy, gy, rF, st, seed, litK);
+
+  /* 楼上窗 */
+  drawBuildingWindows(b, x0, x1, rF, fy, step, rows, st, seed, litK);
+
+  /* 墙上标语 / 招贴 */
+  if (b.slogan) drawWallSlogan(b, x0, x1, rF, fy);
+
+  /* 晾衣绳（筒子楼） */
+  if (b.laundry) drawWallLaundry(b, x0, x1, rF);
+
+  /* 屋顶 */
+  drawBuildingRoof(b, x0, x1, rB, rF, st, seed, by);
+
+  /* 整体轮廓 */
+  ctx.strokeStyle = 'rgba(36,30,26,0.4)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(x0, gy);
+  ctx.lineTo(x0, rF);
+  ctx.lineTo(x0, rB);
+  ctx.lineTo(x1, rB);
+  ctx.lineTo(x1 + sk, rB - sky);
+  ctx.lineTo(x1 + sk, gy - sky);
+  ctx.lineTo(x1, gy);
+  ctx.closePath();
+  ctx.stroke();
+}
+
+/* 底层：橱窗、门、招牌、遮阳棚 */
+function drawBuildingShopfront(b, x0, x1, fy, gy, rF, st, seed, litK){
+  var w = x1 - x0, i, k;
+  fillA(x0 + 3, fy, w - 6, gy - fy - 2, shade(st.wall, -0.3 + b.shade), 1);
+  fillA(x0 + 2, fy - 5, w - 4, 6, shade(st.trim, -0.12), 0.95);
+  fillA(x0 + 2, fy - 5, w - 4, 2, ART.snowLit, 0.55);
+
+  if (b.style === 'station' || b.style === 'hall'){
+    var dw = Math.min(w * 0.42, 150), dx = b.x - dw / 2;
+    fillA(dx - 10, fy + 4, dw + 20, gy - fy - 4, shade(st.wall, -0.4), 1);
+    fillA(dx, fy + 10, dw, gy - fy - 12, '#39342c', 1);
+    var paneW = dw / 2 - 8;
+    fillA(dx + 5, fy + 15, paneW, gy - fy - 26, litK > 0.3 ? '#e8c078' : '#869a9e', 1);
+    fillA(dx + dw / 2 + 3, fy + 15, paneW, gy - fy - 26, litK > 0.3 ? '#d9ab62' : '#7a8d93', 1);
+    lineA(dx + dw / 2, fy + 10, dw / 2 + dx, gy - 2, 'rgba(20,18,16,0.6)', 2.5, 1);
+    for (i = 0; i < 3; i++){
+      fillA(dx - 16 - i * 6, gy - 3 + i * 2, dw + 32 + i * 12, 3, shade('#b8b2a2', -i * 0.07), 1);
+    }
+    /* 门旁灯 */
+    fillA(dx - 22, fy + 14, 10, 12, litK > 0.2 ? '#f2d290' : '#b9b3a2', 0.9);
+    return;
+  }
+
+  /* 普通铺面：两扇橱窗 + 中间门 */
+  var inner = w - 22;
+  var doorW = Math.min(34, inner * 0.3);
+  var paneW = Math.max(8, (inner - doorW) / 2 - 4);
+  var glassY = fy + 7, glassH = Math.max(10, gy - fy - 22);
+
+  function pane(px){
+    fillA(px - 3, glassY - 3, paneW + 6, glassH + 6, shade(st.trim, -0.25), 1);
+    fillA(px, glassY, paneW, glassH, litK > 0.3 ? '#eec37e' : '#7d9096', 1);
+    fillA(px, glassY, paneW, glassH * 0.45, litK > 0.3 ? '#f7dda4' : '#a9bcc1', 0.9);
+    /* 橱窗里的货：几层隔板 */
+    for (var q = 1; q <= 2; q++){
+      fillA(px + 2, glassY + glassH * (q / 3), paneW - 4, 1.6, 'rgba(60,50,40,0.45)', 1);
+    }
+    fillA(px + paneW * 0.12, glassY + glassH * 0.2, paneW * 0.24, glassH * 0.18, litK > 0.3 ? '#d8a45c' : '#c2b18a', 0.85);
+    fillA(px + paneW * 0.5, glassY + glassH * 0.24, paneW * 0.3, glassH * 0.14, litK > 0.3 ? '#c98f4a' : '#a8b0a2', 0.75);
+  }
+  pane(x0 + 12);
+  pane(x1 - 12 - paneW);
+
+  /* 门 */
+  fillA(b.x - doorW / 2 - 3, glassY - 2, doorW + 6, gy - glassY - 1, shade(st.trim, -0.35), 1);
+  fillA(b.x - doorW / 2, glassY, doorW, gy - glassY - 4, '#3a322a', 1);
+  fillA(b.x - doorW / 2 + 3, glassY + 4, doorW - 6, (gy - glassY) * 0.44, litK > 0.3 ? '#e2b46a' : '#8fa0a4', 0.9);
+  fillA(b.x + doorW / 2 - 9, gy - (gy - glassY) * 0.42, 3, 3, '#d8c08a', 1);
+  /* 门槛 + 台阶 */
+  fillA(b.x - doorW / 2 - 6, gy - 3, doorW + 12, 4, shade(st.wall, -0.52), 1);
+
+  /* 夜里门里透到地上的光 */
+  if (litK > 0.25){
+    var ga2 = ctx.globalAlpha;
+    ctx.globalAlpha = ga2 * 0.16 * litK;
+    ctx.fillStyle = '#f0c274';
+    ctx.beginPath();
+    ctx.moveTo(b.x - doorW / 2, gy);
+    ctx.lineTo(b.x + doorW / 2, gy);
+    ctx.lineTo(b.x + doorW * 1.1, gy + 26);
+    ctx.lineTo(b.x - doorW * 1.1, gy + 26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = ga2;
+  }
+
+  /* 招牌 */
+  if (b.sign){
+    var fpx = Math.round(Math.max(11, Math.min(17, b.w / 15)));
+    ctx.font = 'bold ' + fpx + 'px "PingFang SC","Heiti SC",sans-serif';
+    var tw = Math.min(ctx.measureText(b.sign).width + 26, b.w - 10);
+    var shy = Math.max(20, fpx + 11);
+    var sx0 = b.x - tw / 2, sy0 = fy - shy - 8;
+    fillA(sx0 - 3, sy0 - 3, tw + 6, shy + 6, '#1f1b16', 0.95);
+    fillA(sx0, sy0, tw, shy, '#2c2620', 1);
+    /* 木框 + 高光 */
+    ctx.strokeStyle = '#8d7549';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(sx0 + 0.8, sy0 + 0.8, tw - 1.6, shy - 1.6);
+    lineA(sx0 + 3, sy0 + 2.5, sx0 + tw - 3, sy0 + 2.5, 'rgba(244,226,180,0.35)', 1.2, 1);
+    fillA(sx0, sy0 + shy - 3, tw, 3, 'rgba(0,0,0,0.28)', 1);
+    ctx.fillStyle = b.style === 'hall' ? '#f0d9a2' : '#eccf92';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(b.sign, b.x, sy0 + shy / 2 + 1, tw - 10);
+    /* 招牌两头的灯泡 */
+    if (litK > 0.2){
+      for (k = 0; k < 2; k++){
+        var bx2 = k ? sx0 + tw - 5 : sx0 + 5;
+        ctx.fillStyle = 'rgba(250,226,160,' + (0.5 + 0.4 * litK) + ')';
+        ctx.beginPath(); ctx.arc(bx2, sy0 + shy / 2, 2.4, 0, 6.2832); ctx.fill();
+      }
+    }
+  }
+
+  /* 遮阳棚 */
+  if (b.awning) drawAwning(b.x, b.w * 0.92, fy + 2, seed);
+}
+
+/* 遮阳棚：条纹 + 波浪边 + 落雪 */
+function drawAwning(cx, aw, ay, seed){
+  var ax0 = cx - aw / 2, ah = 16, n = 8, i;
+  for (i = 0; i < n; i++){
+    var sxa = ax0 + aw * i / n, sw = aw / n;
+    fillA(sxa, ay, sw, ah, (i % 2) ? '#e3d8bc' : '#9c3f34', 0.96);
+  }
+  /* 波浪下摆 */
+  for (i = 0; i < n; i++){
+    var cxx = ax0 + aw * (i + 0.5) / n, r = aw / n / 2;
+    ctx.fillStyle = (i % 2) ? '#e3d8bc' : '#9c3f34';
+    ctx.globalAlpha = 0.96;
+    ctx.beginPath();
+    ctx.arc(cxx, ay + ah, r, 0, Math.PI);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  /* 檐上的雪 + 前沿阴影 */
+  fillA(ax0, ay - 2, aw, 3, ART.snowLit, 0.8);
+  fillA(ax0, ay + ah, aw, 3, 'rgba(40,32,26,0.25)', 0.8);
+  lineA(ax0, ay + ah * 0.5, ax0 + aw, ay + ah * 0.5, 'rgba(30,24,20,0.12)', 2, 1);
+}
+
+/* 楼上窗户 */
+function drawBuildingWindows(b, x0, x1, rF, fy, step, rows, st, seed, litK){
+  var w = x1 - x0;
+  var cols = Math.max(2, Math.min(7, Math.round(w / 76)));
+  var cellW = w / cols;
+  var ww = Math.min(cellW * 0.5, 30);
+  var wh = Math.min(step * 0.5, 34);
+  var i, j, k = 0;
+  for (i = 0; i < cols; i++){
+    for (j = 0; j < rows; j++){
+      k++;
+      var wx = x0 + cellW * (i + 0.5) - ww / 2;
+      var wy = rF + step * j + (step - wh) / 2 + 6;
+      var v = h01(seed * 0.37 + i * 7.3 + j * 13.1);
+      var lit = litK > 0.35 && v > 0.52;
+      var kind = v > 0.9 ? 'paper' : (v > 0.74 ? 'curtain' : 'plain');
+      drawWindowUnit(wx, wy, ww, wh, lit, kind, st.trim, litK);
+    }
+  }
+}
+
+/* 一扇窗 */
+function drawWindowUnit(x, y, w, h, lit, kind, trim, litK){
+  fillA(x - 3, y - 3, w + 6, h + 6, 'rgba(46,38,30,0.26)', 1);
+  fillA(x - 3, y - 3, w + 6, h + 6, trim, 0.9);
+  if (kind === 'paper'){
+    fillA(x, y, w, h, '#ded6bc', 1);
+    fillA(x, y + h * 0.52, w, h * 0.48, '#cbc2a6', 1);
+    lineA(x + 2, y + h * 0.5, x + w - 2, y + h * 0.5, 'rgba(120,110,92,0.45)', 1, 1);
+  } else {
+    fillA(x, y, w, h, lit ? '#e8c078' : ART.glass, 1);
+    fillA(x, y, w, h * 0.36, lit ? '#f7dfa6' : '#aebfc4', 1);
+    fillA(x, y + h * 0.74, w, h * 0.26, lit ? '#c68f4e' : ART.glassLow, 1);
+    if (kind === 'curtain'){
+      fillA(x + 1, y, w * 0.24, h, '#dbd1b8', 0.6);
+      fillA(x + w * 0.75, y, w * 0.24, h, '#dbd1b8', 0.5);
+    }
+    if (lit && litK > 0.4){
+      fillA(x - 7, y - 7, w + 14, h + 14, 'rgba(255,204,128,0.10)', 1);
+    }
+    lineA(x + w / 2, y, x + w / 2, y + h, 'rgba(34,28,22,0.6)', 1.4, 1);
+    lineA(x, y + h * 0.42, x + w, y + h * 0.42, 'rgba(34,28,22,0.45)', 1.1, 1);
+  }
+  /* 窗台 + 雪 */
+  fillA(x - 5, y + h, w + 10, 3, trim, 1);
+  fillA(x - 5, y + h - 1, w + 10, 2.2, ART.snowLit, 0.85);
+}
+
+/* 标语 / 招贴 */
+function drawWallSlogan(b, x0, x1, rF, fy){
+  var f = Math.round(clamp(b.w / 26, 10, 14));
+  ctx.font = f + 'px "PingFang SC","Heiti SC",sans-serif';
+  var lw = Math.min(ctx.measureText(b.slogan).width + 14, b.w * 0.62);
+  var lx = b.x - lw / 2, ly = rF + (fy - rF) * 0.62;
+  fillA(lx - 2, ly - 2, lw + 4, f + 12, 'rgba(232,228,212,0.9)', 1);
+  ctx.fillStyle = '#4a3f34';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(b.slogan, b.x, ly + 8, lw - 6);
+}
+
+/* 晾衣绳 */
+function drawWallLaundry(b, x0, x1, rF){
+  var lx0 = x0 + 10, lx1 = x1 - 10, lyy = rF + (b.h * 0.3);
+  lineA(lx0, lyy, lx1, lyy + 2, 'rgba(56,50,44,0.6)', 1.4, 1);
+  for (var k = 0; k < 5; k++){
+    var cx2 = lx0 + (lx1 - lx0) * (0.14 + k * 0.18);
+    var cy2 = lyy + 2 + Math.sin(k * 1.7) * 3;
+    var cloths = ['#8a6a52', '#5b6a7a', '#7a4a4a', '#6a6a5a', '#9a8f7a'];
+    ctx.fillStyle = cloths[k % 5];
+    ctx.fillRect(cx2, cy2, 11, 15);
+    ctx.fillStyle = 'rgba(238,242,232,0.3)';
+    ctx.fillRect(cx2, cy2, 11, 2);
+  }
+}
+
+/* 屋顶 */
+function drawBuildingRoof(b, x0, x1, rB, rF, st, seed, by){
+  var roofD = rF - rB, i, t;
+  var flat = (b.style === 'shop' || b.style === 'hall' || b.style === 'station');
+
+  ctx.fillStyle = shade(st.roof, b.shade);
+  ctx.fillRect(x0, rB, b.w, roofD);
+
+  if (flat){
+    /* 平顶：屋面 + 女儿墙 + 雪 */
+    /* 平顶：屋面细纹（批量一次描边，别一条一条画） */
+    ctx.strokeStyle = 'rgba(40,36,32,0.08)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (i = 18; i < roofD - 8; i += 18){
+      ctx.moveTo(x0, rB + i);
+      ctx.lineTo(x1, rB + i);
+    }
+    ctx.stroke();
+    fillA(x0 + 4, rB + 6, b.w - 8, roofD * 0.5, ART.snowLit, 0.28);
+    fillA(x0, rB, b.w, 6, shade(st.roof, 0.2), 1);
+    snowBand(x0 + 1, rB - 1, b.w - 2, 3);
+    fillA(x0, rF - 7, b.w, 7, shade(st.roof, -0.42), 1);
+    snowBand(x0 + 2, rF - 6, b.w - 4, 3);
+  } else {
+    /* 瓦屋顶：横瓦垄 + 交错竖缝 + 积雪 */
+    /* 瓦垄：横线一批、竖缝一批，只描两次边 */
+    ctx.strokeStyle = 'rgba(36,30,26,0.18)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (i = 13; i < roofD - 8; i += 13){
+      ctx.moveTo(x0 + 2, rB + i);
+      ctx.lineTo(x1 - 2, rB + i);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(36,30,26,0.11)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (i = 0; i * 28 <= b.w - 8; i++){
+      var bx0 = x0 + 4 + i * 28;
+      for (t = 0; t < roofD - 8; t += 26){
+        var vx = bx0 + ((((t / 26) | 0) % 2) ? 14 : 0);
+        if (vx > x1 - 3) continue;
+        ctx.moveTo(vx, rB + t);
+        ctx.lineTo(vx, Math.min(rF - 6, rB + t + 13));
+      }
+    }
+    ctx.stroke();
+    fillA(x0 + 6, rB + 4, b.w - 12, roofD * 0.46, ART.snowLit, 0.2);
+    fillA(x0, rB, b.w, 5, shade(st.roof, 0.22), 1);
+    snowBand(x0 - 1, rB - 2, b.w + 2, 3.5);
+    fillA(x0, rF - 6, b.w, 6, shade(st.roof, -0.4), 1);
+    snowBand(x0 + 1, rF - 6, b.w - 2, 3);
+  }
+
+  /* 屋顶杂物：水箱、烟囱（冒烟）、天线 */
+  if (seed % 3 === 0){
+    var tx = b.x + b.w * 0.22, ty = rB + roofD * 0.34;
+    fillA(tx, ty, 26, 20, '#6b6459', 0.9);
+    fillA(tx, ty, 26, 4, '#8a8377', 1);
+    fillA(tx, ty - 3, 26, 3, ART.snowLit, 0.9);
+    lineA(tx + 4, ty + 20, tx + 4, ty + 26, '#4a463e', 2, 1);
+    lineA(tx + 22, ty + 20, tx + 22, ty + 26, '#4a463e', 2, 1);
+  }
+  if (seed % 4 === 0){
+    var chx = b.x - b.w * 0.24, chy = rB + roofD * 0.5;
+    fillA(chx, chy, 15, 24, '#7c5240', 1);
+    fillA(chx, chy, 15, 4, '#5f3d30', 1);
+    fillA(chx - 1, chy - 3, 17, 4, ART.snowLit, 0.9);
+    /* 烟 */
+    var ga = ctx.globalAlpha;
+    for (i = 0; i < 3; i++){
+      var ph = (now * 0.0004 + i * 0.33 + seed) % 1;
+      ctx.globalAlpha = ga * 0.16 * (1 - ph);
+      ctx.fillStyle = '#c8c8c0';
+      ctx.beginPath();
+      ctx.arc(chx + 7 + Math.sin(ph * 6 + seed) * 6, chy - 6 - ph * 34, 4 + ph * 9, 0, 6.2832);
+      ctx.fill();
+    }
+    ctx.globalAlpha = ga;
+  }
+  if (seed % 2 === 0){
+    var ax2 = b.x - b.w * 0.08, ay2 = rB + roofD * 0.3;
+    lineA(ax2, ay2, ax2, ay2 - 22, '#3e3a34', 1.8, 0.9);
+    lineA(ax2 - 9, ay2 - 16, ax2 + 9, ay2 - 16, '#3e3a34', 1.5, 0.9);
+    lineA(ax2 - 6, ay2 - 21, ax2 + 6, ay2 - 21, '#3e3a34', 1.2, 0.9);
+    fillA(ax2 - 9, ay2 - 17, 18, 1.6, ART.snowLit, 0.5);
+  }
+}
+
+/* ---------------- 绘制层：垃圾桶 ---------------- */
+function drawDumpster(d){
+  var size = CONFIG.dumpsterSize[d.type] || CONFIG.dumpsterSize.small;
+  var gy = (d.y + size.d / 2) * ISO;
+  var by = (d.y - size.d / 2) * ISO;
+  var x0 = d.x - size.w / 2, x1 = x0 + size.w, w = size.w;
+  var hgt = size.h;
+  var body = (d.type === 'big') ? '#4d6a57' : '#5c6a52';
+  var lidH = Math.max(6, hgt * 0.18);
+  var i, rx;
+  drawShadow(d.x, gy, w, size.d);
+
+  /* 桶身 */
+  ctx.fillStyle = shade(body, d.shade);
+  roundRect(x0, gy - hgt, w, hgt, 3);
+  ctx.fill();
+  /* 上部受光、下部压暗 */
+  fillA(x0 + 1, gy - hgt + 1, w - 2, hgt * 0.32, '#ffffff', 0.10);
+  fillA(x0 + 1, gy - hgt * 0.42, w - 2, hgt * 0.4, '#000000', 0.13);
+  ctx.strokeStyle = 'rgba(26,28,26,0.6)';
+  ctx.lineWidth = 1.4;
+  roundRect(x0, gy - hgt, w, hgt, 3);
+  ctx.stroke();
+
+  /* 竖向凸筋 */
+  var ribs = d.type === 'big' ? 6 : 4;
+  for (i = 1; i < ribs; i++){
+    rx = x0 + w * i / ribs;
+    lineA(rx, gy - hgt + lidH + 3, rx, gy - 3, 'rgba(18,22,18,0.22)', 2.4, 1);
+    lineA(rx + 1.6, gy - hgt + lidH + 3, rx + 1.6, gy - 3, 'rgba(240,244,232,0.10)', 1.2, 1);
+  }
+  /* 加强箍 */
+  fillA(x0 + 1, gy - hgt * 0.55, w - 2, 3, 'rgba(22,26,22,0.22)', 1);
+
+  /* 锈迹、贴纸、污渍 */
+  for (i = 0; i < 3; i++){
+    var rxx = x0 + w * (0.16 + h01(d.x + i) * 0.6);
+    fillA(rxx, gy - hgt * (0.3 + h01(d.y + i) * 0.45), 4 + h01(i) * 5, 10 + h01(i * 2) * 14, 'rgba(126,78,44,0.30)', 1);
+  }
+  fillA(x0 + w * 0.6, gy - hgt * 0.66, w * 0.16, hgt * 0.24, 'rgba(232,226,200,0.35)', 1);
+  fillA(x0 + w * 0.6, gy - hgt * 0.66, w * 0.16, 3, 'rgba(120,60,50,0.5)', 1);
+
+  /* 盖子 */
+  var lidY = gy - hgt - lidH;
+  ctx.fillStyle = shade((d.type === 'big') ? '#3f5949' : '#6f7d5d', d.shade);
+  roundRect(x0 - 2, lidY, w + 4, lidH, 2);
+  ctx.fill();
+  fillA(x0 - 1, lidY + 1, w + 2, lidH * 0.45, '#ffffff', 0.12);
+  ctx.strokeStyle = 'rgba(24,26,24,0.6)';
+  ctx.lineWidth = 1.2;
+  roundRect(x0 - 2, lidY, w + 4, lidH, 2);
+  ctx.stroke();
+  /* 盖上的雪 */
+  snowBand(x0 - 2, lidY - 2, w + 4, 3);
+  /* 盖与桶身之间的暗缝 */
+  fillA(x0, gy - hgt, w, 2.4, 'rgba(14,16,14,0.5)', 1);
+
+  /* 轮子 / 挂锁 */
+  if (d.type !== 'big'){
+    ctx.fillStyle = '#25251f';
+    ctx.beginPath(); ctx.arc(x0 + 7, gy - 3.5, 4.2, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(x1 - 7, gy - 3.5, 4.2, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#6e6e64';
+    ctx.beginPath(); ctx.arc(x0 + 7, gy - 3.5, 1.6, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(x1 - 7, gy - 3.5, 1.6, 0, 6.2832); ctx.fill();
+  } else {
+    /* 大箱：挂锁 + 旁边的垃圾袋 */
+    fillA(d.x - 5, lidY + 3, 10, 9, 'rgba(212,192,152,0.9)', 1);
+    ctx.strokeStyle = '#8a7a56'; ctx.lineWidth = 1.4;
+    ctx.strokeRect(d.x - 5, lidY + 3, 10, 9);
+    fillA(d.x - 1.5, lidY + 5, 3, 3, '#4a4232', 1);
+    for (i = 0; i < 2; i++){
+      var bx = x1 + 8 + i * 7, byy = gy - 6 - i * 2;
+      ctx.fillStyle = i ? '#3a3a38' : '#2c2c2a';
+      ctx.beginPath();
+      ctx.ellipse(bx, byy - 6, 8, 10, 0.2, 0, 6.2832);
+      ctx.fill();
+      fillA(bx - 6, byy - 15, 12, 3, ART.snowLit, 0.6);
+      ctx.strokeStyle = 'rgba(20,20,18,0.5)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(bx - 4, byy - 14); ctx.lineTo(bx + 4, byy - 1); ctx.stroke();
+    }
+  }
+}
+
+/* ---------------- 绘制层：摊位 ---------------- */
+function drawStall(s){
+  var gy = (s.y + s.d / 2) * ISO;
+  var by = (s.y - s.d / 2) * ISO;
+  var x0 = s.x - s.w / 2, x1 = x0 + s.w, w = s.w;
+  var isFood = s.type === 'food';
+  var canopy = isFood ? '#a8452f' : (s.type === 'foam' ? '#3f5f6a' : '#4f6a52');
+  var tableH = 28, i;
+  drawShadow(s.x, gy, w, s.d);
+
+  /* 摊桌 + 桌布 */
+  fillA(x0 + 2, gy - tableH, w - 4, tableH, shade('#8a6a4a', s.shade), 1);
+  fillA(x0 + 2, gy - tableH, w - 4, 4, shade('#a5835c', s.shade), 1);
+  fillA(x0, gy - tableH - 4, w, 5, '#6a4f36', 1);
+  /* 桌腿 */
+  fillA(x0 + 5, gy - 10, 3, 10, '#4e3a28', 1);
+  fillA(x1 - 8, gy - 10, 3, 10, '#4e3a28', 1);
+
+  /* 货 */
+  if (s.type === 'veg'){
+    for (i = 0; i < 3; i++){
+      var cx = x0 + 8 + i * (w / 3.2);
+      fillA(cx, gy - tableH - 12, w / 4.2, 9, '#b8ac86', 1);
+      for (var q = 0; q < 3; q++){
+        ctx.fillStyle = ['#5f7a3e', '#7d8a44', '#4e6a38'][(i + q) % 3];
+        ctx.beginPath();
+        ctx.arc(cx + 4 + q * 5, gy - tableH - 10 - (q % 2) * 2, 4.2, 0, 6.2832);
+        ctx.fill();
+      }
+    }
+    fillA(x0 + 4, gy - tableH - 16, 14, 5, ART.snowLit, 0.5);
+  } else if (s.type === 'foam'){
+    fillA(x0 + 6, gy - tableH - 20, w - 12, 20, '#e4e2d4', 1);
+    fillA(x0 + 6, gy - tableH - 20, w - 12, 4, '#f4f2e6', 1);
+    ctx.strokeStyle = 'rgba(150,148,136,0.8)'; ctx.lineWidth = 1;
+    ctx.strokeRect(x0 + 6, gy - tableH - 20, w - 12, 20);
+    fillA(x0 + 10, gy - tableH - 16, w - 20, 1.4, 'rgba(160,158,146,0.7)', 1);
+  } else if (s.type === 'shoe'){
+    fillA(x0 + 8, gy - tableH - 12, 30, 10, '#4a4038', 1);
+    fillA(x0 + 8, gy - tableH - 12, 30, 2, '#6a5e50', 1);
+    fillA(x0 + 44, gy - tableH - 10, 22, 8, '#3c332c', 1);
+    fillA(x0 + 8, gy - tableH - 4, 60, 2, '#2e2a24', 0.5);
+  } else {
+    /* 小吃摊：炉子 + 蒸笼 + 白汽 */
+    fillA(x0 + w * 0.18, gy - tableH - 14, w * 0.28, 14, '#4a4a46', 1);
+    for (i = 0; i < 2; i++){
+      fillA(x0 + w * 0.2, gy - tableH - 22 - i * 7, w * 0.24, 7, '#c8a878', 0.95);
+      fillA(x0 + w * 0.2, gy - tableH - 22 - i * 7, w * 0.24, 2, '#e0c79c', 1);
+    }
+    for (i = 0; i < 3; i++){
+      var ph = (now * 0.00035 + i * 0.3) % 1;
+      ctx.globalAlpha = 0.2 * (1 - ph);
+      ctx.fillStyle = '#f2f0e6';
+      ctx.beginPath();
+      ctx.arc(x0 + w * 0.32 + Math.sin(ph * 5 + i) * 5, gy - tableH - 26 - ph * 26, 5 + ph * 8, 0, 6.2832);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    fillA(x0 + w * 0.56, gy - tableH - 10, w * 0.34, 10, '#b58a4a', 1);
+  }
+
+  /* 布棚：支柱 + 条纹 + 波浪边 + 落雪 */
+  var topY = by - 44;
+  fillA(x0 + 3, topY, 3, gy - topY - 26, '#6a5a44', 1);
+  fillA(x1 - 6, topY, 3, gy - topY - 26, '#6a5a44', 1);
+  var n = 6;
+  for (i = 0; i < n; i++){
+    var sxa = x0 - 6 + (w + 12) * i / n, sw = (w + 12) / n;
+    fillA(sxa, topY - 10, sw, 12, (i % 2) ? '#e8dec4' : canopy, 0.97);
+  }
+  for (i = 0; i < n; i++){
+    var cxx = x0 - 6 + (w + 12) * (i + 0.5) / n;
+    ctx.fillStyle = (i % 2) ? '#e8dec4' : canopy;
+    ctx.globalAlpha = 0.97;
+    ctx.beginPath(); ctx.arc(cxx, topY + 2, (w + 12) / n / 2, 0, Math.PI); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  snowBand(x0 - 7, topY - 13, w + 14, 3);
+  /* 挂着的小灯泡 */
+  ctx.fillStyle = 'rgba(248,222,158,0.9)';
+  ctx.beginPath(); ctx.arc(x0 + 8, topY + 4, 2.6, 0, 6.2832); ctx.fill();
+}
+
+/* ---------------- 绘制层：铺子 ---------------- */
+function drawShop(s){
+  var gy = (s.y + s.d / 2) * ISO;
+  var x0 = s.x - s.w / 2, w = s.w, hgt = s.h;
+  var litK = nightAmount();
+  var i;
+  if (s.kind === 'nest'){ drawNest(s, gy); return; }
+  drawShadow(s.x, gy, w, s.d);
+
+  /* 铺面 */
+  var base = (s.kind === 'recycle') ? '#5a6a60' : '#8a6144';
+  fillA(x0, gy - hgt, w, hgt, base, 1);
+  fillA(x0, gy - hgt, w, 6, shade(base, 0.2), 1);
+  fillA(x0, gy - hgt * 0.42, w, hgt * 0.42, '#000000', 0.12);
+  ctx.strokeStyle = 'rgba(30,28,26,0.55)';
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(x0, gy - hgt, w, hgt);
+
+  /* 柜台开口：里面暗，夜里透暖光 */
+  var inX = x0 + w * 0.14, inW = w * 0.72, inY = gy - hgt * 0.72, inH = hgt * 0.5;
+  fillA(inX, inY, inW, inH, '#1e1c18', 1);
+  fillA(inX, inY, inW, inH, litK > 0.3 ? '#d8a862' : '#3c3a34', 0.5);
+  /* 柜台面 */
+  fillA(inX - 3, inY + inH, inW + 6, 4, shade(base, 0.28), 1);
+
+  if (s.kind === 'recycle'){
+    /* 麻袋 + 磅秤 + 堆着的废纸箱 */
+    for (i = 0; i < 2; i++){
+      var bx = x0 + 12 + i * (w * 0.42);
+      ctx.fillStyle = '#9d8a62';
+      ctx.beginPath(); ctx.ellipse(bx + 8, gy - 10, 11, 9, 0, 0, 6.2832); ctx.fill();
+      fillA(bx - 2, gy - 19, 16, 3, ART.snowLit, 0.5);
+    }
+    fillA(x0 + w * 0.6, gy - 16, 26, 14, '#6a5a44', 1);
+    fillA(x0 + w * 0.6 + 2, gy - 24, 22, 8, '#8a7a58', 1);
+  } else if (s.kind === 'noodles'){
+    for (i = 0; i < 2; i++){
+      fillA(inX + 4 + i * 22, inY + inH - 8, 18, 6, '#c8b08a', 1);
+    }
+  } else {
+    /* 小卖部货架：一层一层的瓶子 */
+    for (i = 0; i < 2; i++){
+      fillA(inX + 3, inY + 6 + i * 12, inW - 6, 1.6, 'rgba(200,180,140,0.5)', 1);
+      for (var q = 0; q < 5; q++){
+        ctx.fillStyle = ['#8a5a3a', '#5a7a5a', '#8a8a4a', '#5a5a7a', '#a06a4a'][(i * 5 + q) % 5];
+        ctx.fillRect(inX + 6 + q * (inW / 6), inY + 2 + i * 12, 3.4, 4);
+      }
+    }
+  }
+
+  /* 招牌 */
+  var f = Math.round(Math.max(10, Math.min(13, w / 8)));
+  ctx.font = 'bold ' + f + 'px "PingFang SC","Heiti SC",sans-serif';
+  var tw = Math.min(ctx.measureText(s.name).width + 14, w + 22);
+  var sy0 = gy - hgt - 22;
+  fillA(s.x - tw / 2, sy0, tw, 20, '#2b2721', 1);
+  ctx.strokeStyle = (s.kind === 'recycle') ? '#7a8a6a' : '#8a7548';
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(s.x - tw / 2 + 0.7, sy0 + 0.7, tw - 1.4, 18.6);
+  ctx.fillStyle = (s.kind === 'recycle') ? '#d6e4c8' : '#f0d8a8';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(s.name, s.x, sy0 + 10, tw - 8);
+
+  /* 檐下小灯 + 夜里的一圈光 */
+  var lampX = s.x + w / 2 - 12, lampY = gy - hgt + 6;
+  ctx.fillStyle = litK > 0.2 ? 'rgba(250,224,158,0.95)' : 'rgba(200,192,170,0.8)';
+  ctx.beginPath(); ctx.arc(lampX, lampY, 3, 0, 6.2832); ctx.fill();
+  if (litK > 0.15){
+    ctx.globalAlpha = 0.1 * litK;
+    ctx.fillStyle = '#f4cf8a';
+    ctx.beginPath(); ctx.arc(lampX, lampY + 4, 26, 0, 6.2832); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------------- 绘制层：桥洞的窝 ---------------- */
+function drawNest(s, gy){
+  var x0 = s.x - s.w / 2, w = s.w;
+  var warm = nestWarm();
+  var i;
+  drawShadow(s.x, gy, w, s.d);
+
+  /* 纸板垫（波纹） */
+  fillA(x0, gy - 9, w, 11, '#8f6f48', 1);
+  fillA(x0, gy - 9, w, 3, '#a5835a', 1);
+  for (i = 0; i < 5; i++){
+    lineA(x0 + 3, gy - 8 + i * 2.2, x0 + w - 3, gy - 8 + i * 2.2, 'rgba(60,50,38,0.28)', 1, 1);
+  }
+  /* 被子 / 褥子 */
+  fillA(x0 + w * 0.18, gy - 14, w * 0.5, 8, '#7a6a72', 1);
+  fillA(x0 + w * 0.18, gy - 14, w * 0.5, 3, '#8e7c84', 1);
+
+  /* 泡沫板挡风墙 */
+  if (game.nest.wall){
+    for (i = 0; i < 2; i++){
+      var wx = i ? x0 + w - 13 : x0;
+      fillA(wx, gy - 40, 13, 32, '#dcdcd0', 1);
+      fillA(wx, gy - 40, 13, 2, '#eeeee4', 1);
+      ctx.strokeStyle = 'rgba(120,120,110,0.65)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(wx, gy - 40, 13, 32);
+      fillA(wx, gy - 22, 13, 1, 'rgba(150,150,140,0.5)', 1);
+    }
+  }
+  /* 塑料布顶棚 */
+  if (game.nest.roof){
+    ctx.fillStyle = 'rgba(158,176,186,0.72)';
+    ctx.beginPath();
+    ctx.moveTo(x0 - 8, gy - 40);
+    ctx.quadraticCurveTo(s.x, gy - 64, x0 + w + 8, gy - 40);
+    ctx.lineTo(x0 + w + 8, gy - 33);
+    ctx.quadraticCurveTo(s.x, gy - 55, x0 - 8, gy - 33);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(84,100,108,0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    /* 布面上的褶子和雪 */
+    lineA(x0 + w * 0.32, gy - 56, x0 + w * 0.3, gy - 36, 'rgba(230,240,244,0.5)', 1, 1);
+    lineA(x0 + w * 0.66, gy - 54, x0 + w * 0.68, gy - 36, 'rgba(230,240,244,0.4)', 1, 1);
+    fillA(x0, gy - 63, w * 0.5, 3, ART.snowLit, 0.55);
+  }
+  /* 一只搪瓷缸子 + 煤炉的余火 */
+  fillA(x0 + w * 0.72, gy - 17, 7, 8, '#e8e4d6', 1);
+  fillA(x0 + w * 0.72, gy - 17, 7, 2, '#b85a4a', 1);
+  ctx.globalAlpha = 0.16 + 0.06 * Math.sin(now * 0.003);
+  ctx.fillStyle = '#f2b060';
+  ctx.beginPath(); ctx.arc(x0 + w * 0.82, gy - 14, 12, 0, 6.2832); ctx.fill();
+  ctx.globalAlpha = 1;
+
+  /* 保暖数值 */
+  ctx.font = Math.round(10 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(30,26,22,0.5)';
+  ctx.fillText('窝 · 保暖 ' + warm, s.x + 0.8, gy - (game.nest.roof ? 72 : 50) + 0.8);
+  ctx.fillStyle = '#f0e2c4';
+  ctx.fillText('窝 · 保暖 ' + warm, s.x, gy - (game.nest.roof ? 72 : 50));
+}
+
+/* ---------------- 绘制层：路灯 ---------------- */
+function drawLamp(p){
+  var gy = p.y * ISO, x = p.x;
+  var litK = nightAmount();
+  drawShadow(x, gy, 20, 14);
+  /* 杆 */
+  ctx.strokeStyle = '#4f4b43';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(x, gy);
+  ctx.lineTo(x, gy - 76);
+  ctx.quadraticCurveTo(x, gy - 92, x + 18, gy - 92);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(220,226,218,0.5)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(x - 1.2, gy - 6);
+  ctx.lineTo(x - 1.2, gy - 74);
+  ctx.stroke();
+  /* 灯罩 */
+  ctx.fillStyle = '#585349';
+  ctx.beginPath();
+  ctx.moveTo(x + 10, gy - 96);
+  ctx.lineTo(x + 26, gy - 96);
+  ctx.lineTo(x + 22, gy - 86);
+  ctx.lineTo(x + 14, gy - 86);
+  ctx.closePath();
+  ctx.fill();
+  fillA(x + 10, gy - 97, 16, 2.4, ART.snowLit, 0.85);
+  /* 灯泡 */
+  ctx.fillStyle = litK > 0.2 ? '#fbe6a8' : '#cfc9b4';
+  ctx.beginPath();
+  ctx.ellipse(x + 18, gy - 84, 6, 3.4, 0, 0, 6.2832);
+  ctx.fill();
+  /* 夜里的光锥 + 地面光斑 */
+  if (litK > 0.15){
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.16 * litK;
+    ctx.fillStyle = '#ffca78';
+    ctx.beginPath();
+    ctx.moveTo(x + 12, gy - 84);
+    ctx.lineTo(x + 24, gy - 84);
+    ctx.lineTo(x + 40, gy + 2);
+    ctx.lineTo(x - 4, gy + 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 0.2 * litK;
+    ctx.beginPath();
+    ctx.ellipse(x + 18, gy - 2, 30, 12, 0, 0, 6.2832);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/* ---------------- 绘制层：树 ---------------- */
+function drawTree(p){
+  var gy = p.y * ISO, x = p.x, i;
+  var sd = h01(p.x + p.y);
+  drawShadow(x, gy, 30, 18);
+  /* 树坑 */
+  fillA(x - 13, gy - 4, 26, 7, '#6f6552', 0.75);
+  fillA(x - 11, gy - 5, 22, 3, ART.snowLit, 0.55);
+  /* 树干 */
+  ctx.fillStyle = '#4a3f34';
+  ctx.beginPath();
+  ctx.moveTo(x - 5, gy);
+  ctx.lineTo(x + 5, gy);
+  ctx.lineTo(x + 2.4, gy - 44);
+  ctx.lineTo(x - 2.4, gy - 44);
+  ctx.closePath();
+  ctx.fill();
+  fillA(x - 4, gy - 40, 1.6, 36, 'rgba(230,236,228,0.28)', 1);
+  fillA(x + 1, gy - 34, 1.2, 10, 'rgba(30,24,18,0.3)', 1);
+  /* 枝条：两层，带雪 */
+  ctx.strokeStyle = '#544639';
+  ctx.lineCap = 'round';
+  for (i = 0; i < 5; i++){
+    var a = -2.2 + i * 0.55 + sd * 0.2;
+    var len = 30 + h01(i * 3 + sd) * 16;
+    var bx = x + Math.cos(a) * len;
+    var byy = gy - 42 - Math.abs(Math.sin(a)) * 30 - 4;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x, gy - 40);
+    ctx.quadraticCurveTo(x + Math.cos(a) * len * 0.5, gy - 46, bx, byy);
+    ctx.stroke();
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.moveTo(bx, byy);
+    ctx.lineTo(bx + Math.cos(a + 0.5) * 10, byy - 9);
+    ctx.moveTo(bx, byy);
+    ctx.lineTo(bx + Math.cos(a - 0.5) * 9, byy + 4);
+    ctx.stroke();
+    /* 枝上积雪 */
+    lineA(x + Math.cos(a) * len * 0.5, gy - 45, bx, byy - 1, ART.snowLit, 2.2, 0.75);
+  }
+  /* 树根雪堆 */
+  fillA(x - 11, gy - 6, 22, 4, ART.snowLit, 0.7);
+}
+
+/* ---------------- 绘制层：自行车 ---------------- */
+function drawBikePark(p){
+  var gy = p.y * ISO;
+  for (var i = 0; i < 3; i++){
+    var x = p.x + (i - 1) * 27, sd = h01(i + p.x);
+    var frame = ['#3d4a56', '#5a3a3a', '#3a4a3a'][i % 3];
+    drawShadow(x, gy, 34, 12);
+    /* 车轮 */
+    ctx.strokeStyle = '#26262a';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(x - 12, gy - 9, 9, 0, 6.2832); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + 12, gy - 9, 9, 0, 6.2832); ctx.stroke();
+    /* 辐条 */
+    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = 'rgba(200,198,186,0.5)';
+    for (var s = 0; s < 4; s++){
+      var a = s * 0.78 + sd;
+      ctx.beginPath();
+      ctx.moveTo(x - 12 + Math.cos(a) * 8, gy - 9 + Math.sin(a) * 8);
+      ctx.lineTo(x - 12 - Math.cos(a) * 8, gy - 9 - Math.sin(a) * 8);
+      ctx.moveTo(x + 12 + Math.cos(a) * 8, gy - 9 + Math.sin(a) * 8);
+      ctx.lineTo(x + 12 - Math.cos(a) * 8, gy - 9 - Math.sin(a) * 8);
+      ctx.stroke();
+    }
+    /* 车架（28 大杠） */
+    ctx.strokeStyle = frame;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(x - 12, gy - 9);
+    ctx.lineTo(x - 2, gy - 21);
+    ctx.lineTo(x + 10, gy - 21);
+    ctx.lineTo(x + 12, gy - 9);
+    ctx.moveTo(x - 2, gy - 21);
+    ctx.lineTo(x + 2, gy - 10);
+    ctx.moveTo(x + 10, gy - 21);
+    ctx.lineTo(x + 6, gy - 24);
+    ctx.stroke();
+    /* 车把 + 前筐 + 车座 */
+    ctx.strokeStyle = '#2c2c2c';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + 8, gy - 23);
+    ctx.lineTo(x + 14, gy - 24);
+    ctx.moveTo(x - 4, gy - 22);
+    ctx.lineTo(x - 6, gy - 24);
+    ctx.stroke();
+    fillA(x + 13, gy - 26, 9, 6, 'rgba(150,150,138,0.85)', 1);
+    fillA(x - 8, gy - 24, 6, 2.4, '#22201e', 1);
+    /* 车上的雪 */
+    fillA(x - 6, gy - 25, 13, 1.6, ART.snowLit, 0.75);
+    fillA(x + 13, gy - 27, 9, 1.6, ART.snowLit, 0.8);
+  }
+}
+
+/* ---------------- 绘制层：公用电话亭 ---------------- */
+function drawPhone(p){
+  var gy = p.y * ISO, x = p.x;
+  var litK = nightAmount();
+  drawShadow(x, gy, 36, 20);
+  /* 底座 */
+  fillA(x - 18, gy - 6, 36, 7, '#5f5a50', 1);
+  /* 红色框 */
+  fillA(x - 18, gy - 64, 36, 58, '#8d3b2e', 1);
+  fillA(x - 18, gy - 64, 36, 5, '#a5503f', 1);
+  fillA(x - 18, gy - 64, 4, 58, 'rgba(255,255,255,0.10)', 1);
+  fillA(x + 14, gy - 64, 4, 58, 'rgba(0,0,0,0.18)', 1);
+  /* 玻璃 */
+  fillA(x - 13, gy - 58, 26, 40, litK > 0.25 ? '#e6c188' : '#8fa3aa', 1);
+  fillA(x - 13, gy - 58, 26, 14, litK > 0.25 ? '#f6dcae' : '#aebfc4', 0.75);
+  /* 亭内电话机 */
+  fillA(x - 8, gy - 46, 12, 14, '#3a3a38', 1);
+  fillA(x - 7, gy - 44, 10, 4, '#6a6a62', 1);
+  ctx.strokeStyle = 'rgba(30,26,22,0.5)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x - 18, gy - 64, 36, 58);
+  /* 顶上的雪 + 招牌 */
+  fillA(x - 19, gy - 67, 38, 4, ART.snowLit, 0.9);
+  ctx.fillStyle = '#efe2c4';
+  ctx.font = 'bold 8px "PingFang SC",sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('公用电话', x, gy - 18, 32);
+  /* 夜里的灯光 */
+  if (litK > 0.2){
+    ctx.globalAlpha = 0.12 * litK;
+    ctx.fillStyle = '#f2cf90';
+    ctx.beginPath(); ctx.ellipse(x, gy - 36, 30, 34, 0, 0, 6.2832); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------------- 绘制层：蜂窝煤 ---------------- */
+function drawCoal(p){
+  var gy = p.y * ISO, x = p.x, i, j;
+  drawShadow(x, gy, 32, 18);
+  fillA(x - 17, gy - 3, 34, 5, '#4a443c', 0.5);
+  for (j = 0; j < 3; j++){
+    for (i = 0; i < 3 - j; i++){
+      var cx = x + (i - (2 - j) / 2) * 11;
+      var cy = gy - 4 - j * 8;
+      /* 圆柱侧面 */
+      ctx.fillStyle = '#3a3632';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 5.4, 4.6, 0, 0, Math.PI);
+      ctx.fill();
+      fillA(cx - 5.4, cy - 4, 10.8, 4, '#332f2b', 1);
+      /* 上面 + 孔 */
+      ctx.fillStyle = '#4a453e';
+      ctx.beginPath(); ctx.ellipse(cx, cy - 4, 5.4, 2.6, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#26221e';
+      for (var q = 0; q < 3; q++){
+        ctx.beginPath();
+        ctx.ellipse(cx - 2.6 + q * 2.6, cy - 4, 1, 0.7, 0, 0, 6.2832);
+        ctx.fill();
+      }
+      if (j === 2) fillA(cx - 5, cy - 6, 10, 1.6, ART.snowLit, 0.55);
+    }
+  }
+  /* 煤灰 */
+  fillA(x - 16, gy - 2, 32, 3, 'rgba(38,34,30,0.35)', 1);
+}
+
+/* ---------------- 绘制层：电线杆 ---------------- */
+function drawPole(p){
+  var gy = p.y * ISO, x = p.x, i;
+  drawShadow(x, gy, 18, 12);
+  fillA(x - 3, gy - 104, 6, 104, '#5a544a', 1);
+  fillA(x - 3, gy - 104, 2, 104, 'rgba(240,240,230,0.14)', 1);
+  /* 横担 + 瓷瓶 */
+  fillA(x - 16, gy - 90, 32, 3, '#4a443c', 1);
+  fillA(x - 13, gy - 78, 26, 3, '#4a443c', 1);
+  for (i = 0; i < 3; i++){
+    fillA(x - 15 + i * 13, gy - 94, 3, 5, '#c8c6bc', 1);
+  }
+  /* 电线：往下垂到画面外 */
+  ctx.strokeStyle = 'rgba(40,38,36,0.45)';
+  ctx.lineWidth = 1.2;
+  for (i = 0; i < 3; i++){
+    ctx.beginPath();
+    ctx.moveTo(x - 15 + i * 13, gy - 91);
+    ctx.quadraticCurveTo(x + 80, gy - 78, x + 170, gy - 96);
+    ctx.stroke();
+  }
+  /* 杆上小广告 */
+  fillA(x + 3, gy - 62, 12, 16, 'rgba(232,226,208,0.75)', 1);
+  fillA(x + 3, gy - 62, 12, 3, 'rgba(150,60,50,0.6)', 1);
+  fillA(x + 4, gy - 57, 10, 1.2, 'rgba(90,80,70,0.6)', 1);
+  fillA(x + 4, gy - 53, 8, 1.2, 'rgba(90,80,70,0.5)', 1);
+}
+
+/* ---------------- 绘制层：长椅 ---------------- */
+function drawBench(p){
+  var gy = p.y * ISO, x = p.x, i;
+  drawShadow(x, gy, 44, 20);
+  ctx.fillStyle = '#3a3730';
+  ctx.fillRect(x - 18, gy - 12, 4, 12);
+  ctx.fillRect(x + 14, gy - 12, 4, 12);
+  for (i = 0; i < 2; i++){
+    fillA(x - 22, gy - 16 - i * 7, 44, 5, i ? '#6a5a44' : '#5d4f3c', 1);
+  }
+  for (i = 0; i < 2; i++){
+    fillA(x - 21, gy - 31 + i * 7, 42, 4, '#6a5a44', 1);
+  }
+  fillA(x - 22, gy - 24, 44, 1.4, 'rgba(40,34,28,0.4)', 1);
+  snowBand(x - 22, gy - 37, 44, 2.6);
+  snowBand(x - 22, gy - 17, 44, 2);
+}
+
+/* ---------------- 绘制层：垃圾堆 ---------------- */
+function drawTrashPile(p){
+  var gy = p.y * ISO, x = p.x, i;
+  var sd = h01(p.x * 0.7 + p.y);
+  drawShadow(x, gy, 48, 22);
+  for (i = 0; i < 7; i++){
+    var px = x + (i - 3) * 9 + Math.sin(i * 2.1 + sd) * 5;
+    var py = gy - 3 - (i % 3) * 7;
+    if (i % 3 === 0){
+      /* 袋子 */
+      ctx.fillStyle = ['#4a4a46', '#3c3c38', '#565650'][i % 3];
+      ctx.beginPath();
+      ctx.ellipse(px, py - 5, 8, 7, 0.2, 0, 6.2832);
+      ctx.fill();
+      fillA(px - 6, py - 12, 12, 2, ART.snowLit, 0.55);
+    } else if (i % 3 === 1){
+      /* 纸箱 */
+      fillA(px - 7, py - 9, 14, 10, '#bb9a68', 1);
+      fillA(px - 7, py - 9, 14, 2, '#cfae7a', 1);
+      lineA(px - 7, py - 4, px + 7, py - 4, 'rgba(120,90,60,0.5)', 1, 1);
+    } else {
+      /* 瓶子 */
+      ctx.fillStyle = 'rgba(140,170,180,0.8)';
+      ctx.fillRect(px - 1.6, py - 9, 3.2, 9);
+      ctx.fillStyle = 'rgba(200,220,226,0.6)';
+      ctx.fillRect(px - 1.6, py - 9, 1.2, 9);
+    }
+  }
+  fillA(x - 20, gy - 2, 40, 3, 'rgba(60,58,50,0.2)', 1);
+}
+
+function drawProp(p){
+  if (p.type === 'lamp') drawLamp(p);
+  else if (p.type === 'tree') drawTree(p);
+  else if (p.type === 'bikepark') drawBikePark(p);
+  else if (p.type === 'phone') drawPhone(p);
+  else if (p.type === 'coal') drawCoal(p);
+  else if (p.type === 'pole') drawPole(p);
+  else if (p.type === 'bench') drawBench(p);
+  else if (p.type === 'trashpile') drawTrashPile(p);
+}
+
+/* ---------------- 绘制层：主角 ---------------- */
+function drawHero(h){
+  var gy = h.y * ISO, x = h.x;
+  var ph = h.walkPhase;
+  var moving = h.moving;
+  var sw = Math.sin(ph * 3.2);
+  var step = moving ? sw : Math.sin(ph * 0.9) * 0.10;
+  var bob = moving ? Math.abs(sw) * 2.2 : Math.sin(ph * 0.9) * 0.6;
+  var base = gy - bob;
+  var coat = '#6d6944', coatD = '#565238', coatL = '#827c52';
+  var skin = '#d8a97b';
+  var litK = nightAmount();
+
+  /* 影子 */
+  ctx.fillStyle = 'rgba(36,40,48,0.30)';
+  ctx.beginPath();
+  ctx.ellipse(x + 2, gy + 2, 13, 5, 0, 0, 6.2832);
+  ctx.fill();
+
+  /* 腿：棉裤 + 棉鞋 */
+  ctx.strokeStyle = '#3a3e48';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x - 3.6, base - 19);
+  ctx.lineTo(x - 3.6 - step * 5.5, base - 4);
+  ctx.moveTo(x + 3.6, base - 19);
+  ctx.lineTo(x + 3.6 + step * 5.5, base - 4);
+  ctx.stroke();
+  /* 鞋 */
+  ctx.strokeStyle = '#20242a';
+  ctx.lineWidth = 4.4;
+  ctx.beginPath();
+  ctx.moveTo(x - 3.6 - step * 5.5 - 2.6, base - 3);
+  ctx.lineTo(x - 3.6 - step * 5.5 + 3.2, base - 3);
+  ctx.moveTo(x + 3.6 + step * 5.5 - 2.6, base - 3);
+  ctx.lineTo(x + 3.6 + step * 5.5 + 3.2, base - 3);
+  ctx.stroke();
+
+  /* 军大衣：上身 + 下摆 */
+  ctx.beginPath();
+  ctx.moveTo(x - 9, base - 15);
+  ctx.lineTo(x + 9, base - 15);
+  ctx.lineTo(x + 11.5, base - 41);
+  ctx.quadraticCurveTo(x, base - 46, x - 11.5, base - 41);
+  ctx.closePath();
+  ctx.fillStyle = coat;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(28,26,20,0.72)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  /* 大衣的明暗与开襟 */
+  fillA(x - 9, base - 40, 5, 26, coatL, 0.35);
+  fillA(x + 5, base - 40, 5, 26, coatD, 0.55);
+  lineA(x, base - 40, x, base - 16, 'rgba(24,22,16,0.5)', 1.4, 1);
+  /* 腰带 */
+  fillA(x - 9.6, base - 27, 19.2, 3, '#4a4433', 1);
+  fillA(x - 2, base - 27.4, 4, 3.6, '#9a8a5a', 1);
+  /* 扣子 */
+  ctx.fillStyle = 'rgba(200,190,150,0.7)';
+  ctx.beginPath(); ctx.arc(x + 3, base - 35, 1.1, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 3, base - 31, 1.1, 0, 6.2832); ctx.fill();
+
+  /* 手臂（大衣袖 + 手） */
+  ctx.strokeStyle = coat;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(x - 10, base - 39);
+  ctx.lineTo(x - 11.5 - step * 2.6, base - 25);
+  ctx.moveTo(x + 10, base - 39);
+  ctx.lineTo(x + 11.5 + step * 2.6, base - 25);
+  ctx.stroke();
+  ctx.fillStyle = skin;
+  ctx.beginPath();
+  ctx.arc(x - 12 - step * 2.6, base - 23.5, 2.1, 0, 6.2832); ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x + 12 + step * 2.6, base - 23.5, 2.1, 0, 6.2832); ctx.fill();
+
+  /* 背上的编织袋（露出两个瓶口） */
+  ctx.save();
+  ctx.translate(x - 12, base - 27);
+  ctx.rotate(-0.16 + step * 0.03);
+  ctx.fillStyle = '#a89a7c';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 7, 10.5, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(50,44,34,0.55)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(140,170,180,0.9)';
+  ctx.fillRect(-3.4, -13, 2.6, 5);
+  ctx.fillRect(1.4, -12.4, 2.4, 4.6);
+  ctx.restore();
+
+  /* 毛领 */
+  ctx.fillStyle = '#8d7c58';
+  ctx.beginPath();
+  ctx.moveTo(x - 8.5, base - 42);
+  ctx.lineTo(x + 8.5, base - 42);
+  ctx.lineTo(x + 6, base - 35.5);
+  ctx.lineTo(x - 6, base - 35.5);
+  ctx.closePath();
+  ctx.fill();
+  /* 领口的霜 */
+  fillA(x - 8, base - 42, 16, 1.6, ART.snowLit, 0.5);
+
+  /* 围巾 */
+  ctx.fillStyle = '#9d5f42';
+  ctx.fillRect(x - 5.5, base - 37.5, 11, 3.4);
+  ctx.fillRect(x + 2.6, base - 36, 3.2, 6 + step * 0.8);
+
+  /* 头 + 脸 */
+  ctx.fillStyle = skin;
+  ctx.beginPath();
+  ctx.arc(x, base - 47, 7, 0, 6.2832);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(60,40,30,0.45)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  /* 冻红的鼻子和脸颊 */
+  ctx.fillStyle = 'rgba(196,96,72,0.45)';
+  ctx.beginPath(); ctx.arc(x - 2.6, base - 45, 1.9, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 2.6, base - 45, 1.9, 0, 6.2832); ctx.fill();
+  /* 眼睛 */
+  ctx.fillStyle = 'rgba(40,32,26,0.85)';
+  ctx.beginPath(); ctx.arc(x - 2.4, base - 48, 0.9, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 2.4, base - 48, 0.9, 0, 6.2832); ctx.fill();
+
+  /* 雷锋帽 */
+  ctx.fillStyle = '#4b473c';
+  ctx.beginPath();
+  ctx.arc(x, base - 49, 8, Math.PI * 0.96, 6.2832);
+  ctx.fill();
+  fillA(x - 9.6, base - 52, 19.2, 4.4, '#514d41', 1);
+  /* 护耳 */
+  fillA(x - 9.6, base - 50, 3.6, 9, '#443f36', 1);
+  fillA(x + 6, base - 50, 3.6, 9, '#443f36', 1);
+  /* 帽上的红星与积雪 */
+  ctx.fillStyle = 'rgba(180,64,48,0.85)';
+  ctx.beginPath(); ctx.arc(x, base - 51.5, 1.5, 0, 6.2832); ctx.fill();
+  fillA(x - 8, base - 54.4, 16, 2.2, ART.snowLit, 0.8);
+
+  /* 呼出的白汽 */
+  var puff = (now * 0.0006 + h.x * 0.01) % 1;
+  if (puff < 0.55){
+    ctx.globalAlpha = 0.18 * (1 - puff / 0.55);
+    ctx.fillStyle = '#f0f4ee';
+    ctx.beginPath();
+    ctx.arc(x + 7 + puff * 6, base - 45 - puff * 10, 1.6 + puff * 3, 0, 6.2832);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  /* 夜里靠近路灯时身上的一点暖边 */
+  if (litK > 0.4){
+    ctx.globalAlpha = 0.08 * litK;
+    ctx.fillStyle = '#f2c888';
+    ctx.beginPath(); ctx.ellipse(x, base - 28, 16, 22, 0, 0, 6.2832); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------------- 绘制层：路人 ---------------- */
+function drawNPC(n){
+  var gy = n.y * ISO, x = n.x;
+  var ph = n.walkPhase;
+  var walking = n.kind === 'walker';
+  var sw = walking ? Math.sin(ph * 3.2) : Math.sin(ph) * 0.18;
+  var bob = walking ? Math.abs(sw) * 1.6 : 0;
+  var base = gy - bob;
+  var pal = n.pal;
+  var v = Math.abs(Math.round(n.ax * 0.13 + n.ay * 0.07)) % 3;
+  var skin = '#cfa079';
+
+  /* 影子 */
+  ctx.fillStyle = 'rgba(36,40,50,0.24)';
+  ctx.beginPath();
+  ctx.ellipse(x + 1, gy + 2, 11, 4.4, 0, 0, 6.2832);
+  ctx.fill();
+
+  /* 腿 */
+  ctx.strokeStyle = pal.pants;
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x - 3, base - 15);
+  ctx.lineTo(x - 3 - sw * 5, base - 3);
+  ctx.moveTo(x + 3, base - 15);
+  ctx.lineTo(x + 3 + sw * 5, base - 3);
+  ctx.stroke();
+  ctx.strokeStyle = '#24242a';
+  ctx.lineWidth = 3.6;
+  ctx.beginPath();
+  ctx.moveTo(x - 3 - sw * 5 - 2.2, base - 2);
+  ctx.lineTo(x - 3 - sw * 5 + 2.6, base - 2);
+  ctx.moveTo(x + 3 + sw * 5 - 2.2, base - 2);
+  ctx.lineTo(x + 3 + sw * 5 + 2.6, base - 2);
+  ctx.stroke();
+
+  /* 上衣 */
+  ctx.beginPath();
+  ctx.moveTo(x - 8, base - 13);
+  ctx.lineTo(x + 8, base - 13);
+  ctx.lineTo(x + 9.5, base - 36);
+  ctx.lineTo(x - 9.5, base - 36);
+  ctx.closePath();
+  ctx.fillStyle = pal.coat;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(26,24,22,0.6)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  fillA(x - 8, base - 35, 5, 22, '#ffffff', 0.06);
+  fillA(x + 5, base - 35, 4.5, 22, '#000000', 0.14);
+  /* 腰带/衣摆 */
+  fillA(x - 8.5, base - 20, 17, 2.4, 'rgba(20,18,16,0.25)', 1);
+
+  /* 手臂：冷天揣兜 / 手提东西 */
+  ctx.strokeStyle = pal.coat;
+  ctx.lineWidth = 4.2;
+  if (v === 2){
+    /* 手插兜：袖子往内收 */
+    ctx.beginPath();
+    ctx.moveTo(x - 8, base - 33);
+    ctx.lineTo(x - 5, base - 22);
+    ctx.moveTo(x + 8, base - 33);
+    ctx.lineTo(x + 5, base - 22);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(x - 8, base - 33);
+    ctx.lineTo(x - 9.5 - sw * 2.2, base - 21);
+    ctx.moveTo(x + 8, base - 33);
+    ctx.lineTo(x + 9.5 + sw * 2.2, base - 21);
+    ctx.stroke();
+  }
+
+  /* 挎包 */
+  if (v === 1){
+    fillA(x + 7, base - 26, 7, 8, '#6a5a44', 1);
+    lineA(x + 4, base - 34, x + 8, base - 26, 'rgba(50,44,34,0.6)', 1.4, 1);
+  }
+
+  /* 围巾 */
+  ctx.fillStyle = shade(pal.coat, 0.3);
+  ctx.fillRect(x - 6, base - 37, 12, 3);
+  if (v === 0) ctx.fillRect(x - 6.6, base - 35, 2.6, 7 + Math.abs(sw) * 1.5);
+
+  /* 头 */
+  ctx.fillStyle = skin;
+  ctx.beginPath();
+  ctx.arc(x, base - 40, 6.2, 0, 6.2832);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(70,48,34,0.4)';
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(40,32,26,0.8)';
+  ctx.beginPath(); ctx.arc(x - 2, base - 41, 0.8, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 2, base - 41, 0.8, 0, 6.2832); ctx.fill();
+
+  /* 帽子 / 头巾 */
+  if (v === 2){
+    ctx.fillStyle = shade(pal.coat, 0.15);
+    ctx.beginPath();
+    ctx.arc(x, base - 41, 6.8, Math.PI * 0.9, 6.2832);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x - 7, base - 41);
+    ctx.quadraticCurveTo(x - 9, base - 33, x - 4, base - 33);
+    ctx.lineTo(x - 3, base - 40);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    ctx.fillStyle = pal.hat;
+    ctx.beginPath();
+    ctx.arc(x, base - 42.5, 7, Math.PI * 1.0, 6.2832);
+    ctx.fill();
+    fillA(x - 7.6, base - 43, 15.2, 2.8, shade(pal.hat, -0.12), 1);
+  }
+  /* 帽檐的雪 */
+  fillA(x - 6.6, base - 45, 13.2, 1.6, ART.snowLit, 0.55);
+}
+
+/* ---------------- 绘制层：高架桥 ---------------- */
+function drawViaduct(){
+  var v = CONFIG.viaduct;
+  var topY = v.y * ISO - v.deckH;
+  var half = (v.d * ISO) / 2;
+  var gy = v.pillarY * ISO;
+  var under = (hero.y > v.y - 1030);
+  var i;
+
+  /* 桥墩：底下宽、上面收，带水渍 */
+  for (i = 0; i < v.pillars.length; i++){
+    var px = v.pillars[i], s = v.pillarSize;
+    var py0 = topY, py1 = gy;
+    fillA(px - s / 2 - 4, py1 - 12, s + 8, 14, '#6d6a62', 1);
+    fillA(px - s / 2, py0, s, py1 - py0 - 8, '#918d84', 1);
+    /* 侧面阴影 */
+    fillA(px + s * 0.16, py0, s * 0.34, py1 - py0 - 8, '#7c7870', 1);
+    fillA(px + s * 0.5, py0, 3, py1 - py0 - 8, 'rgba(52,50,46,0.35)', 1);
+    /* 水渍 */
+    for (var k = 0; k < 3; k++){
+      var wx = px - s / 2 + s * (0.22 + k * 0.24);
+      fillA(wx, py0 + 30 + k * 18, 3 + k, (py1 - py0) * 0.26, 'rgba(64,66,62,0.16)', 1);
+    }
+    /* 立柱上的小广告 */
+    fillA(px - s * 0.36, py1 - 54, s * 0.36, 16, 'rgba(232,226,208,0.6)', 1);
+    fillA(px - s * 0.34, py1 - 50, s * 0.3, 1.4, 'rgba(120,80,60,0.55)', 1);
+    ctx.strokeStyle = 'rgba(40,38,34,0.45)';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(px - s / 2, py0, s, py1 - py0 - 8);
+  }
+
+  /* 桥面：站在桥洞这一带时压到很淡，能看清里面的人和摊 */
+  ctx.globalAlpha = under ? 0.18 : 0.92;
+  /* 梁底 */
+  fillA(v.x0, topY - half, v.x1 - v.x0, half * 2, '#7f7c74', 1);
+  fillA(v.x0, topY - half, v.x1 - v.x0, 10, '#5f5c56', 1);
+  /* 梁体竖缝 */
+  ctx.strokeStyle = 'rgba(48,46,42,0.4)';
+  ctx.lineWidth = 1.6;
+  for (i = 0; i < 44; i++){
+    var bx = v.x0 + i * 62;
+    ctx.beginPath();
+    ctx.moveTo(bx, topY - half + 10);
+    ctx.lineTo(bx, topY + half - 12);
+    ctx.stroke();
+  }
+  /* 桥面边缘 + 栏杆 */
+  fillA(v.x0, topY + half - 18, v.x1 - v.x0, 18, '#9a968a', 1);
+  fillA(v.x0, topY + half - 20, v.x1 - v.x0, 3, ART.snowLit, 0.7);
+  ctx.strokeStyle = '#aeaa9c';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(v.x0, topY - half + 5);
+  ctx.lineTo(v.x1, topY - half + 5);
+  ctx.stroke();
+  /* 桥面上的雪 */
+  fillA(v.x0, topY - half + 10, v.x1 - v.x0, 6, ART.snowLit, 0.35);
+  if (!under){
+    /* 桥面上的车灯 / 远处的一点暖色 */
+    fillA(v.x0 + 400, topY - half * 0.1, 40, 6, 'rgba(248,226,170,0.5)', 1);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------------- 绘制层：时辰与老照片色调 ---------------- */
+function drawGrade(){
+  var c = clockNow(), hh = c.h + c.m / 60;
+  var nightF = nightAmount();
+  var goldF = clamp(1 - Math.abs(hh - 17.2) / 1.9, 0, 1);
+  var dawnF = clamp(1 - Math.abs(hh - 6.6) / 1.7, 0, 1);
+
+  /* 底色：上冷下暖，像褪色的相纸 */
+  var g = ctx.createLinearGradient(0, 0, 0, viewH);
+  g.addColorStop(0, 'rgba(120,138,150,0.13)');
+  g.addColorStop(0.55, 'rgba(206,184,142,0.07)');
+  g.addColorStop(1, 'rgba(214,172,112,0.15)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, viewW, viewH);
+
+  if (goldF > 0.02){
+    ctx.fillStyle = 'rgba(206,140,62,' + (0.15 * goldF).toFixed(3) + ')';
+    ctx.fillRect(0, 0, viewW, viewH);
+  }
+  if (dawnF > 0.02){
+    ctx.fillStyle = 'rgba(110,140,172,' + (0.13 * dawnF).toFixed(3) + ')';
+    ctx.fillRect(0, 0, viewW, viewH);
+  }
+  if (nightF > 0.02){
+    ctx.fillStyle = 'rgba(22,30,52,' + (0.42 * nightF).toFixed(3) + ')';
+    ctx.fillRect(0, 0, viewW, viewH);
+  }
+  if (grainPattern){
+    ctx.globalAlpha = 0.06;
+    ctx.fillStyle = grainPattern;
+    ctx.fillRect(0, 0, viewW, viewH);
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* 夜里的路灯暖光（画在色调之上，所以不会被压暗） */
+function drawNightLights(){
+  var nightF = nightAmount();
+  if (nightF < 0.12) return;
+  var i, p, sx, sy, r;
+  for (i = 0; i < CONFIG.props.length; i++){
+    p = CONFIG.props[i];
+    if (p.type !== 'lamp' && p.type !== 'phone') continue;
+    sx = viewW / 2 + (p.x - cam.x) * zoom;
+    sy = viewH / 2 + (p.y * ISO - cam.y) * zoom;
+    if (sx < -120 || sx > viewW + 120 || sy < -160 || sy > viewH + 120) continue;
+    sy -= (p.type === 'lamp' ? 84 : 40) * zoom;
+    r = (p.type === 'lamp' ? 86 : 46) * zoom;
+    var g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r);
+    g.addColorStop(0, 'rgba(255,206,132,' + (0.34 * nightF).toFixed(3) + ')');
+    g.addColorStop(0.5, 'rgba(248,186,104,' + (0.12 * nightF).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(248,186,104,0)');
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, 6.2832);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/* 飘雪：屏幕空间，很便宜，只为气氛 */
+function drawWeather(){
+  var n = Math.round(clamp(viewW * viewH / 12000, 26, 70));
+  var t = now * 0.001, i, x, y, r, sp;
+  ctx.fillStyle = '#f4f8f2';
+  for (i = 0; i < n; i++){
+    sp = 16 + h01(i * 1.7) * 30;
+    x = h01(i * 2.3) * (viewW + 140) + Math.sin(t * 0.6 + i) * 16 + t * 10;
+    x = ((x % (viewW + 140)) + (viewW + 140)) % (viewW + 140) - 70;
+    y = h01(i * 5.1) * (viewH + 60) + t * sp;
+    y = ((y % (viewH + 60)) + (viewH + 60)) % (viewH + 60) - 30;
+    r = 0.8 + h01(i * 3.7) * 1.6;
+    ctx.globalAlpha = 0.3 + h01(i * 7.3) * 0.35;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 6.2832);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
 /* ---------------- 渲染主循环 ---------------- */
 var draws = [];
 
@@ -3550,9 +5365,11 @@ function render(){
   drawViaduct();
   ctx.restore();
 
-  /* 色调 */
+  /* 色调与天气 */
   drawGrade();
+  drawNightLights();
   drawVignette();
+  drawWeather();
 
   /* 界面：不吃世界缩放 */
   if (bigMapOpen){
@@ -3794,7 +5611,7 @@ function boot(){
 }
 
 function drawToast0(loaded){
-  showToast('v2 · ' + (loaded ? '接着上次继续 · 兜里 ' + game.money.toFixed(1) + ' 元' : '左下摇杆走 · 靠近垃圾桶点互动'));
+  showToast('v3 · ' + (loaded ? '接着上次继续 · 兜里 ' + game.money.toFixed(1) + ' 元' : '左下摇杆走 · 靠近垃圾桶点互动'));
   toast.t = 4;
 }
 
@@ -3859,20 +5676,43 @@ boot();
      dumpsterSpots / stallSpots / propSpots / idlerSpots（按街定位）
      运行后由 initLayout 填好：buildings、dumpsters、stalls、props、npcs
 
-   绘制函数清单（换美术只改这些）：
-     drawGroundBase / drawGroundRiver / drawGroundStreet / drawGroundPath
-     drawGroundPlaza / drawGroundRail / drawGroundViaductShadow / buildGround
-     drawBuilding / drawDumpster / drawStall / drawShop / drawNest / drawProp
-     drawLamp / drawTree / drawBikePark / drawPhone / drawCoal / drawPole
-     drawBench / drawTrashPile
-     drawHero / drawNPC / drawViaduct
-     drawGrade / drawVignette / buildGrade
-     drawHUD / drawJoystick / drawInteractButton / drawMiniMap / drawBanner
-     drawMenuBtn / drawToast
-     drawBigMap / mapPanel / mapCloseBtn / fitPanel
-     drawModal / drawDumpsterPanel / drawBagPanel / drawRecyclePanel
-     drawFoodPanel / drawNestPanel / drawTalkPanel / drawMenuPanel
-     drawConfirmPanel / drawSleepPanel
+   绘制层结构（v3 精细美术，换美术只改这些）：
+     美术工具（可调参数都在这里）：ART 配色表、TILES 贴图块（雪/柏油/
+       砖/抹灰/冰）、pat() 取贴图、fillA() 带透明度叠色（会继承外层
+       alpha，所以楼半透明时整栋一起淡）、lineA() 画线、snowBand()
+       积雪、h01() 确定性哈希（绘制里不用 rnd()，免得打乱地图生成）、
+       nightAmount() 当前夜色 0~1
+     地面（一次性预渲染）：drawGroundBase / drawGroundRiver /
+       drawGroundStreet / drawGroundPath / drawGroundPlaza /
+       drawGroundRail / drawGroundViaductShadow / buildGround
+     建筑：drawBuilding（主体：立面、楼线、轮廓）
+       + drawBuildingShopfront（底层橱窗、门、招牌、门里透光）
+       + drawAwning（条纹遮阳棚 + 波浪边 + 落雪）
+       + drawBuildingWindows（排窗）+ drawWindowUnit（一扇窗：窗套、
+         玻璃反光、窗棂、窗帘、糊报纸、窗台积雪、夜里亮灯）
+       + drawWallSlogan（墙上标语）+ drawWallLaundry（晾衣绳）
+       + drawBuildingRoof（瓦垄 / 女儿墙 / 水箱 / 烟囱冒烟 / 天线）
+     物件：drawDumpster / drawStall / drawShop / drawNest / drawProp
+       drawLamp / drawTree / drawBikePark / drawPhone / drawCoal
+       drawPole / drawBench / drawTrashPile / drawShadow
+     人物：drawHero（军大衣、毛领、腰带、围巾、雷锋帽、编织袋露出
+         两个瓶口、走路摆臂、呼白汽）
+       drawNPC（三种打扮：长围巾 / 挎包 / 头巾，冷天揣兜）
+     场景：drawViaduct（桥墩水渍与小广告、梁体、栏杆；主角走到桥下
+       一带时桥面淡到 18%，桥墩不淡）
+     氛围：drawGrade（清晨冷蓝、黄昏暖橙、夜里深蓝 + 老照片颗粒）
+       drawNightLights（夜里路灯和电话亭的光晕）
+       drawWeather（飘雪，屏幕空间粒子）
+       drawVignette / buildGrade
+     界面：drawHUD / drawJoystick / drawInteractButton / drawMiniMap
+       / drawBanner / drawMenuBtn / drawToast / drawBigMap / mapPanel
+       / mapCloseBtn / fitPanel / drawModal / drawDumpsterPanel
+       / drawBagPanel / drawRecyclePanel / drawFoodPanel / drawNestPanel
+       / drawTalkPanel / drawMenuPanel / drawConfirmPanel / drawSleepPanel
+
+   旧占位画法：drawBuildingLegacy / drawDumpsterLegacy / drawHeroLegacy
+     等带 Legacy 后缀的一批函数，是 v2 的占位画法，已停用、不再被调用，
+     只为对照保留；改美术时不要动它们，确认新版没问题后可整段删除。
 
    屏幕适配（折叠、展开、分屏、旋转都靠这几个）：
      resize：窗口一变就重算，画布按 devicePixelRatio 重设，不糊不拉伸
@@ -3901,14 +5741,18 @@ boot();
      存档：localStorage(CONFIG.saveKey)，每 3 秒、切后台、睡前都存，
         boot 里 loadGame 接着上次；菜单里「重新开始」弹确认再清档
 
-   占位待重做：建筑立面与屋顶、窗户亮灯、招牌字体、遮阳棚条纹、
-     晾衣绳、垃圾桶造型、摊位布棚、树与自行车、主角与路人的
-     身体结构、高架桥栏杆，全部是色块加轮廓，尺寸比例已按最终
-     画面定好，换画不用改碰撞和坐标。
+   换成图片素材时怎么接（第二期如果上贴图）：
+     一个 sprite 一个绘制函数，把 drawBuilding / drawHero 这些函数的
+     函数体换成 ctx.drawImage(img, …) 即可。贴图一律以「脚底」对齐
+     地面：gy = (b.y + b.d / 2) * ISO，横坐标仍从 CONFIG 取；碰撞读的
+     是 CONFIG 的 w / d / h 与 hero.radius，完全不用改。整套画面按
+     CONFIG.view.isoY = 0.62 的斜俯视投影画，贴图照这个角度出，或者
+     只在绘制函数里补一次缩放。
 
-   已知问题：建筑按轴向方块自动排布，斜街两侧是阶梯状退进，属于
-     占位阶段可接受；路人走到街尽头会原地掉头；主角走到楼后时楼
-     变半透明并把主角补画在最上面；主角在桥下时桥面淡到 12%。
+   已知问题：斜街两侧的楼是阶梯状退进，还没做斜置的楼；瓦垄和砖纹
+     按每栋楼重画，楼多时略吃性能（已改成批量描边压住）；路人走到
+     街尽头原地掉头；主角在楼后半透明、桥下半透；夜里是叠加圆做光晕，
+     不是真实光照；路人只有三种打扮，没有按片区区分。
    ============================================================ */
 </script>
 </body>
