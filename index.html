@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v6',
+  version: 'v7',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -58,6 +58,13 @@ var CONFIG = {
 
   /* 五个区域（只做 5 个，靠走路自然连通） */
   districts: [
+    /* 第二期新片区放前面：重叠时按先命中算 */
+    { id:'park', name:'河边公园', tint:'#6f9a6a', label:{x:1080,y:1060},
+      area:{x:1100,y:1050,w:900,d:500} },
+    { id:'nightMarket', name:'夜市', tint:'#c08a3a', label:{x:3720,y:3120},
+      area:{x:3700,y:3050,w:800,d:500} },
+    { id:'factory', name:'废弃厂房', tint:'#8f867c', label:{x:3900,y:340},
+      area:{x:3900,y:320,w:500,d:420} },
     { id:'market', name:'菜市场斜街', tint:'#7d9a5e', label:{x:2060,y:1520},
       area:{x:2100,y:1450,w:1200,d:1000} },
     { id:'residential', name:'老居民区', tint:'#b26a55', label:{x:3120,y:700},
@@ -99,7 +106,24 @@ var CONFIG = {
     { id:'resAlleyW', name:'居民巷三', a:[2420,540], b:[2420,940], w:145, peds:2,
       rows:[ {side: 1,t0:0.12,t1:0.90,n:2,depth:180,w:[160,200],h:[200,270],style:'brick'} ] },
     { id:'deadAlley', name:'死胡同', a:[3660,540], b:[3660,900], w:125, peds:1,
-      rows:[ {side: 1,t0:0.15,t1:0.88,n:2,depth:170,w:[150,190],h:[200,260],style:'brick'} ] }
+      rows:[ {side: 1,t0:0.15,t1:0.88,n:2,depth:170,w:[150,190],h:[200,260],style:'brick'} ] },
+
+    /* 第二期：河边公园 */
+    { id:'parkRoad', name:'公园路', a:[1500,1620], b:[1500,1150], w:180, peds:3,
+      rows:[ {side: 1,t0:0.20,t1:0.90,n:1,depth:190,w:[170,210],h:[200,260],style:'brick'} ] },
+    { id:'parkPath', name:'公园小径', a:[1500,1150], b:[700,950], w:150, peds:4,
+      rows:[ {side:-1,t0:0.18,t1:0.86,n:2,depth:180,w:[160,200],h:[190,250],style:'brick'} ] },
+
+    /* 第二期：夜市 */
+    { id:'nightLane', name:'夜市街', a:[3300,2620], b:[3300,3150], w:200, peds:7,
+      rows:[ {side:-1,t0:0.10,t1:0.92,n:2,depth:210,w:[180,220],h:[220,280],style:'shop'},
+             {side: 1,t0:0.10,t1:0.92,n:2,depth:210,w:[180,220],h:[220,280],style:'shop'} ] },
+    { id:'nightRow', name:'夜市横街', a:[3300,3150], b:[4060,3150], w:180, peds:6,
+      rows:[ {side: 1,t0:0.15,t1:0.92,n:2,depth:200,w:[170,210],h:[210,270],style:'shop'} ] },
+
+    /* 第二期：废厂 */
+    { id:'factoryRoad', name:'厂房路', a:[3660,540], b:[3960,320], w:170, peds:1,
+      rows:[ {side: 1,t0:0.25,t1:0.90,n:1,depth:200,w:[190,230],h:[240,300],style:'brick'} ] }
   ],
 
   /* 弯曲河边步道（不是马路，是压实的土路） */
@@ -199,7 +223,15 @@ var CONFIG = {
     { street:'shoppingSt',  t:0.22, side: 1, type:'food'  },
     { street:'shoppingSt',  t:0.68, side:-1, type:'food'  },
     { street:'resAlleyE',   t:0.46, side:-1, type:'shoe'  },
-    { street:'underViaduct',t:0.40, side: 1, type:'veg'   }
+    { street:'underViaduct',t:0.40, side: 1, type:'veg'   },
+    /* 夜市摊子：一条街摆满 */
+    { street:'nightRow',   t:0.10, side: 1, type:'food'  },
+    { street:'nightRow',   t:0.26, side:-1, type:'food'  },
+    { street:'nightRow',   t:0.42, side: 1, type:'veg'   },
+    { street:'nightRow',   t:0.58, side:-1, type:'foam'  },
+    { street:'nightRow',   t:0.74, side: 1, type:'food'  },
+    { street:'nightLane',  t:0.55, side:-1, type:'food'  },
+    { street:'parkPath',   t:0.45, side: 1, type:'food'  }
   ],
 
   /* 道具（路灯、树、电话亭、自行车、煤堆、电线杆、长椅） */
@@ -249,7 +281,20 @@ var CONFIG = {
     {type:'trashpile', x:1560, y:3000},
     {type:'trashpile', x:720,  y:3020},
     {type:'trashpile', x:2600, y:3040},
-    {type:'trashpile', x:2260, y:2860}
+    {type:'trashpile', x:2260, y:2860},
+    /* 河边公园：树和长椅 */
+    {type:'tree', x:760, y:1080}, {type:'tree', x:980, y:1000},
+    {type:'tree', x:1180, y:950}, {type:'tree', x:1360, y:1000},
+    {type:'bench', x:900, y:1130}, {type:'bench', x:1250, y:1080},
+    {type:'phone', x:1480, y:1400},
+    /* 夜市：灯和杂物 */
+    {type:'lamp', x:3440, y:2760}, {type:'lamp', x:3440, y:3000},
+    {type:'lamp', x:3560, y:3140}, {type:'lamp', x:3820, y:3140},
+    {type:'trashpile', x:3760, y:3230}, {type:'bikepark', x:3520, y:3230},
+    /* 废厂：树和垃圾 */
+    {type:'tree', x:3760, y:420}, {type:'tree', x:4020, y:380},
+    {type:'trashpile', x:3840, y:520}, {type:'trashpile', x:4060, y:560},
+    {type:'coal', x:3720, y:600}
   ],
 
   /* 站着不动的路人 */
@@ -372,6 +417,30 @@ var CONFIG = {
     leave: '他把手一甩，转身走了。',
     money: { ok:[1,2], big:[3,7] }
   },
+
+  /* ---------------- 第二期：天气 / 零工 / 结局 ---------------- */
+  /* 天气提前一天预报；每种天气改体温、改画面，也改掉心情 */
+  weather: {
+    kinds: [
+      { id:'clear',  name:'晴',   cold:0,     snow:0,   rain:0, mood:0.002,  tint:'rgba(255,236,190,0.04)' },
+      { id:'cloudy', name:'阴',   cold:0.005, snow:0,   rain:0, mood:-0.002, tint:'rgba(122,134,148,0.13)' },
+      { id:'snow',   name:'雪',   cold:0.014, snow:1,   rain:0, mood:0.001,  tint:'rgba(206,222,230,0.08)' },
+      { id:'rain',   name:'雨',   cold:0.022, snow:0,   rain:1, mood:-0.004, tint:'rgba(92,112,126,0.16)' },
+      { id:'cold',   name:'寒潮', cold:0.034, snow:0.5, rain:0, mood:-0.006, tint:'rgba(118,150,184,0.18)' }
+    ],
+    changeChance: 0.65
+  },
+
+  /* 打零工：干一趟用游戏里 2 个多小时，换钱 */
+  jobs: [
+    { kind:'carry', name:'车站搬运', x:1020, y:1420, w:70, d:50, h:44,
+      pay:[8,15], minutes:150, hunger:12, health:5, line:'扛了一下午麻袋，肩膀磨红了。' },
+    { kind:'vend',  name:'夜市摆摊', x:3620, y:3060, w:80, d:54, h:46,
+      pay:[10,18], minutes:180, hunger:10, health:4, line:'在夜市帮人守摊，吆喝了半宿。' }
+  ],
+
+  /* 攒够 600 块，开春三选一 */
+  ending: { money: 600 },
 
   saveKey: 'qiaodong.save.v1',
 
@@ -819,7 +888,8 @@ function newGameState(){
   return {
     money: CONFIG.start.money, food: CONFIG.start.food, health: CONFIG.start.health,
     warmth: CONFIG.start.warmth, mood: CONFIG.start.mood, clean: CONFIG.start.clean,
-    t: 0, bag: [], nest: { mat:0, roof:0, wall:0 }, refill: {}
+    t: 0, bag: [], nest: { mat:0, roof:0, wall:0 }, refill: {},
+    wToday: 0, wTomorrow: 1, wDay: 1, ended: 0
   };
 }
 
@@ -846,7 +916,8 @@ function saveGame(){
     localStorage.setItem(CONFIG.saveKey, JSON.stringify({
       money:game.money, food:game.food, health:game.health, warmth:game.warmth,
       mood:game.mood, clean:game.clean, t:game.t, bag:game.bag,
-      nest:game.nest, refill:game.refill, x:hero.x, y:hero.y
+      nest:game.nest, refill:game.refill, x:hero.x, y:hero.y,
+      wToday:game.wToday, wTomorrow:game.wTomorrow, wDay:game.wDay, ended:game.ended
     }));
   } catch(e){}
 }
@@ -865,6 +936,10 @@ function loadGame(){
     game.bag = o.bag || [];
     game.nest = o.nest || { mat:0, roof:0, wall:0 };
     game.refill = o.refill || {};
+    if (typeof o.wToday === 'number') game.wToday = o.wToday;
+    if (typeof o.wTomorrow === 'number') game.wTomorrow = o.wTomorrow;
+    if (typeof o.wDay === 'number') game.wDay = o.wDay;
+    if (typeof o.ended === 'number') game.ended = o.ended;
     if (typeof o.x === 'number' && typeof o.y === 'number'){
       hero.x = o.x; hero.y = o.y;
     }
@@ -892,6 +967,21 @@ function updateGame(dt){
   var gm = dt * (1440 / CONFIG.time.realSecondsPerDay);
   var night = isNight();
   game.t += gm;
+
+  /* 天气：跨天时今天的预报兑现，再抽明天的 */
+  var c0 = clockNow();
+  if (c0.day !== game.wDay){
+    game.wDay = c0.day;
+    game.wToday = game.wTomorrow;
+    game.wTomorrow = rollWeather();
+    var wNow = CONFIG.weather.kinds[game.wToday] || CONFIG.weather.kinds[0];
+    var wNex = CONFIG.weather.kinds[game.wTomorrow] || CONFIG.weather.kinds[0];
+    showToast('天亮了：今天' + wNow.name + '，明天' + wNex.name);
+  }
+  var wKind = CONFIG.weather.kinds[game.wToday] || CONFIG.weather.kinds[0];
+  game.warmth -= wKind.cold * gm;
+  game.mood += wKind.mood * gm;
+
   game.food -= 0.025 * gm;
   game.warmth -= (night ? 0.03 : 0.018) * gm;
   game.clean -= 0.003 * gm;
@@ -929,8 +1019,21 @@ function updateGame(dt){
   /* 健康到 0 不结束游戏：晕倒，送回桥洞，过一夜 */
   if (game.health <= 0) faintNow();
 
+  /* 攒够 600，开春了：三选一 */
+  if (!game.ended && game.money >= CONFIG.ending.money && !modal.type) openEnding();
+
   saveTimer += dt;
   if (saveTimer > 3){ saveTimer = 0; saveGame(); }
+}
+
+/* 天气抽签：跟昨天不同就行 */
+function rollWeather(){
+  var n = CONFIG.weather.kinds.length, i;
+  for (i = 0; i < 8; i++){
+    var r = Math.floor(Math.random() * n);
+    if (r !== game.wToday) return r;
+  }
+  return 0;
 }
 
 /* 晕倒：扣掉一天，送回桥洞，不直接结束 */
@@ -1021,6 +1124,15 @@ function findTarget(){
     else if (s.kind === 'nest') best = { kind:'nest', label:'回窝', obj:s };
     else best = { kind:'food', label:'买东西', obj:s };
   }
+  /* 零工：站到摊前/货场边就能干一趟 */
+  for (i = 0; i < CONFIG.jobs.length; i++){
+    var jb = CONFIG.jobs[i];
+    dist = rectDist(hero.x, hero.y, jb);
+    if (dist > 58) continue;
+    if (dist - 16 >= bestD) continue;
+    bestD = dist - 16;
+    best = { kind:'job', label:'干活', obj:jb };
+  }
   /* 垃圾桶：认矩形边 */
   for (i = 0; i < CONFIG.dumpsters.length; i++){
     var d = CONFIG.dumpsters[i];
@@ -1053,6 +1165,7 @@ function pressInteract(){
   else if (t.kind === 'recycle') openRecycle();
   else if (t.kind === 'food') openFood(t.obj);
   else if (t.kind === 'nest') openNest();
+  else if (t.kind === 'job') openJob(t.obj);
 }
 
 function showToast(text){
@@ -1349,6 +1462,48 @@ function qteStop(){
   }
 }
 
+/* ---------------- 逻辑层：打零工与开春结局 ---------------- */
+function openJob(job){
+  modal.type = 'job';
+  modal.data = { job: job };
+}
+
+function doJob(){
+  var d = modal.data;
+  if (!d || !d.job) return;
+  var jb = d.job;
+  var pay = rrInt(jb.pay);
+  game.t += jb.minutes;
+  game.money = Math.round((game.money + pay) * 10) / 10;
+  game.food = clamp(game.food - jb.hunger, 0, 100);
+  game.health = clamp(game.health - jb.health, 0, 100);
+  game.mood = clamp(game.mood - 4, 0, 100);
+  game.clean = clamp(game.clean - 8, 0, 100);
+  modal.type = 'sleep';
+  modal.data = { text: jb.line + ' 挣了 ' + pay + ' 元。', warm: nestWarm(), job: 1 };
+  saveGame();
+}
+
+var ENDING_NAME = { home:'回河南老家', stay:'留在城里找活', stall:'拿钱摆个小摊' };
+var ENDING_TEXT = {
+  home: '你把六百块缝进棉袄内兜，买了回河南的硬座票。车窗外的雪化了，地里该翻了吧。',
+  stay: '你托人打听身份证的事，先在车站附近租了个床位，开春找了个正经装卸的活。',
+  stall: '你在夜市盘下一个小摊，卖热汤面。桥洞的窝没拆，那几张纸板还留着。'
+};
+
+function openEnding(){
+  modal.type = 'ending';
+  modal.data = {};
+}
+
+function chooseEnding(id){
+  game.ended = 1;
+  game.endingId = id;
+  modal.type = 'endCard';
+  modal.data = { id: id, name: ENDING_NAME[id], text: ENDING_TEXT[id] };
+  saveGame();
+}
+
 /* ---------------- 逻辑层：菜单与确认 ---------------- */
 function openMenu(){ modal.type = 'menu'; modal.data = {}; }
 function openConfirm(){ modal.type = 'confirm'; modal.data = {}; }
@@ -1449,6 +1604,33 @@ function modalTap(x, y, held){
     closeModal();
     return;
   }
+  if (modal.type === 'job'){
+    p = modalPanel(320, 260);
+    cb = closeBtnRect(p);
+    if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
+    r = { x: p.x + 20, y: p.y + p.h - 62 * UI, w: p.w - 40, h: 42 * UI };
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ doJob(); return; }
+    return;
+  }
+  if (modal.type === 'ending'){
+    p = modalPanel(340, 400);
+    for (i = 0; i < 3; i++){
+      r = endingRowRect(p, i);
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){
+        chooseEnding(['home','stay','stall'][i]);
+        return;
+      }
+    }
+    return;
+  }
+  if (modal.type === 'endCard'){
+    p = modalPanel(340, 400);
+    r = confirmBtnRect(p, 0);
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ closeModal(); return; }
+    r = confirmBtnRect(p, 1);
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ resetGame(); return; }
+    return;
+  }
 }
 
 /* ---------------- 逻辑层：弹窗里各类按钮的位置 ---------------- */
@@ -1483,6 +1665,10 @@ function menuBtnRect(p, i){
 function confirmBtnRect(p, i){
   var w = (p.w - 52) / 2;
   return { x: p.x + 20 + i * (w + 12), y: p.y + p.h - 62 * UI, w: w, h: 42 * UI };
+}
+
+function endingRowRect(p, i){
+  return { x: p.x + 18, y: p.y + 70 * UI + i * 72 * UI, w: p.w - 36, h: 60 * UI };
 }
 
 /* ============================================================
@@ -2964,6 +3150,11 @@ function hudBagRect(){
   return { x: r.x, y: r.y + r.h, w: r.w, h: Math.round(20 * UI) };
 }
 
+function hudWeatherRect(){
+  var b = hudBagRect();
+  return { x: b.x, y: b.y + b.h + 4, w: b.w, h: Math.round(18 * UI) };
+}
+
 function drawHUD(){
   var r = hudRect(), b = hudBagRect();
   var x = r.x, y = r.y, w = r.w, rowH = Math.round(13 * UI);
@@ -2996,6 +3187,17 @@ function drawHUD(){
   ctx.textAlign = 'left'; ctx.fillStyle = '#f5e9cb';
   ctx.fillText('背包', b.x + 8, b.y + b.h / 2);
   ctx.textAlign = 'right'; ctx.fillText(game.bag.length + '/' + CONFIG.bagCap, b.x + b.w - 8, b.y + b.h / 2);
+
+  /* 天气条：今天和明天 */
+  var wr = hudWeatherRect();
+  var w1 = CONFIG.weather.kinds[game.wToday] || CONFIG.weather.kinds[0];
+  var w2 = CONFIG.weather.kinds[game.wTomorrow] || CONFIG.weather.kinds[0];
+  fillA(wr.x, wr.y, wr.w, wr.h, TICKET.paper, 1);
+  ctx.strokeStyle = TICKET.edge; ctx.lineWidth = 1;
+  ctx.strokeRect(wr.x + 0.5, wr.y + 0.5, wr.w - 1, wr.h - 1);
+  ctx.textAlign = 'left'; ctx.fillStyle = TICKET.ink;
+  ctx.font = f + 'px "PingFang SC","Heiti SC",sans-serif';
+  ctx.fillText('今 ' + w1.name + ' · 明 ' + w2.name, wr.x + 7, wr.y + wr.h / 2 + 1, wr.w - 14);
 }
 
 function menuBtnPos(){
@@ -3078,6 +3280,9 @@ function drawModal(){
   else if (modal.type === 'menu') drawMenuPanel();
   else if (modal.type === 'confirm') drawConfirmPanel();
   else if (modal.type === 'sleep') drawSleepPanel();
+  else if (modal.type === 'job') drawJobPanel();
+  else if (modal.type === 'ending') drawEndingPanel();
+  else if (modal.type === 'endCard') drawEndCardPanel();
 }
 
 function dumpsterGeom(){
@@ -3394,6 +3599,65 @@ function drawConfirmPanel(){
   ctx.fillText('金钱和背包都回到开头。', p.x + 20, p.y + 94 * UI);
   panelButton(confirmBtnRect(p, 0), '确定', '#8d3b2e');
   panelButton(confirmBtnRect(p, 1), '取消', '#4a4638');
+}
+
+function drawJobPanel(){
+  var p = modalPanel(320, 260);
+  var jb = modal.data.job;
+  panelFrame(p);
+  panelTitle(p, jb.name);
+  panelClose(p);
+  ctx.font = Math.round(12 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = TICKET.ink;
+  var c = clockNow();
+  var end = c.h + Math.floor(jb.minutes / 60);
+  ctx.fillText('干一趟约 ' + Math.round(jb.minutes / 60) + ' 小时，到 ' + (end % 24) + ' 点左右', p.x + 18, p.y + 62 * UI, p.w - 36);
+  ctx.fillText('给 ¥' + jb.pay[0] + '～' + jb.pay[1] + '，管不了饭', p.x + 18, p.y + 88 * UI, p.w - 36);
+  ctx.fillStyle = TICKET.muted;
+  ctx.fillText('会饿、会累、衣服会更脏', p.x + 18, p.y + 112 * UI, p.w - 36);
+  panelButton({ x: p.x + 20, y: p.y + p.h - 62 * UI, w: p.w - 40, h: 42 * UI }, '干这一趟', TICKET.blue);
+}
+
+function drawEndingPanel(){
+  var p = modalPanel(340, 400);
+  panelFrame(p);
+  panelTitle(p, '开春了');
+  ctx.font = Math.round(12 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = TICKET.ink;
+  ctx.fillText('兜里攒到 ' + game.money.toFixed(1) + ' 元，天开始化了。', p.x + 18, p.y + 50 * UI, p.w - 36);
+  var i, r, names = ['回河南老家', '留在城里找活', '拿钱摆个小摊'];
+  var subs = ['买张硬座票，回去翻地', '先找个正经装卸的活', '在夜市盘个小摊卖热汤面'];
+  for (i = 0; i < 3; i++){
+    r = endingRowRect(p, i);
+    fillA(r.x, r.y, r.w, r.h, '#e6d9b6', 1);
+    ctx.strokeStyle = TICKET.rule;
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(r.x + 0.6, r.y + 0.6, r.w - 1.2, r.h - 1.2);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#5a4a35';
+    ctx.font = 'bold ' + Math.round(13 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+    ctx.fillText(names[i], r.x + 12, r.y + 22 * UI);
+    ctx.fillStyle = '#7d6c53';
+    ctx.font = Math.round(11 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillText(subs[i], r.x + 12, r.y + 42 * UI);
+  }
+}
+
+function drawEndCardPanel(){
+  var p = modalPanel(340, 400);
+  panelFrame(p);
+  panelTitle(p, modal.data.name);
+  ctx.font = Math.round(12.5 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = TICKET.ink;
+  ctx.fillText(modal.data.text, p.x + 20, p.y + 62 * UI, p.w - 40);
+  panelButton(confirmBtnRect(p, 0), '继续走走', TICKET.blue);
+  panelButton(confirmBtnRect(p, 1), '重新开始', TICKET.red);
 }
 
 function drawSleepPanel(){
@@ -4717,6 +4981,33 @@ function drawShop(s){
   }
 }
 
+function drawJobSpot(j){
+  var gy = (j.y + j.d / 2) * ISO;
+  var x0 = j.x - j.w / 2, w = j.w;
+  drawShadow(j.x, gy, w, j.d);
+  /* 货堆/摊台 */
+  fillA(x0, gy - 26, w * 0.72, 26, '#8a6a44', 1);
+  fillA(x0 + 2, gy - 34, w * 0.6, 9, '#a2804f', 1);
+  fillA(x0 + 4, gy - 26, w * 0.64, 2, '#6d5334', 0.8);
+  /* 木牌 */
+  var px = x0 + w - 8;
+  ctx.strokeStyle = '#5b4630';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(px, gy);
+  ctx.lineTo(px, gy - 48);
+  ctx.stroke();
+  fillA(px - 26, gy - 62, 36, 15, '#e6d3a6', 1);
+  ctx.strokeStyle = '#7a633c';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(px - 26, gy - 62, 36, 15);
+  ctx.fillStyle = '#4a3a28';
+  ctx.font = Math.round(9 * Math.max(0.8, Math.min(1.1, zoom))) + 'px "PingFang SC","Heiti SC",sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(j.name, px - 8, gy - 54);
+}
+
 /* ---------------- 绘制层：桥洞的窝 ---------------- */
 function drawNest(s, gy){
   var x0 = s.x - s.w / 2, w = s.w;
@@ -5591,6 +5882,11 @@ function drawGrade(){
     ctx.fillStyle = 'rgba(22,34,54,' + (0.45 * nightF * (1 - dawnF * .45)).toFixed(3) + ')';
     ctx.fillRect(0, 0, viewW, viewH);
   }
+  var wk = CONFIG.weather.kinds[game.wToday];
+  if (wk && wk.tint){
+    ctx.fillStyle = wk.tint;
+    ctx.fillRect(0, 0, viewW, viewH);
+  }
   if (grainPattern){
     ctx.globalAlpha = 0.06;
     ctx.fillStyle = grainPattern;
@@ -5629,9 +5925,10 @@ function drawNightLights(){
 
 /* 飘雪：屏幕空间，很便宜，只为气氛 */
 function drawWeather(){
-  /* 只渲染雨雪：沿用时钟，不添加天气状态、预报或数值效果。 */
-  var c = clockNow(), rain = c.day % 4 === 2 && c.h >= 10 && c.h < 17;
-  var n = Math.round(clamp(viewW * viewH / (rain ? 10500 : 19000), 19, 56));
+  var wk = CONFIG.weather.kinds[game.wToday] || CONFIG.weather.kinds[0];
+  var rain = wk.rain > 0.5, snow = wk.snow > 0.2;
+  if (!rain && !snow) return;
+  var n = Math.round(clamp(viewW * viewH / (rain ? 9000 : 13000), 16, 76));
   var t = now * 0.001, i, x, y, r, sp;
   ctx.save();
   ctx.fillStyle = '#f4f8f2';
@@ -5756,6 +6053,13 @@ function render(){
     if (vy < py0 - 260 || vy > py1 + 200) continue;
     pushDraw(vy, 'o', sh);
   }
+  for (i = 0; i < CONFIG.jobs.length; i++){
+    var ji = CONFIG.jobs[i];
+    if (ji.x + ji.w / 2 < vx0 - 60 || ji.x - ji.w / 2 > vx1 + 60) continue;
+    vy = (ji.y + ji.d / 2) * iso;
+    if (vy < py0 - 200 || vy > py1 + 160) continue;
+    pushDraw(vy, 'j', ji);
+  }
   pushDraw(hero.y * iso, 'h', hero);
 
   draws.sort(function(a, b2){ return a.py - b2.py; });
@@ -5772,7 +6076,7 @@ function render(){
   var veilIdx = -1, veilBest = 0;
   for (i = 0; i < draws.length; i++){
     var vk = draws[i].k;
-    if (vk !== 'b' && vk !== 'o' && vk !== 's') continue;
+    if (vk !== 'b' && vk !== 'o' && vk !== 's' && vk !== 'j') continue;
     var vo = draws[i].o;
     if (!vo || vo.w === undefined || vo.d === undefined || vo.h === undefined) continue;
     var vgy = (vo.y + vo.d / 2) * iso, vby = (vo.y - vo.d / 2) * iso - vo.h;
@@ -5788,6 +6092,7 @@ function render(){
     if (it.k === 'b') drawBuilding(it.o);
     else if (it.k === 's') drawStall(it.o);
     else if (it.k === 'o') drawShop(it.o);
+    else if (it.k === 'j') drawJobSpot(it.o);
     else if (it.k === 'd') drawDumpster(it.o);
     else if (it.k === 'p') drawProp(it.o);
     else if (it.k === 'n') drawNPC(it.o);
@@ -6112,7 +6417,8 @@ window.__t = {
   updateGame: updateGame, closeModal: closeModal, render: render,
   cam: function(){ return cam; }, updateHero: updateHero,
   stopStick: stopStick, faintNow: faintNow, rectDist: rectDist,
-  input: function(){ return input; }, stickId: function(){ return stickId; }
+  input: function(){ return input; }, stickId: function(){ return stickId; },
+  districtOf: districtOf, doJob: doJob, chooseEnding: chooseEnding, openJob: openJob
 };
 
 boot();
