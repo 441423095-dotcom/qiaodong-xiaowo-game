@@ -527,6 +527,41 @@ var CONFIG = {
   slots: ['hat', 'coat', 'pants', 'shoes', 'acc'],
   slotName: { hat:'帽子', coat:'上衣', pants:'裤子', shoes:'鞋', acc:'配饰' },
 
+  /* 第二期：路人身份与话术（对话框用） */
+  people: [
+    { id:'dama',   name:'王大妈', role:'买菜',   coat:'#8a5a5a', hat:'#6a4a4a', like:'food' },
+    { id:'student',name:'小刘',   role:'上学',   coat:'#3f5470', hat:'#31415a', like:'joke' },
+    { id:'guard',  name:'小胡',   role:'保安',   coat:'#2f3a4a', hat:'#2f3a4a', like:'work' },
+    { id:'worker', name:'老陈',   role:'下岗等活', coat:'#6f6b4a', hat:'#4a463c', like:'home' },
+    { id:'xiang',  name:'老乡',   role:'找活干', coat:'#6a5a3a', hat:'#4a3a2a', like:'home' },
+    { id:'trav',   name:'赶车的', role:'赶火车', coat:'#4a4a52', hat:'#3a3a42', like:'weather' },
+    { id:'old',    name:'下棋的', role:'晒太阳', coat:'#7a6a52', hat:'#5b5346', like:'praise' },
+    { id:'xiao',   name:'小贩',   role:'看摊',   coat:'#7a5a4a', hat:'#6a4a3a', like:'food' }
+  ],
+  moods: ['心情不错', '平常', '有点烦', '急着走'],
+  talkLines: {
+    greet: ['这天儿冻得，棉裤都扛不住。', '站住歇会儿？', '哎，这天儿。'],
+    weather: ['冷得厉害，听说今晚还要下雪。', '这风刮得，脸都裂了。'],
+    home:    ['老家哪儿的？听口音像河南的。', '俺也是外地来的，回不去了。'],
+    food:    ['菜价又涨了，白菜都吃不起了。', '这年头，吃口热乎的难。'],
+    praise:  ['你这话说得我爱听。', '哎，别夸我，脸都红了。'],
+    joke:    ['哈哈哈哈，你这人挺逗。', '嘿，这笑话有点年头了。'],
+    work:    ['厂子倒了，就这么闲着。', '找点零活干，一天挣几块。'],
+    kids:    ['孩子在南方打工，一年回来一趟。', '我家那孩子，跟你差不多大。']
+  },
+  talkOpts: [
+    { id:'weather', say:'这天儿真冷，您不冷啊？', line:'weather' },
+    { id:'home',    say:'听口音不是本地人吧？', line:'home' },
+    { id:'food',    say:'今天菜价咋样？', line:'food' },
+    { id:'praise',  say:'您这身看着挺精神。', line:'praise' },
+    { id:'joke',    say:'给您讲个笑话吧。', line:'joke' },
+    { id:'work',    say:'最近找着活干了吗？', line:'work' },
+    { id:'kids',    say:'家里孩子多大了？', line:'kids' }
+  ],
+  talkNeed: 55,
+  talkGain: [10, 14, 18],
+  stealSkill: 0,
+
   saveKey: 'qiaodong.save.v1',
 
   /* 由 initLayout 填好，绘制层只读这些 */
