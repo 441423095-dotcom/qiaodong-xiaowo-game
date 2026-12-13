@@ -1,5 +1,9 @@
 # 桥洞小窝
 
+## ▶ 点这里直接玩（手机点开就是游戏，不用登录）
+
+https://raw.githack.com/441423095-dotcom/qiaodong-xiaowo-game/7f96bd3/index.html
+
 1997 年冬天，河南农村青年陈小满进城打工，被黑中介骗走二百块介绍费，身份证被扣，
 兜里只剩 18 块钱，没有暂住证，在高架桥下搭了个窝，靠捡垃圾熬过这个冬天。
 
@@ -15,6 +19,7 @@ https://raw.githack.com/441423095-dotcom/qiaodong-xiaowo-game/7f96bd3/index.html
 想换成更短的固定地址（可选，要在仓库设置里点一次）：
 Settings → Pages → Source 选 `Deploy from a branch` → `main` / `(root)` → Save，
 一两分钟后可以用 https://441423095-dotcom.github.io/qiaodong-xiaowo-game/
+找得到就开，找不到不影响玩，上面那个链接已经能用。
 
 ## 怎么玩
 
