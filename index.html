@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v26',
+  version: 'v27',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3900, margin: 26 },
@@ -568,6 +568,24 @@ var CONFIG = {
     { id:'spring',  name:'开春做选择',     hint:'第 45 天到开春，看存款做选择' }
   ],
   endingTiers: [200, 600, 1500, 3000],
+
+  /* 第三期主线节点：到日子就来说一段，一周一两个，只做节点不做剧情游戏 */
+  storyNodes: [
+    { id:'wind', day:5, title:'货场的风声',
+      text:'劳务市场传开话：开春要清一批没证的黑户，桥洞这片也在名单上。刘婶头一个知道：「别慌。手艺攒起来，人情攒起来，人家赶你之前，你先站住脚。」' },
+    { id:'notice', day:21, title:'街道的清退通知',
+      text:'红头通知贴上了桥墩：寒潮期清退无证滞留人员。街道的老主任合着本子打量你：「要留下，总得让人觉得你在这儿活得像样，邻里肯替你说话。」',
+      opts:[ { t:'去找街道说说情（认可 40）', need:'deal40' },
+             { t:'先去攒认可，回头再谈' } ] },
+    { id:'dinner', day:30, title:'腊月三十',
+      text:'桥洞里各家凑了点吃食。刘婶端来一盆饺子馅，老周拎着两瓶二锅头：「三十儿了，都别哭丧着脸。」',
+      opts:[ { t:'把攒的煤和吃食端出来一起吃（饱腹 30）', need:'food30' },
+             { t:'就在旁边看着，心里也热' } ] },
+    { id:'callhome', day:30, title:'电话亭',
+      text:'饺子下肚，你想起家里还当你在电子厂上班。公用电话亭的灯在雪里亮着。长途贵，可今晚这个电话不能不打。',
+      opts:[ { t:'进去，跟娘说实话（3 块）', need:'money3' },
+             { t:'再等等，还是先报喜' } ] }
+  ],
 
   /* 脏东西：每种有自己的样子和名字 */
   filthKinds: [
@@ -1298,8 +1316,10 @@ function newGameState(){
     heat: 0,
     quests: { liu:0, ma:0, may:0, hu:0 },
     ctr: { dump:0, dumpArm:0, maSold:0, maArm:0 },
-    flags: { liuBuyer:0, maFair:0, maOrder:0, mayStall:0, huCold:0, loan:0, lottery:0, idCard:0 },
+    flags: { liuBuyer:0, maFair:0, maOrder:0, mayStall:0, huCold:0, loan:0, lottery:0, idCard:0,
+             streetClear:0, dinnerDone:0, callHome:0 },
     evT: 640,
+    story: {},
     stats: { dumps:0, soldTotal:0, met:{}, maxMoney:18, slept:0 },
     goalSeen: {}
   };
@@ -1333,7 +1353,7 @@ function saveGame(){
       skills:game.skills, clothes:game.clothes, stink:game.stink,
       fav:game.fav, heat:game.heat,
       quests:game.quests, ctr:game.ctr, flags:game.flags, evT:game.evT,
-      stats:game.stats, goalSeen:game.goalSeen
+      story:game.story, stats:game.stats, goalSeen:game.goalSeen
     }));
   } catch(e){}
 }
@@ -1368,6 +1388,7 @@ function loadGame(){
     if (o.stats) for (var st in game.stats) if (typeof o.stats[st] === 'number') game.stats[st] = o.stats[st];
     if (o.stats && o.stats.met) game.stats.met = o.stats.met;
     if (o.goalSeen) game.goalSeen = o.goalSeen;
+    if (o.story) game.story = o.story;
     if (typeof o.x === 'number' && typeof o.y === 'number'){
       hero.x = o.x; hero.y = o.y;
     }
@@ -1466,6 +1487,20 @@ function updateGame(dt){
     }
   }
   game.stats.maxMoney = Math.max(game.stats.maxMoney || 0, game.money);
+
+  /* 主线节点：到日子就来说一段；没谈成的隔天会再来提醒，一次只弹一个 */
+  var cn = clockNow();
+  for (var sni = 0; sni < CONFIG.storyNodes.length; sni++){
+    var sn = CONFIG.storyNodes[sni];
+    var resolved = sn.id === 'notice' ? game.flags.streetClear
+                 : sn.id === 'dinner' ? game.flags.dinnerDone
+                 : sn.id === 'callhome' ? game.flags.callHome
+                 : game.story[sn.id];
+    if (cn.day >= sn.day && !resolved && game.story[sn.id] !== cn.day && !modal.type){
+      openStory(sn);
+      break;
+    }
+  }
 
   /* 前两天的引路提示：翻桶 → 卖废品 → 回窝睡觉，各提一回 */
   if (c0.day <= 2 && hintCd <= 0){
@@ -1622,6 +1657,18 @@ function findTarget(){
     bestD = dist - 10;
     best = { kind:'lock', label:'撬锁', obj:lk0 };
   }
+  /* 公用电话亭：能打长途 */
+  for (i = 0; i < CONFIG.props.length; i++){
+    var pp = CONFIG.props[i];
+    if (pp.type !== 'phone') continue;
+    dx = pp.x - hero.x; dy = pp.y - hero.y; d2 = dx * dx + dy * dy;
+    if (d2 > r2) continue;
+    dist = Math.sqrt(d2);
+    if (dist - 12 >= bestD) continue;
+    if (!seesPoint(pp.x, pp.y)) continue;
+    bestD = dist - 12;
+    best = { kind:'phone', label:'打电话', obj:pp };
+  }
   /* 垃圾桶：认矩形边 */
   for (i = 0; i < CONFIG.dumpsters.length; i++){
     var d = CONFIG.dumpsters[i];
@@ -1695,6 +1742,7 @@ function pressInteract(){
   else if (t.kind === 'sort') openSort();
   else if (t.kind === 'haggle') pressHaggle();
   else if (t.kind === 'sleepspot') openSleepSpot(t.obj);
+  else if (t.kind === 'phone') openPhoneCall();
 }
 
 function showToast(text){
@@ -2744,6 +2792,85 @@ function nextEndingTier(){
   }
   return null;
 }
+function maxFav(){
+  var n = 0, i;
+  for (i = 0; i < CONFIG.favs.length; i++) n = Math.max(n, game.fav[CONFIG.favs[i].id] || 0);
+  return n;
+}
+/* 主线节点弹窗与选项 */
+function openStory(node){
+  modal.type = 'story';
+  modal.data = { node: node, phase: '' };
+}
+function storyNeed(node, i){
+  var need = node.opts && node.opts[i] && node.opts[i].need;
+  if (!need) return null;
+  if (need === 'deal40') return { ok: maxFav() >= 40, txt: '认可还差 ' + Math.max(0, 40 - maxFav()) };
+  if (need === 'food30') return { ok: game.food >= 30, txt: '吃食还差 ' + Math.max(0, 30 - Math.round(game.food)) };
+  if (need === 'money3') return { ok: game.money >= 3, txt: '兜里不够 3 块' };
+  return null;
+}
+function storyPick(node, i){
+  var d = modal.data;
+  if (!d || d.phase === 'done') return;
+  if (storyNeed(node, i) && !storyNeed(node, i).ok) return;
+  game.story[node.id] = clockNow().day;
+  if (node.id === 'notice' && i === 0){
+    game.flags.streetClear = 1;
+    favAdd('station', 5);
+    d.result = '老主任合上本子：「这一片就你时常帮衬邻里。行，写个担保，留下吧。」桥洞暂时保住了。';
+    d.phase = 'done';
+  } else if (node.id === 'dinner' && i === 0){
+    game.flags.dinnerDone = 1;
+    game.food = clamp(game.food - 30, 0, 100);
+    game.mood = clamp(game.mood + 15, 0, 100);
+    d.result = '热饺子在雪夜里冒着汽，谁家收音机放着春节序曲。这一晚，桥洞像家。';
+    d.phase = 'done';
+  } else if (node.id === 'callhome' && i === 0){
+    game.flags.callHome = 1;
+    game.money = Math.max(0, Math.round((game.money - 3) * 10) / 10);
+    game.mood = clamp(game.mood + 8, 0, 100);
+    d.result = '「娘，厂子黄了，我在桥洞住着，人没事，年前攒了点钱……」电话那头半天没声，然后是「钱存好，天冷加衣」。你挂上电话，雪还在下。';
+    d.phase = 'done';
+  } else {
+    /* 暂缓的选择：结果也写给你，隔天节点还会来 */
+    var pass = {
+      notice:'你把通知小心折好塞进怀里。认可不够，这话现在开不了口。',
+      dinner:'你坐在边上看着，冻红的手揣进袖子。也是过年。',
+      callhome:'「娘，都好，厂里加班。」你听见自己声音发飘。挂上电话，雪还在下。'
+    }[node.id];
+    d.result = pass || '你把话咽了回去。';
+    d.phase = 'done';
+  }
+  saveGame();
+}
+/* 公用电话亭：从摆设变成能打的长途 */
+function openPhoneCall(){
+  modal.type = 'phone';
+  modal.data = {};
+}
+function phoneCall(i){
+  var d = modal.data;
+  if (d && d.result) { closeModal(); return; }
+  if (i === 0){
+    if (game.money < 3){ showToast('兜里不够 3 块长途费'); return; }
+    game.money = Math.max(0, Math.round((game.money - 3) * 10) / 10);
+    if (game.flags.dinnerDone && !game.flags.callHome){
+      game.flags.callHome = 1;
+      game.mood = clamp(game.mood + 8, 0, 100);
+      d.result = '「娘，厂子黄了，我在桥洞住着，人没事，年前攒了点钱……」电话那头半天没声，然后是「钱存好，天冷加衣」。你挂上电话，雪还在下。';
+    } else {
+      game.mood = clamp(game.mood + 6, 0, 100);
+      d.result = '「娘，都好，厂里加班，年三十发双工资。」你听见自己声音发飘。挂上电话，雪还在下。';
+    }
+  } else {
+    if (game.money < 2){ showToast('兜里不够 2 块'); return; }
+    game.money = Math.max(0, Math.round((game.money - 2) * 10) / 10);
+    game.mood = clamp(game.mood + 2, 0, 100);
+    d.result = '「二娃在广东一个月八百呢。」你含糊应了句「差不多」。挂上电话，风更硬了。';
+  }
+  saveGame();
+}
 
 /* ---------------- 逻辑层：弹窗点按 ---------------- */
 function modalTap(x, y, held){
@@ -2849,6 +2976,36 @@ function modalTap(x, y, held){
     p = modalPanel(330, 480);
     cb = closeBtnRect(p);
     if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
+    return;
+  }
+  if (modal.type === 'story'){
+    p = modalPanel(330, 380);
+    cb = closeBtnRect(p);
+    if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
+    if (modal.data.phase === 'done'){
+      r = jobGameBtnRect(p);
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ closeModal(); return; }
+      return;
+    }
+    for (i = 0; i < 2; i++){
+      r = eventBtnRect(p, i);
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ storyPick(modal.data.node, i); return; }
+    }
+    return;
+  }
+  if (modal.type === 'phone'){
+    p = modalPanel(320, 320);
+    cb = closeBtnRect(p);
+    if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
+    if (modal.data.result){
+      r = jobGameBtnRect(p);
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ closeModal(); return; }
+      return;
+    }
+    for (i = 0; i < 2; i++){
+      r = eventBtnRect(p, i);
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ phoneCall(i); return; }
+    }
     return;
   }
   if (modal.type === 'quest'){
@@ -4898,6 +5055,8 @@ function drawModal(){
   else if (modal.type === 'sleepspot') drawSleepSpotPanel();
   else if (modal.type === 'intro') drawIntroPanel();
   else if (modal.type === 'goals') drawGoalPanel();
+  else if (modal.type === 'story') drawStoryPanel();
+  else if (modal.type === 'phone') drawPhonePanel();
   else if (modal.type === 'ending') drawEndingPanel();
   else if (modal.type === 'endCard') drawEndCardPanel();
 }
@@ -5652,6 +5811,56 @@ function wrapDraw(text, x, y, maxW, lh){
   }
   if (line) ctx.fillText(line, x, y, maxW);
   return y;
+}
+
+/* ---------------- 绘制层：主线节点与电话亭 ---------------- */
+function drawStoryPanel(){
+  var p = modalPanel(330, 400);
+  var d = modal.data, node = d.node;
+  panelFrame(p);
+  panelTitle(p, node.title);
+  panelClose(p);
+  ctx.font = Math.round(12 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = TICKET.ink;
+  var y = wrapDraw(node.text, p.x + 18, p.y + 52 * UI, p.w - 36, 19 * UI);
+  if (d.phase === 'done' && d.result){
+    ctx.fillStyle = '#5f8f56';
+    wrapDraw(d.result, p.x + 18, y + 8 * UI, p.w - 36, 19 * UI);
+    panelButton(jobGameBtnRect(p), '知道了', TICKET.blue);
+    return;
+  }
+  for (var i = 0; i < 2; i++){
+    var r = eventBtnRect(p, i);
+    var need = storyNeed(node, i);
+    if (need && !need.ok){
+      panelButton(r, node.opts[i].t + '（' + need.txt + '）', '#756b58');
+    } else {
+      panelButton(r, node.opts[i].t, i === 0 ? '#5a4a34' : '#3f5560');
+    }
+  }
+}
+
+function drawPhonePanel(){
+  var p = modalPanel(320, 320);
+  var d = modal.data;
+  panelFrame(p);
+  panelTitle(p, '公用电话亭');
+  panelClose(p);
+  ctx.font = Math.round(11.5 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  if (d.result){
+    ctx.fillStyle = TICKET.ink;
+    wrapDraw(d.result, p.x + 18, p.y + 56 * UI, p.w - 36, 19 * UI);
+    panelButton(jobGameBtnRect(p), '挂上电话', '#4a4638');
+    return;
+  }
+  ctx.fillStyle = TICKET.muted;
+  ctx.fillText('长途一分钟就几毛，可你得排队，还得有零钱。', p.x + 18, p.y + 56 * UI, p.w - 36);
+  panelButton(eventBtnRect(p, 0), '给家里打（3 块）', '#8d3b2e');
+  panelButton(eventBtnRect(p, 1), '给老乡打（2 块）', '#3f5560');
 }
 
 function drawFavPanel(){
@@ -9558,7 +9767,8 @@ window.__t = {
   openSleepSpot: openSleepSpot, sleepSpotNow: sleepSpotNow, sleepNow: sleepNow, nestWarm: nestWarm,
   nestInstall: nestInstall, openNest: openNest, openEnding: openEnding,
   openIntro: openIntro, openGoals: openGoals, goalState: goalState, nextEndingTier: nextEndingTier,
-  openMenu: openMenu
+  openMenu: openMenu, openStory: openStory, storyPick: storyPick, openPhoneCall: openPhoneCall,
+  phoneCall: phoneCall, maxFav: maxFav
 };
 
 boot();
