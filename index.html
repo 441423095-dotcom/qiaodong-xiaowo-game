@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v33',
+  version: 'v34',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3900, margin: 26 },
@@ -608,15 +608,15 @@ var CONFIG = {
   storyNodes: [
     { id:'wind', day:5, title:'货场的风声',
       text:'劳务市场传开话：开春要清一批没证的黑户，桥洞这片也在名单上。刘婶头一个知道：「别慌。手艺攒起来，人情攒起来，人家赶你之前，你先站住脚。」' },
-    { id:'notice', day:21, title:'街道的清退通知',
+    { id:'notice', day:33, title:'街道的清退通知',
       text:'红头通知贴上了桥墩：寒潮期清退无证滞留人员。街道的老主任合着本子打量你：「要留下，总得让人觉得你在这儿活得像样，邻里肯替你说话。」',
       opts:[ { t:'去找街道说说情（认可 40）', need:'deal40' },
              { t:'先去攒认可，回头再谈' } ] },
-    { id:'dinner', day:30, title:'腊月三十',
+    { id:'dinner', day:43, title:'腊月三十',
       text:'桥洞里各家凑了点吃食。刘婶端来一盆饺子馅，老周拎着两瓶二锅头：「三十儿了，都别哭丧着脸。」',
       opts:[ { t:'把攒的煤和吃食端出来一起吃（饱腹 30）', need:'food30' },
              { t:'就在旁边看着，心里也热' } ] },
-    { id:'callhome', day:30, title:'电话亭',
+    { id:'callhome', day:44, title:'电话亭',
       text:'饺子下肚，你想起家里还当你在电子厂上班。公用电话亭的灯在雪里亮着。长途贵，可今晚这个电话不能不打。',
       opts:[ { t:'进去，跟娘说实话（3 块）', need:'money3' },
              { t:'再等等，还是先报喜' } ] }
@@ -3107,6 +3107,7 @@ function storyPick(node, i){
   } else {
     /* 暂缓的选择：结果也写给你，隔天节点还会来 */
     var pass = {
+      wind:'你把这些话记在心里。日子还得一天天过。',
       notice:'你把通知小心折好塞进怀里。认可不够，这话现在开不了口。',
       dinner:'你坐在边上看着，冻红的手揣进袖子。也是过年。',
       callhome:'「娘，都好，厂里加班。」你听见自己声音发飘。挂上电话，雪还在下。'
@@ -3278,6 +3279,11 @@ function modalTap(x, y, held){
     if (modal.data.phase === 'done'){
       r = jobGameBtnRect(p);
       if (inRect(x, y, r.x, r.y, r.w, r.h)){ closeModal(); return; }
+      return;
+    }
+    if (!modal.data.node.opts){
+      r = jobGameBtnRect(p);
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ storyPick(modal.data.node, 0); return; }
       return;
     }
     for (i = 0; i < 2; i++){
@@ -6134,6 +6140,10 @@ function drawStoryPanel(){
     ctx.fillStyle = '#5f8f56';
     wrapDraw(d.result, p.x + 18, y + 8 * UI, p.w - 36, 19 * UI);
     panelButton(jobGameBtnRect(p), '知道了', TICKET.blue);
+    return;
+  }
+  if (!node.opts){
+    panelButton(jobGameBtnRect(p), '记下了', '#5a4a34');
     return;
   }
   for (var i = 0; i < 2; i++){
