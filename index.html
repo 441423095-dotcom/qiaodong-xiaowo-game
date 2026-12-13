@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v9',
+  version: 'v10',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -303,14 +303,20 @@ var CONFIG = {
     {x:2980, y:1040},{x:3060, y:880},{x:3180, y:980}
   ],
 
-  /* 路人配色 */
+  /* 路人配色：按衣服款式分开，颜色差别拉大 */
   npcPalette: [
-    { coat:'#3f4f63', pants:'#2c323b', hat:'#5a4a3a' },
-    { coat:'#6b4a3a', pants:'#3a3d42', hat:'#7a6a52' },
+    { coat:'#6f6b4a', pants:'#3a3f33', hat:'#4a463c' },   /* 军大衣 */
+    { coat:'#4a4a52', pants:'#2c323b', hat:'#3a3a42' },   /* 灰呢子 */
+    { coat:'#8a4a3a', pants:'#3a3230', hat:'#7a4a3a' },   /* 红棉袄 */
+    { coat:'#3f5470', pants:'#2c3038', hat:'#31415a' },   /* 蓝校服 */
+    { coat:'#2f3a4a', pants:'#242a32', hat:'#2f3a4a' },   /* 保安制服 */
+    { coat:'#7a6a52', pants:'#3d4046', hat:'#5b5346' },
     { coat:'#4a5a44', pants:'#33383c', hat:'#4a4038' },
-    { coat:'#7a6a5a', pants:'#3d4046', hat:'#5b5346' },
     { coat:'#5a4a5e', pants:'#2f333a', hat:'#6b5a4a' },
-    { coat:'#8a5a4a', pants:'#3a3a3d', hat:'#7a6a5a' }
+    { coat:'#8a7a5a', pants:'#3a3a3d', hat:'#7a6a5a' },
+    { coat:'#6a4a3a', pants:'#33363b', hat:'#5a4a3a' },
+    { coat:'#5c6a72', pants:'#2f343a', hat:'#4a525a' },
+    { coat:'#7a5a4a', pants:'#3a3330', hat:'#6a4a3a' }
   ],
 
   /* 垃圾桶尺寸档（宽、深、高，单位同世界坐标） */
@@ -793,12 +799,13 @@ function initLayout(){
     }
   }
 
-  /* 6. 路人：走在人行道内侧，不踩进楼里 */
+  /* 6. 路人：走在人行道内侧，不踩进楼里；人少一点，长得不一样 */
   var pal = CONFIG.npcPalette;
+  var pedCount = 0;
   for (i = 0; i < CONFIG.streets.length; i++){
     var st4 = CONFIG.streets[i];
-    var n = st4.peds | 0;
-    if (!n) continue;
+    var busy = st4.peds >= 7 ? 1.0 : 0.62;
+    var n = Math.max(1, Math.min(5, Math.round((st4.peds | 0) * busy * 0.55)));
     var ax = st4.a[0], ay = st4.a[1], ex = st4.b[0], ey = st4.b[1];
     var dx = ex - ax, dy = ey - ay;
     var len = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -806,26 +813,35 @@ function initLayout(){
     for (j = 0; j < n; j++){
       var side = (j % 2 === 0) ? 1 : -1;
       var off = side * (st4.w * 0.4 + rr(-10, 4));
-      var ax2 = ax + nx * off + ux * len * 0.04;
-      var ay2 = ay + ny * off + uy * len * 0.04;
+      var tt0 = 0.06 + (0.88 * (j + rr(0, 0.35))) / n;
+      var ax2 = ax + nx * off + ux * len * tt0;
+      var ay2 = ay + ny * off + uy * len * tt0;
       var bx2 = ax + nx * off + ux * len * 0.96;
       var by2 = ay + ny * off + uy * len * 0.96;
       if (rectHitsBuilding(ax2, ay2, 20, 20, 0)) continue;
       if (rectHitsBuilding(bx2, by2, 20, 20, 0)) continue;
+      var cp = pal[ri(0, pal.length - 1)];
       CONFIG.npcs.push({
         kind: 'walker', ax: ax2, ay: ay2, bx: bx2, by: by2,
         x: ax2, y: ay2, u: rr(0.05, 0.95), dir: (j % 2 ? 1 : -1),
-        speed: rr(34, 62), walkPhase: rr(0, 6.28),
-        pal: pal[(i + j) % pal.length]
+        speed: rr(30, 66), walkPhase: rr(0, 6.28),
+        pal: cp, idx: pedCount++,
+        look: {
+          scale: rr(0.84, 1.16), girth: rr(0.86, 1.18),
+          coat: cp.coat, pants: cp.pants, hat: cp.hat,
+          scarf: rnd() < 0.45 ? shade(cp.coat, 0.34) : null,
+          bag: rnd() < 0.4 ? (rnd() < 0.5 ? '#8a7a5a' : '#c8b48a') : null
+        }
       });
     }
   }
   var idle = CONFIG.idlerSpots;
   for (i = 0; i < idle.length; i++){
+    if (i % 2 === 0) continue;
     if (rectHitsBuilding(idle[i].x, idle[i].y, 18, 18, 2)) continue;
     CONFIG.npcs.push({
       kind: 'idler', ax: idle[i].x, ay: idle[i].y, bx: idle[i].x, by: idle[i].y,
-      x: idle[i].x, y: idle[i].y, u: 0, dir: 1, speed: 0,
+      x: idle[i].x, y: idle[i].y, u: 0, dir: 1, speed: 0, idx: pedCount++,
       walkPhase: rr(0, 6.28), pal: pal[i % pal.length]
     });
   }
@@ -5643,15 +5659,16 @@ function artOval(x, y, rx, ry, color){
 }
 
 function drawWinterPerson(p, player){
-  var gy = p.y * ISO, id = player ? 0 : Math.abs(Math.round(p.ax*.13+p.ay*.07)) % 4;
-  var coat = player ? '#777454' : (id === 1 ? '#574545' : p.pal.coat);
-  var pants = player ? '#495259' : p.pal.pants;
-  var hat = player ? '#514a3d' : p.pal.hat;
+  var gy = p.y * ISO, lk = p.look;
+  var id = player ? 0 : (lk ? (lk.scale > 1.08 ? 1 : (lk.girth > 1.06 ? 2 : 3)) : Math.abs(Math.round(p.ax*.13+p.ay*.07)) % 4);
+  var coat = player ? '#777454' : (lk ? lk.coat : (id === 1 ? '#574545' : p.pal.coat));
+  var pants = player ? '#495259' : (lk ? lk.pants : p.pal.pants);
+  var hat = player ? '#514a3d' : (lk ? lk.hat : p.pal.hat);
   var skin = player ? '#dbab80' : '#cba079';
   var face = player ? p.face : ((p.bx-p.ax)*p.dir < 0 ? -1 : 1);
   var walks = player ? p.moving : p.kind === 'walker';
   var stride = walks ? Math.sin(p.walkPhase*3.2) : 0;
-  var w = CONFIG.hero.w * (player ? 1 : .86), h = CONFIG.hero.h * (player ? 1 : .86);
+  var w = CONFIG.hero.w * (player ? 1 : .86 * (lk ? lk.girth : 1)), h = CONFIG.hero.h * (player ? 1 : .86 * (lk ? lk.scale : 1));
   var hem = player ? -17 : (id === 1 ? -25 : -21), cold = '#343a39';
   artOval(p.x+2,gy+1,w*.51,player?4.5:3.7,'rgba(43,55,58,.30)');
   ctx.save(); ctx.translate(p.x,gy); ctx.scale(face*w/26,h/58);
@@ -5676,6 +5693,8 @@ function drawWinterPerson(p, player){
     if (id !== 2 || player) artOval(hand,-24+stride*arm*2,1.9,2.3,skin);
   }
   artShape([-5,-44,5,-44,10,-40,8.5,-31,9.4,hem,-9,hem,-8.5,-33,-10,-40],coat,'#3c3b32',1.25);
+  if (lk && lk.scarf) fillA(-7.4,-40,14.8,3.4,lk.scarf,1);
+  if (lk && lk.bag) fillA(9,-31,7.4,11,lk.bag,1);
   artShape([-8,-39,-4,-41,-3,hem+1,-8,hem+1],shade(coat,.16));
   artShape([2,-42,8,-40,7,-32,8,hem+1,5,hem+1],shade(coat,-.15));
   lineA(.5,-40,.3,hem+1,'#3d3a31',1,.8);
@@ -6248,9 +6267,12 @@ function render(){
     if (vy < py0 - 340 || vy > py1 + 200) continue;
     pushDraw(vy, 'p', pr);
   }
+  var isNightNow = (function(){ var c = clockNow(); return c.h >= 19 || c.h < 6; })();
   for (i = 0; i < CONFIG.npcs.length; i++){
     var n = CONFIG.npcs[i];
     if (n.x < vx0 - 50 || n.x > vx1 + 50) continue;
+    /* 深夜人少：只留三分之一 */
+    if (isNightNow && (n.idx % 3 !== 0)) continue;
     vy = n.y * iso;
     if (vy < py0 - 160 || vy > py1 + 160) continue;
     pushDraw(vy, 'n', n);
