@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v32',
+  version: 'v33',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3900, margin: 26 },
@@ -430,6 +430,11 @@ var CONFIG = {
     kettleW: { name:'热水瓶', short:'瓶', color:'#4a7a6a', price:4, cat:'tool', wt:1.6, rar:1, ic:'kettle', nest:'kettle2' },
     /* 稀有故事物品：年货礼包（还失主换人情用） */
     newYear: { name:'未拆封年货', short:'货', color:'#b8532f', price:3.5, cat:'story', wt:1.2, rar:3, ic:'box' },
+    /* 营地高级四件：废厂夜市才凑得齐 */
+    ironStove: { name:'铁皮小炉', short:'炉', color:'#5a5a5e', price:9, cat:'mat', wt:3.2, rar:2, ic:'brick', nest:'ironStove' },
+    tent:      { name:'帐篷布', short:'篷', color:'#4a6a5a', price:8, cat:'mat', wt:2.8, rar:2, ic:'sheet', nest:'tent' },
+    springBed: { name:'弹簧床垫', short:'垫', color:'#6a7a8a', price:10, cat:'mat', wt:4.5, rar:2, ic:'mat', nest:'springBed' },
+    boxWarm:   { name:'保温箱小柜', short:'柜', color:'#7a6a8a', price:7, cat:'tool', wt:2.4, rar:1, ic:'box', nest:'boxWarm' },
     /* 第 4 步：分拣台洗出来的 */
     clothC: { name:'洗净的旧衣', short:'衣', color:'#a88a7a', price:3.2, cat:'cloth', wt:0.8, rar:1, ic:'cloth',
               wear:'coat', warm:8, charm:2, dc:'#a88a7a' },
@@ -440,7 +445,7 @@ var CONFIG = {
   drops: {
     residential: { list:['cloth','quilt','board','bottle','paper','book','toy','glass','mug','kettle','shoe','quiltD','kettleW','bedWood'],
                    nest:['mat','faom2'] },
-    shopping:    { list:['bottle','can','paper','radio','tape','watch','bp','battery','bulb','wallet','torch','kettleW'],
+    shopping:    { list:['bottle','can','paper','radio','tape','watch','bp','battery','bulb','wallet','torch','kettleW','boxWarm'],
                    nest:['sheet'] },
     market:      { list:['crate','foam','oil','dish','box','glass','canned','soap','quiltD'],
                    nest:['sheet'] },
@@ -450,9 +455,9 @@ var CONFIG = {
                    nest:['faom2'] },
     park:        { list:['paper','bottle','cloth','book','toy','glass','soap','kettleW'],
                    nest:['mat'] },
-    nightMarket: { list:['canned','dish','oil','can','crate','foam','bun','glove','quiltD','newYear'],
+    nightMarket: { list:['canned','dish','oil','can','crate','foam','bun','glove','quiltD','newYear','tent'],
                    nest:['sheet'] },
-    factory:     { list:['wire','copper','board','nail','brick','battery','bulb','torch','kettle','bedWood','stove','quiltD'],
+    factory:     { list:['wire','copper','board','nail','brick','battery','bulb','torch','kettle','bedWood','stove','quiltD','ironStove','springBed'],
                    nest:['faom2'] }
   },
 
@@ -486,7 +491,11 @@ var CONFIG = {
       { key:'bed',    name:'木板床',     warm:30, tier:'中级（分拣和废厂里凑）' },
       { key:'quilt2', name:'双层棉被',   warm:34, tier:'中级' },
       { key:'stove',  name:'砖头小灶',   warm:26, tier:'中级' },
-      { key:'kettle2',name:'热水瓶暖水袋', warm:18, tier:'中级' }
+      { key:'kettle2',name:'热水瓶暖水袋', warm:18, tier:'中级' },
+      { key:'ironStove', name:'铁皮小炉（自带风门，不闷人）', warm:34, tier:'高级（凑得齐你就是过冬老手）' },
+      { key:'tent',      name:'帐篷布棚子', warm:36, tier:'高级' },
+      { key:'springBed', name:'弹簧床垫',   warm:30, tier:'高级' },
+      { key:'boxWarm',   name:'保温箱小柜', warm:12, tier:'高级' }
     ],
     sleepLines: [
       '雪停了一夜，醒来时桥洞里亮着灰白的光，远处有早班火车的汽笛。',
@@ -1389,7 +1398,8 @@ function newGameState(){
   return {
     money: CONFIG.start.money, food: CONFIG.start.food, health: CONFIG.start.health,
     warmth: CONFIG.start.warmth, mood: CONFIG.start.mood, clean: CONFIG.start.clean,
-    t: 0, bag: [], nest: { mat:0, roof:0, wall:0, bed:0, quilt2:0, stove:0, kettle2:0 }, refill: {},
+    t: 0, bag: [], nest: { mat:0, roof:0, wall:0, bed:0, quilt2:0, stove:0, kettle2:0,
+                           ironStove:0, tent:0, springBed:0, boxWarm:0 }, refill: {},
     wToday: 0, wTomorrow: 1, wDay: 1, ended: 0,
     skills: { scav:0, talk:0, steal:0, lock:0, plan:0, craft:0, body:0, art:0 },
     clothes: { hat:null, coat:null, pants:null, shoes:null, acc:null },
@@ -1456,7 +1466,8 @@ function loadGame(){
     game.mood = o.mood; game.clean = o.clean;
     game.t = o.t || 0;
     game.bag = (o.bag || []).filter(function(id){ return !!CONFIG.items[id]; });
-    game.nest = Object.assign({ mat:0, roof:0, wall:0, bed:0, quilt2:0, stove:0, kettle2:0 }, o.nest || {});
+    game.nest = Object.assign({ mat:0, roof:0, wall:0, bed:0, quilt2:0, stove:0, kettle2:0,
+                                ironStove:0, tent:0, springBed:0, boxWarm:0 }, o.nest || {});
     game.refill = o.refill || {};
     if (typeof o.wToday === 'number') game.wToday = o.wToday;
     if (typeof o.wTomorrow === 'number') game.wTomorrow = o.wTomorrow;
@@ -2075,8 +2086,7 @@ function openNest(){
   modal.data = {};
 }
 /* 第 4 步：给家里写信，贴 5 分邮票；letterT 记的是回信到货的时刻 */
-function openLetter(){
-  if (game.letterT){ showToast('信已经在路上了，到家还有 ' + Math.ceil((game.letterT - game.t) / 1440) + ' 天'); return; }
+function openLetter(){  if (game.letterT){ showToast('信已经在路上了，到家还有 ' + Math.ceil((game.letterT - game.t) / 1440) + ' 天'); return; }
   if (game.money < 0.5){ showToast('邮票钱 5 分都凑不出，先翻两个桶'); return; }
   game.money = Math.round((game.money - 0.5) * 10) / 10;
   game.letterT = game.t + 2880;
@@ -2100,6 +2110,33 @@ function nestInstall(key){
   game.bag.splice(i, 1);
   game.nest[key] = 1;
   showToast('摆上了' + CONFIG.items[id].name + '，保暖 ' + nestWarm());
+}
+/* 第 3 项：布置模式——每件东西一个固定的窝位，点空位装上、点摆上的收起 */
+function openNestPlace(){
+  modal.type = 'nestPlace';
+  modal.data = {};
+}
+function nestUninstall(key){
+  var id = nestItemId(key);
+  if (!id) return;
+  if (game.bag.length >= CONFIG.bagCap){ showToast('背包满了，先卖点东西再收'); return; }
+  game.nest[key] = 0;
+  game.bag.push(id);
+  showToast('收起了' + CONFIG.items[id].name + '，保暖 ' + nestWarm());
+  saveGame();
+}
+/* 固定的窝位：不搞拖放，点一下就摆 */
+var NEST_SLOTS = [
+  { key:'mat',       tag:'垫在最底下' },  { key:'bed',       tag:'木板床居中' },
+  { key:'springBed', tag:'弹簧床垫' },    { key:'stove',     tag:'砖头灶在东头' },
+  { key:'ironStove', tag:'铁皮炉靠墙' },  { key:'roof',      tag:'塑料布封顶' },
+  { key:'tent',      tag:'帐篷布外罩' },  { key:'wall',      tag:'泡沫板挡风' },
+  { key:'quilt2',    tag:'棉被铺双层' },  { key:'kettle2',   tag:'暖水袋床头' },
+  { key:'boxWarm',   tag:'保温箱小柜' }
+];
+function nestPlaceToggle(key){
+  if (game.nest[key]) nestUninstall(key);
+  else nestInstall(key);
 }
 
 function sleepNow(){
@@ -3149,6 +3186,12 @@ function modalTap(x, y, held){
     }
     return;
   }
+  if (modal.type === 'collection'){
+    p = modalPanel(330, 380);
+    cb = closeBtnRect(p);
+    if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
+    return;
+  }
   if (modal.type === 'food'){
     p = modalPanel(340, 380);
     cb = closeBtnRect(p);
@@ -3160,7 +3203,7 @@ function modalTap(x, y, held){
     return;
   }
   if (modal.type === 'nest'){
-    p = modalPanel(340, 500);
+    p = modalPanel(340, 600);
     cb = closeBtnRect(p);
     if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
     for (i = 0; i < CONFIG.nest.parts.length; i++){
@@ -3170,6 +3213,8 @@ function modalTap(x, y, held){
         return;
       }
     }
+    r = { x: p.x + 16, y: p.y + p.h - 150 * UI, w: p.w - 32, h: 40 * UI };
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ openNestPlace(); return; }
     r = { x: p.x + 16, y: p.y + p.h - 104 * UI, w: p.w - 32, h: 40 * UI };
     if (inRect(x, y, r.x, r.y, r.w, r.h)){ openLetter(); return; }
     r = sleepBtnRect(p);
@@ -3449,9 +3494,9 @@ function foodRowRect(p, i){
   return { x: p.x + 16, y: p.y + 74 * UI + i * (h + 8), w: p.w - 32, h: h };
 }
 function nestRowRect(p, i){
-  /* 7 行分两段：初级 3 行、中级 4 行，中间多出一段小标题的空 */
-  var yy = p.y + 78 * UI + i * 40 * UI + (i >= 3 ? 22 * UI : 0);
-  return { x: p.x + 14, y: yy, w: p.w - 28, h: 34 * UI };
+  /* 11 行分三段：初级 3、中级 4、高级 4，行距收紧 */
+  var yy = p.y + 70 * UI + i * 30 * UI + (i >= 3 ? 16 * UI : 0) + (i >= 7 ? 16 * UI : 0);
+  return { x: p.x + 14, y: yy, w: p.w - 28, h: 28 * UI };
 }
 function sleepBtnRect(p){
   return { x: p.x + 16, y: p.y + p.h - 58 * UI, w: p.w - 32, h: 42 * UI };
@@ -5307,6 +5352,7 @@ function drawModal(){
   else if (modal.type === 'phone') drawPhonePanel();
   else if (modal.type === 'itemStory') drawItemStoryPanel();
   else if (modal.type === 'collection') drawCollectionPanel();
+  else if (modal.type === 'nestPlace') drawNestPlacePanel();
   else if (modal.type === 'ending') drawEndingPanel();
   else if (modal.type === 'endCard') drawEndCardPanel();
 }
@@ -5502,7 +5548,7 @@ function drawFoodPanel(){
 }
 
 function drawNestPanel(){
-  var p = modalPanel(340, 500);
+  var p = modalPanel(340, 600);
   panelFrame(p);
   panelTitle(p, '桥洞里的窝');
   panelClose(p);
@@ -5512,7 +5558,7 @@ function drawNestPanel(){
   ctx.font = Math.round(12 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
   ctx.textAlign = 'left';
   ctx.fillStyle = TICKET.muted;
-  ctx.fillText('保暖 ' + nestWarm() + ' / ' + (CONFIG.nest.baseWarm + max), p.x + 16, p.y + 56 * UI);
+  ctx.fillText('保暖 ' + nestWarm() + ' / ' + (CONFIG.nest.baseWarm + max) + '　暖到 120 就能过冬', p.x + 16, p.y + 56 * UI);
   var r, have, tierDrawn = '';
   for (i = 0; i < CONFIG.nest.parts.length; i++){
     part = CONFIG.nest.parts[i];
@@ -5521,7 +5567,8 @@ function drawNestPanel(){
       ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC",sans-serif';
       ctx.fillStyle = TICKET.muted;
       ctx.textAlign = 'left';
-      ctx.fillText(tierDrawn, p.x + 16, p.y + 70 * UI + i * 40 * UI + (i >= 3 ? 22 * UI : 0) - 4 * UI);
+      var ly = p.y + 70 * UI + i * 30 * UI + (i >= 3 ? 16 * UI : 0) + (i >= 7 ? 16 * UI : 0);
+      ctx.fillText(tierDrawn, p.x + 16, ly - 8 * UI);
     }
     have = game.nest[part.key];
     r = nestRowRect(p, i);
@@ -5531,17 +5578,18 @@ function drawNestPanel(){
     ctx.fillStyle = TICKET.ink;
     ctx.font = Math.round(12 * UI) + 'px "PingFang SC",sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(part.name + '　保暖 +' + part.warm, r.x + 12, r.y + r.h / 2);
+    ctx.fillText(part.name + '　+' + part.warm, r.x + 12, r.y + r.h / 2);
     ctx.textAlign = 'right';
     if (have){ ctx.fillStyle = '#425438'; ctx.fillText('已摆上', r.x + r.w - 12, r.y + r.h / 2); }
     else if (game.bag.indexOf(nestItemId(part.key)) >= 0){ ctx.fillStyle = TICKET.red; ctx.fillText('摆上', r.x + r.w - 12, r.y + r.h / 2); }
     else { ctx.fillStyle = TICKET.muted; ctx.fillText('还没捡到', r.x + r.w - 12, r.y + r.h / 2); }
   }
-  panelButton(sleepBtnRect(p), '睡一觉（到明天早上 7 点）', '#5a4a34');
-  /* 写信给家里：等回信 */
+  panelButton({ x: p.x + 16, y: p.y + p.h - 150 * UI, w: p.w - 32, h: 40 * UI },
+    '布置模式（每件东西都有固定的窝）', '#3f5560');
   panelButton({ x: p.x + 16, y: p.y + p.h - 104 * UI, w: p.w - 32, h: 40 * UI },
     game.letterT ? '信在路上，还差 ' + Math.max(1, Math.ceil((game.letterT - game.t) / 1440)) + ' 天'
                  : '写信给家里（邮票 5 分，回信 ' + (game.letterN || 0) + ' 封）', '#3f5560');
+  panelButton(sleepBtnRect(p), '睡一觉（到明天早上 7 点）', '#5a4a34');
 }
 
 function drawTalkPanel(){
@@ -6146,8 +6194,7 @@ function drawItemStoryPanel(){
 }
 
 function drawCollectionPanel(){
-  var p = modalPanel(330, 380);
-  panelFrame(p);
+  var p = modalPanel(330, 380);  panelFrame(p);
   panelTitle(p, '图鉴 · 稀有物件');
   panelClose(p);
   ctx.textBaseline = 'middle';
@@ -6183,6 +6230,51 @@ function drawCollectionPanel(){
   ctx.fillStyle = game.flags.collector ? '#425438' : TICKET.muted;
   ctx.font = Math.round(11 * UI) + 'px "PingFang SC",sans-serif';
   ctx.fillText(game.flags.collector ? '一套集齐了：卖货一律 +5%' : '集齐一套（5 件），卖货 +5%', p.x + 16, p.y + p.h - 22 * UI, p.w - 32);
+}
+
+/* ---------------- 绘制层：布置模式（固定窝位，不搞拖放） ---------------- */
+function drawNestPlacePanel(){
+  var p = modalPanel(340, 470);
+  panelFrame(p);
+  panelTitle(p, '布置模式 · 桥洞');
+  panelClose(p);
+  ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = TICKET.muted;
+  ctx.fillText('每件东西都有自己固定的窝位。点摆上的收起，点空位装上背包里的。', p.x + 16, p.y + 44 * UI, p.w - 32);
+  var r, key, itemId, have, tag, i;
+  for (i = 0; i < NEST_SLOTS.length; i++){
+    key = NEST_SLOTS[i].key; tag = NEST_SLOTS[i].tag;
+    var col = i % 4, row = Math.floor(i / 4);
+    var x = p.x + 20 + col * 76, y = p.y + 64 * UI + row * 116 * UI;
+    itemId = nestItemId(key);
+    have = !!game.nest[key];
+    if (have){
+      fillA(x, y, 64, 64, '#c7cdaf', 1);
+      drawItemCell(itemId, x + 6, y + 4, 52, false);
+      ctx.fillStyle = '#425438';
+    } else {
+      fillA(x, y, 64, 64, '#e4d7b4', 1);
+      ctx.strokeStyle = '#a08a62'; ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 4]);
+      ctx.strokeRect(x + 2, y + 2, 60, 60);
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#8a7550';
+      ctx.font = Math.round(18 * UI) + 'px "PingFang SC",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('空', x + 32, y + 28);
+    }
+    ctx.fillStyle = have ? '#425438' : '#6a5a44';
+    ctx.font = Math.round(9.5 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(CONFIG.nest.parts.filter(function(pp){ return pp.key === key; })[0].name.split('（')[0], x + 32, y + 76, 74);
+    ctx.fillStyle = TICKET.muted;
+    ctx.fillText(tag, x + 32, y + 90, 74);
+  }
+  ctx.textAlign = 'left';
+  ctx.fillStyle = TICKET.muted;
+  ctx.fillText('收起的东西退回背包，保暖跟着变。', p.x + 16, p.y + p.h - 18 * UI, p.w - 32);
 }
 
 function drawFavPanel(){
@@ -10097,7 +10189,8 @@ window.__t = {
   openMenu: openMenu, openStory: openStory, storyPick: storyPick, openPhoneCall: openPhoneCall,
   phoneCall: phoneCall, maxFav: maxFav, openLetter: openLetter,
   openItemStory: openItemStory, itemStoryPick: itemStoryPick, openCollection: openCollection,
-  takeItem: takeItem
+  takeItem: takeItem, openNestPlace: openNestPlace, nestPlaceToggle: nestPlaceToggle,
+  nestUninstall: nestUninstall
 };
 
 boot();
