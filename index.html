@@ -1353,6 +1353,26 @@ function updateGame(dt){
   /* 攒够 600，开春了：三选一 */
   if (!game.ended && game.money >= CONFIG.ending.money && !modal.type) openEnding();
 
+  /* 老乡还钱、彩票开奖：到点自动兑现 */
+  if (game.flags.loan && game.t >= game.flags.loan){
+    game.flags.loan = 0;
+    giveMoney(3);
+    game.mood = clamp(game.mood + 5, 0, 100);
+    showToast('老乡追上来还了 3 块：「兄弟，说话算话。」');
+  }
+  if (game.flags.lottery && game.t >= game.flags.lottery){
+    game.flags.lottery = 0;
+    var roll = rnd();
+    if (roll < 0.62) showToast('开奖了：没中。就说不该惦记这个。');
+    else if (roll < 0.95){ giveMoney(25); showToast('半张彩票真中了 25 块。'); }
+    else { giveMoney(120); showToast('半张彩票中了 120 块！街坊都说邪门。'); }
+  }
+  /* 随机事件：隔几个钟头冒一个，选项都有后果 */
+  if (game.t >= (game.evT || 640) && !game.ended){
+    game.evT = game.t + ri(360, 620);
+    openEvent();
+  }
+
   saveTimer += dt;
   if (saveTimer > 3){ saveTimer = 0; saveGame(); }
 }
@@ -1933,6 +1953,7 @@ function openJob(job){
   }
   if (job.game){
     modal.type = 'jobgame';
+    modal.data = {};
     /* 撬锁/手艺越熟，绿区越宽 */
     jobG = { job:job, round:0, hits:0, pos:0, dir:1,
       zoneW: Math.max(8, 15 - skillLv(job.game.skill) * 1.1),
@@ -1969,9 +1990,9 @@ function doJob(){
 /* 小游戏结算：一筐一判断 */
 function jobGameTap(){
   var g = jobG;
-  if (!g || !modal.data) return;
+  if (!g) return;
   if (g.done){ closeModal(); return; }
-  var ok = Math.abs(g.pos - 50) <= g.zoneW;
+  var ok = Math.abs(g.pos - g.zoneC) <= g.zoneW;
   if (ok){ g.hits++; g.msg = '接住了！'; skillGain(g.job.game.skill, 1); }
   else g.msg = '脱手了，摔一筐。';
   g.round++;
@@ -2579,6 +2600,62 @@ function modalTap(x, y, held){
     }
     return;
   }
+  if (modal.type === 'jobgame'){
+    p = modalPanel(330, 330);
+    cb = closeBtnRect(p);
+    if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
+    if (jobG && jobG.done){
+      r = jobGameBtnRect(p);
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ closeModal(); return; }
+      return;
+    }
+    r = jobGameBarRect(p);
+    if (inRect(x, y, r.x - 12, r.y - 18, r.w + 24, r.h + 36)){ jobGameTap(); return; }
+    r = jobGameBtnRect(p);
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ jobGameTap(); return; }
+    return;
+  }
+  if (modal.type === 'haggle'){
+    p = modalPanel(330, 380);
+    cb = closeBtnRect(p);
+    if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
+    if (modal.data.done){
+      r = jobGameBtnRect(p);
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ haggleClose(); return; }
+      return;
+    }
+    for (i = 0; i < 3; i++){
+      r = haggleRowRect(p, i);
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ hagglePick(i); return; }
+    }
+    return;
+  }
+  if (modal.type === 'sort'){
+    p = modalPanel(330, 420);
+    cb = closeBtnRect(p);
+    if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
+    var srows = buildSortRows();
+    for (i = 0; i < srows.length; i++){
+      r = sortRowRect(p, i);
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ sortDo(srows[i].mode, srows[i].li); return; }
+    }
+    return;
+  }
+  if (modal.type === 'event'){
+    p = modalPanel(330, 400);
+    cb = closeBtnRect(p);
+    if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
+    if (modal.data.phase === 'done'){
+      r = jobGameBtnRect(p);
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ closeModal(); return; }
+      return;
+    }
+    for (i = 0; i < 2; i++){
+      r = eventBtnRect(p, i);
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ eventPick(i); return; }
+    }
+    return;
+  }
   if (modal.type === 'fav'){
     p = modalPanel(330, 400);
     cb = closeBtnRect(p);
@@ -2710,6 +2787,37 @@ function questBtnRect(p){
 }
 function questRowRect(p, i){
   return { x: p.x + 16, y: p.y + 56 * UI + i * 56 * UI, w: p.w - 32, h: 46 * UI };
+}
+function jobGameBarRect(p){
+  return { x: p.x + 26, y: p.y + p.h - 156 * UI, w: p.w - 52, h: 24 * UI };
+}
+function jobGameBtnRect(p){
+  return { x: p.x + 20, y: p.y + p.h - 58 * UI, w: p.w - 40, h: 42 * UI };
+}
+function haggleRowRect(p, i){
+  return { x: p.x + 16, y: p.y + 108 * UI + i * 46 * UI, w: p.w - 32, h: 38 * UI };
+}
+function eventBtnRect(p, i){
+  return { x: p.x + 18, y: p.y + 148 * UI + i * 52 * UI, w: p.w - 36, h: 42 * UI };
+}
+function sortList(mode){
+  var out = [], i;
+  for (i = 0; i < game.bag.length; i++){
+    var id = game.bag[i];
+    if (mode === 'wash' && (id === 'cloth' || id === 'quilt')) out.push(i);
+    if (mode === 'crack' && (id === 'radio' || id === 'torch')) out.push(i);
+  }
+  return out;
+}
+/* 分拣台能办的事：画和点按共用同一份，免得对不上 */
+function buildSortRows(){
+  var rows = [], wash = sortList('wash'), crack = sortList('crack'), i;
+  for (i = 0; i < wash.length && i < 4; i++) rows.push({ mode:'wash', li:i, id:game.bag[wash[i]] });
+  for (i = 0; i < crack.length && i < 3; i++) rows.push({ mode:'crack', li:i, id:game.bag[crack[i]] });
+  return rows;
+}
+function sortRowRect(p, i){
+  return { x: p.x + 14, y: p.y + 66 * UI + i * 40 * UI, w: p.w - 28, h: 34 * UI };
 }
 function confirmBtnRect(p, i){
   var w = (p.w - 52) / 2;
@@ -4499,6 +4607,10 @@ function drawModal(){
   else if (modal.type === 'caught') drawCaughtPanel();
   else if (modal.type === 'quest') drawQuestPanel();
   else if (modal.type === 'questList') drawQuestListPanel();
+  else if (modal.type === 'jobgame') drawJobGamePanel();
+  else if (modal.type === 'haggle') drawHagglePanel();
+  else if (modal.type === 'sort') drawSortPanel();
+  else if (modal.type === 'event') drawEventPanel();
   else if (modal.type === 'ending') drawEndingPanel();
   else if (modal.type === 'endCard') drawEndCardPanel();
 }
@@ -5102,6 +5214,148 @@ function drawCaughtPanel(){
   for (var i = 0; i < 3; i++){
     panelButton({ x: p.x + 18, y: p.y + 96 * UI + i * 52 * UI, w: p.w - 36, h: 42 * UI }, names[i], colors[i]);
   }
+}
+
+/* ---------------- 绘制层：第 4 步的四个弹窗 ---------------- */
+/* 零工小游戏：菜筐/碗在滑条上，落绿区接住 */
+function drawJobGamePanel(){
+  var p = modalPanel(330, 330);
+  var g = jobG, jb = g.job;
+  panelFrame(p);
+  panelTitle(p, jb.name);
+  panelClose(p);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = TICKET.ink;
+  ctx.font = Math.round(12 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillText(jb.game.tip, p.x + 18, p.y + 56 * UI, p.w - 36);
+  ctx.fillStyle = TICKET.muted;
+  ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillText('第 ' + Math.min(g.round + 1, jb.game.rounds) + ' / ' + jb.game.rounds + ' 趟 · 接住越多工钱越高', p.x + 18, p.y + 78 * UI, p.w - 36);
+  /* 滑条：绿区 + 游标 */
+  var r = jobGameBarRect(p);
+  fillA(r.x, r.y, r.w, r.h, '#d8ccb0', 1);
+  var zw = Math.max(8, g.zoneW * 2 * r.w / 100);
+  var zx = r.x + (g.zoneC - g.zoneW) * r.w / 100;
+  fillA(zx, r.y + 1, zw, r.h - 2, '#5f8f56', 1);
+  var px = r.x + clamp(g.pos, 0, 100) * r.w / 100;
+  ctx.strokeStyle = '#2b2520'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(px, r.y - 7); ctx.lineTo(px, r.y + r.h + 7); ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = g.msg && g.msg.indexOf('脱手') >= 0 ? '#a03a2c' : TICKET.muted;
+  ctx.font = Math.round(11 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillText(g.msg || '看准了点一下', p.x + p.w / 2, r.y + r.h + 24 * UI, p.w - 36);
+  panelButton(jobGameBtnRect(p), g.done ? '收工（挣了 ' + g.pay + ' 元）' : '接！', g.done ? '#4a4638' : '#5a4a34');
+}
+
+/* 夜市摆摊：三个顾客，一人一还价 */
+function drawHagglePanel(){
+  var p = modalPanel(330, 380);
+  var d = modal.data;
+  panelFrame(p);
+  panelTitle(p, '夜市摆摊');
+  panelClose(p);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  if (d.done){
+    ctx.fillStyle = TICKET.ink;
+    ctx.font = Math.round(12 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillText('收摊了。卖出 ' + d.sold + ' 件，挣了 ' + d.earn + ' 元。', p.x + 18, p.y + 60 * UI, p.w - 36);
+    panelButton(jobGameBtnRect(p), '收工', '#4a4638');
+    return;
+  }
+  var it = CONFIG.items[game.bag[0]];
+  drawItemCell(game.bag[0], p.x + 20, p.y + 46 * UI, 44 * UI, true);
+  ctx.fillStyle = TICKET.ink;
+  ctx.font = Math.round(12 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillText('顾客拿起' + it.name + '看了半天', p.x + 78, p.y + 58 * UI, p.w - 96);
+  ctx.fillStyle = TICKET.red;
+  ctx.fillText('开价 ' + d.offer.toFixed(1) + ' 元', p.x + 78, p.y + 80 * UI, p.w - 96);
+  var names = ['「您识货，这成色难得」', '咬住价，不松口', '先不卖了，看下一位'];
+  var cols = ['#5a4a34', '#3f5560', '#6b6350'];
+  for (var i = 0; i < 3; i++){
+    panelButton(haggleRowRect(p, i), names[i], cols[i]);
+  }
+  if (d.msg){
+    ctx.textAlign = 'center';
+    ctx.fillStyle = TICKET.muted;
+    ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillText(d.msg, p.x + p.w / 2, p.y + p.h - 60 * UI, p.w - 36);
+  }
+}
+
+/* 分拣台：洗旧衣、拆电器 */
+function drawSortPanel(){
+  var p = modalPanel(330, 420);
+  var d = modal.data, rows = buildSortRows(), i, r;
+  panelFrame(p);
+  panelTitle(p, '分拣台');
+  panelClose(p);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = TICKET.muted;
+  ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillText('洗过的衣裳、拆开的零件，都比整机值钱', p.x + 18, p.y + 44 * UI, p.w - 36);
+  if (!rows.length){
+    ctx.fillStyle = TICKET.ink;
+    ctx.font = Math.round(12 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillText('背包里没有能洗能拆的，先去翻桶。', p.x + 18, p.y + 80 * UI, p.w - 36);
+  }
+  for (i = 0; i < rows.length; i++){
+    r = sortRowRect(p, i);
+    fillA(r.x, r.y, r.w, r.h, i % 2 ? '#e2d3ae' : TICKET.row, 1);
+    drawItemCell(rows[i].id, r.x + 5, r.y + 4, 26 * UI, false);
+    var it = CONFIG.items[rows[i].id];
+    ctx.fillStyle = TICKET.ink;
+    ctx.font = Math.round(11.5 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillText((rows[i].mode === 'wash' ? '搓洗 ' : '拆解 ') + it.name +
+      ' → ' + (rows[i].mode === 'wash'
+        ? (rows[i].id === 'cloth' ? '洗净的旧衣' : '晒过的棉被')
+        : (rows[i].id === 'radio' ? '铜线电池铁丝' : '铁丝电池灯泡')),
+      r.x + 40, r.y + r.h / 2, r.w - 48);
+  }
+  if (d.msg){
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#5f8f56';
+    ctx.font = Math.round(11 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillText(d.msg, p.x + p.w / 2, p.y + p.h - 26 * UI, p.w - 36);
+  }
+}
+
+/* 随机事件：一句引子，两个选项 */
+function drawEventPanel(){
+  var p = modalPanel(330, 400);
+  var d = modal.data, ev = d.ev;
+  panelFrame(p);
+  panelTitle(p, ev.name);
+  panelClose(p);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.font = Math.round(12 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+  var y = wrapDraw(ev.text, p.x + 18, p.y + 56 * UI, p.w - 36, 20 * UI);
+  if (d.phase === 'done'){
+    ctx.fillStyle = '#5f8f56';
+    wrapDraw(d.result, p.x + 18, y + 10 * UI, p.w - 36, 20 * UI);
+    panelButton(jobGameBtnRect(p), '知道了', TICKET.blue);
+    return;
+  }
+  panelButton(eventBtnRect(p, 0), ev.a, '#5a4a34');
+  panelButton(eventBtnRect(p, 1), ev.b, '#3f5560');
+}
+
+/* 长句拆行，返回最后一行的 y */
+function wrapDraw(text, x, y, maxW, lh){
+  var line = '', i;
+  for (i = 0; i < text.length; i++){
+    var test = line + text[i];
+    if (ctx.measureText(test).width > maxW && line){
+      ctx.fillStyle = ctx.fillStyle;
+      ctx.fillText(line, x, y, maxW);
+      line = text[i]; y += lh;
+    } else line = test;
+  }
+  if (line) ctx.fillText(line, x, y, maxW);
+  return y;
 }
 
 function drawFavPanel(){
@@ -8073,6 +8327,12 @@ function updateQte(dt){
     if (qte.pos > 100){ qte.pos = 100; qte.dir = -1; }
     if (qte.pos < 0){ qte.pos = 0; qte.dir = 1; }
   }
+  /* 零工小游戏的游标：越熟练绿区越宽、速度不变 */
+  if (modal.type === 'jobgame' && jobG && !jobG.done){
+    jobG.pos += jobG.job.game.speed * dt;
+    if (jobG.pos > 100){ jobG.pos = 100; jobG.dir = -1; }
+    if (jobG.pos < 0){ jobG.pos = 0; jobG.dir = 1; }
+  }
 }
 
 /* 键盘（方便电脑上试） */
@@ -8772,7 +9032,10 @@ window.__t = {
   skillLv: skillLv, openModalType: function(t){ modal.type = t; modal.data = {}; },
   openQuest: openQuest, questAdvance: questAdvance, questGoalState: questGoalState,
   sellValue: sellValue, bagCount: bagCount, bagCountCat: bagCountCat, giveItem: giveItem,
-  openCaught: openCaught, favAdd: favAdd
+  openCaught: openCaught, favAdd: favAdd,
+  openEvent: openEvent, eventPick: eventPick, openSort: openSort, sortDo: sortDo,
+  pressHaggle: pressHaggle, hagglePick: hagglePick, openJob: openJob, jobGameTap: jobGameTap,
+  jobG: function(){ return jobG; }
 };
 
 boot();
