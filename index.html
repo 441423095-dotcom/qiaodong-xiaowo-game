@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v17',
+  version: 'v18',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -586,6 +586,94 @@ var CONFIG = {
     { id:'factory', name:'下岗工人' }
   ],
 
+  /* 第二期第 3 步下：四条任务线的固定 NPC，各守各的地盘，不走路 */
+  questNpcs: [
+    { id:'liu', name:'刘婶',  role:'拾荒的',   where:'桥洞下',     x:1230, y:3140,
+      coat:'#7a6a5a', pants:'#3d4046', hat:'#5b5346', scarf:'#a89a8a', scale:0.95, girth:1.02 },
+    { id:'ma',  name:'老马',  role:'废品站',   where:'回收站旁',   x:2960, y:2530,
+      coat:'#4a5a44', pants:'#33383c', hat:'#3a3f38', scale:1.0,  girth:1.12 },
+    { id:'may', name:'阿May', role:'夜市摆摊', where:'夜市',       x:3540, y:2990,
+      coat:'#8a4a5a', pants:'#3a3330', hat:'#6a4a3a', scarf:'#c88a8a', scale:0.92, girth:0.9 },
+    { id:'hu',  name:'小胡',  role:'保安',     where:'车站广场',   x:940,  y:1340,
+      coat:'#2f3a4a', pants:'#242a32', hat:'#2f3a4a', scale:1.0,  girth:0.95 }
+  ],
+
+  /* 四条任务线：每人 3 步，每步跟玩法挂钩，做完有实在好处 */
+  quests: {
+    liu: {
+      where:'桥洞下',
+      idle:'去忙吧，桶该翻就翻。',
+      steps:[
+        { say:['新来的？在桥洞底下住？','拾荒有规矩：几点翻桶、哪个箱别碰，都有数。','跟我干两天就会了。'],
+          kind:'dump3', goal:'翻 3 个垃圾桶',
+          done:['手脚挺利索。','居民区的桶出衣服棉被，菜市场的出菜筐。','往后桥洞这片，你也有份。'],
+          reward:'拾荒经验 +30 · 桥洞认可 +5' },
+        { say:['翻着的东西别攒着，会发霉。','旧衣服棉被我收，给你外头拿不到的价。'],
+          kind:'giveCloth3', goal:'送她 3 件旧衣（旧衣服/棉被/胶鞋都算）',
+          done:['哎，这就对了。','往后旧衣服都留给我，一倍半收。'],
+          reward:'刘婶成了固定买家：旧衣类多卖五成' },
+        { say:['闺女从广东来信了，厂里挺好。','就是想娘，三年没回来了。'],
+          kind:'visit', goal:'过些天再来看她一趟',
+          done:['这床棉被你拿着，桥洞冷。','冬天还长，把日子过稳当点。'],
+          reward:'得棉被一床 · 桥洞认可 +10' }
+      ]
+    },
+    ma: {
+      where:'回收站旁',
+      idle:'有货就拿过来，别处给不了这个价。',
+      steps:[
+        { say:['秤上让你一让，是行规。','想拿实在价？先给我送 5 件货来。'],
+          kind:'sold5', goal:'卖给他 5 件货（卖废品就行）',
+          done:['行，是个实诚人。','往后我这秤，给你高一成半。'],
+          reward:'老马给实在价：卖废品一律 +15%' },
+        { say:['铜线电机是好货，别当废铁称。','拿来 2 根铜线，我给你订单价。'],
+          kind:'copper2', goal:'给他 2 根铜线',
+          done:['好铜。','往后铜线、收音机、手电筒，我这儿都翻倍收。'],
+          reward:'老马下订单：铜线收音机手电筒翻倍 · +8 元定金' },
+        { say:['听说这院子要拆。','你去求厂里的人，帮我作个证。'],
+          kind:'factory15', goal:'厂里认可到 15 再来',
+          done:['成了？好，好。','这点钱你拿着，往后货先紧着我。'],
+          reward:'+10 元谢礼 · 厂里认可 +10' }
+      ]
+    },
+    may: {
+      where:'夜市',
+      idle:'晚上来夜市，热闹。',
+      steps:[
+        { say:['后生，帮我守一晚摊呗？','我回去给孩子做饭。'],
+          kind:'night', goal:'帮她守一晚摊（约 2 小时）',
+          done:['今晚吆喝得不错。','这 6 块你拿着，算工钱。'],
+          reward:'+6 元 · 夜市认可 +8 · 才艺经验 +20' },
+        { say:['摆摊得会说话。','拿 2 件像样的旧货来，我教你开价。'],
+          kind:'giveOld2', goal:'给她 2 件旧货（磁带旧书玩具收音机）',
+          done:['记住：先夸货，再让价，别一口答应。','就你这嘴，练练能行。'],
+          reward:'谈判经验 +30 · 夜市认可 +5' },
+        { say:['三哥又来收摊位钱了，一个月 10 块。','我这几天周转不开……'],
+          kind:'pay10', goal:'替她垫 10 块摊位钱',
+          done:['这怎么好意思。','往后我这摊你随时来，分成多给你三成。'],
+          reward:'夜市活工钱 +30% · 夜市认可 +12 · 站前 -3' }
+      ]
+    },
+    hu: {
+      where:'车站广场',
+      idle:'别在广场上瞎晃，说了你多少回了。',
+      steps:[
+        { say:['站前不许摆摊，你知道吧？','值班的伙计手都裂了，借副手套。'],
+          kind:'glove1', goal:'送他 1 副手套',
+          done:['行，你这人懂事儿。','以后站前我睁一只眼。'],
+          reward:'站前认可 +6 · 桥洞 -2' },
+        { say:['寒潮要来，夜里冻死人。','给我弄 3 个煤球，值班室生个炉子。'],
+          kind:'coal3', goal:'送他 3 个煤球',
+          done:['妥了。','寒潮夜你们那些人，我就当没看见。'],
+          reward:'寒潮夜不赶你 · 站前认可 +10' },
+        { say:['队里发了个 BP 机，我用不着。','15 块，便宜你。'],
+          kind:'buyBp', goal:'花 15 块买他的 BP 机',
+          done:['拿好了，别丢。','桥洞那边的说你了，自己掂量。'],
+          reward:'得 BP 机 · 站前认可 +8 · 桥洞 -4' }
+      ]
+    }
+  },
+
   saveKey: 'qiaodong.save.v1',
 
   /* 由 initLayout 填好，绘制层只读这些 */
@@ -954,6 +1042,22 @@ function initLayout(){
     else if (pr.type === 'tree') obstacles.push({ x: pr.x, y: pr.y, w: 20, d: 16 });
     else if (pr.type === 'phone') obstacles.push({ x: pr.x, y: pr.y, w: 30, d: 18 });
   }
+
+  /* 8. 任务线 NPC：站在自己的地盘，被楼挡住就往下挪，直到站得下 */
+  for (i = 0; i < CONFIG.questNpcs.length; i++){
+    var qn0 = CONFIG.questNpcs[i];
+    var tries = 0;
+    while (hitsObstacle(qn0.x, qn0.y) && tries < 8){ qn0.y += 46; tries++; }
+    qn0.kind = 'idler';
+    qn0.ax = qn0.x; qn0.ay = qn0.y; qn0.bx = qn0.x + 1; qn0.by = qn0.y;
+    qn0.dir = 1; qn0.face = 1; qn0.u = 0; qn0.speed = 0; qn0.idx = 0;
+    qn0.walkPhase = rr(0, 6.28);
+    qn0.look = {
+      scale: qn0.scale || 1, girth: qn0.girth || 1,
+      coat: qn0.coat, pants: qn0.pants, hat: qn0.hat,
+      scarf: qn0.scarf || null, bag: null
+    };
+  }
 }
 
 /* ---------------- 主角移动与碰撞 ---------------- */
@@ -1048,7 +1152,10 @@ function newGameState(){
     clothes: { hat:null, coat:null, pants:null, shoes:null, acc:null },
     stink: 0,
     fav: { bridge:0, station:0, night:0, factory:0 },
-    heat: 0
+    heat: 0,
+    quests: { liu:0, ma:0, may:0, hu:0 },
+    ctr: { dump:0, dumpArm:0, maSold:0, maArm:0 },
+    flags: { liuBuyer:0, maFair:0, maOrder:0, mayStall:0, huCold:0 }
   };
 }
 
@@ -1078,7 +1185,8 @@ function saveGame(){
       nest:game.nest, refill:game.refill, x:hero.x, y:hero.y,
       wToday:game.wToday, wTomorrow:game.wTomorrow, wDay:game.wDay, ended:game.ended,
       skills:game.skills, clothes:game.clothes, stink:game.stink,
-      fav:game.fav, heat:game.heat
+      fav:game.fav, heat:game.heat,
+      quests:game.quests, ctr:game.ctr, flags:game.flags
     }));
   } catch(e){}
 }
@@ -1106,6 +1214,9 @@ function loadGame(){
     if (typeof o.stink === 'number') game.stink = o.stink;
     if (o.fav) for (var fk in game.fav) if (typeof o.fav[fk] === 'number') game.fav[fk] = o.fav[fk];
     if (typeof o.heat === 'number') game.heat = o.heat;
+    if (o.quests) for (var qk in game.quests) if (typeof o.quests[qk] === 'number') game.quests[qk] = o.quests[qk];
+    if (o.ctr) for (var ck in game.ctr) if (typeof o.ctr[ck] === 'number') game.ctr[ck] = o.ctr[ck];
+    if (o.flags) for (var fl in game.flags) if (typeof o.flags[fl] === 'number') game.flags[fl] = o.flags[fl];
     if (typeof o.x === 'number' && typeof o.y === 'number'){
       hero.x = o.x; hero.y = o.y;
     }
@@ -1325,6 +1436,17 @@ function findTarget(){
     bestD = dist;
     best = { kind:'dumpster', label:'翻找', obj:d };
   }
+  /* 任务线的人：走近按钮变成「找刘婶」这些，一样认最近、认视线 */
+  for (i = 0; i < CONFIG.questNpcs.length; i++){
+    var qn = CONFIG.questNpcs[i];
+    dx = qn.x - hero.x; dy = qn.y - hero.y; d2 = dx * dx + dy * dy;
+    if (d2 > r2) continue;
+    dist = Math.sqrt(d2);
+    if (dist - 6 >= bestD) continue;
+    if (!seesPoint(qn.x, qn.y)) continue;
+    bestD = dist - 6;
+    best = { kind:'quest', label:'找' + qn.name, obj:qn };
+  }
   /* 路人：中心距离 + 视线不被楼挡，最近的才算 */
   for (i = 0; i < CONFIG.npcs.length; i++){
     var n = CONFIG.npcs[i];
@@ -1351,6 +1473,7 @@ function pressInteract(){
   else if (t.kind === 'nest') openNest();
   else if (t.kind === 'job') openJob(t.obj);
   else if (t.kind === 'lock') openLock(t.obj);
+  else if (t.kind === 'quest') openQuest(t.obj);
 }
 
 function showToast(text){
@@ -1511,6 +1634,7 @@ function checkDumpsterDone(){
   if (m.opened >= m.total && !m.done){
     m.done = 1;
     game.refill[m.idx] = game.t + CONFIG.dumpsterLoot.refillMinutes;
+    game.ctr.dump = (game.ctr.dump || 0) + 1;
     showToast('这个桶翻完了，' + Math.round(CONFIG.dumpsterLoot.refillMinutes) + ' 分钟后才有新货');
   }
 }
@@ -1522,9 +1646,24 @@ function openRecycle(){
   modal.data = {};
 }
 
+/* 卖价：老马实在价、刘婶固定买家、老马订单，都在这里算 */
+function sellValue(){
+  var raw = 0, cloth = 0, order = 0, i, id, it;
+  for (i = 0; i < game.bag.length; i++){
+    id = game.bag[i]; it = CONFIG.items[id];
+    if (!it) continue;
+    raw += it.price;
+    if (game.flags.liuBuyer && it.cat === 'cloth') cloth += it.price * 0.5;
+    if (game.flags.maOrder && (id === 'copper' || id === 'radio' || id === 'torch')) order += it.price;
+  }
+  if (game.flags.maFair) raw *= 1.15;
+  return Math.round((raw + cloth + order) * 10) / 10;
+}
+
 function sellAll(){
-  var v = bagValue();
+  var v = sellValue();
   game.money = Math.round((game.money + v) * 10) / 10;
+  game.ctr.maSold = (game.ctr.maSold || 0) + game.bag.length;
   game.bag = [];
   favAdd('bridge', 1);
   showToast('卖了 ' + v + ' 元，现在有 ' + game.money + ' 元');
@@ -1737,6 +1876,8 @@ function doJob(){
   if (!d || !d.job) return;
   var jb = d.job;
   var pay = rrInt(jb.pay);
+  /* 阿May 摊位分成：夜市活工钱 +30% */
+  if (jb.kind === 'vend' && game.flags.mayStall) pay = Math.round(pay * 1.3);
   skillGain('body', 3);
   favAdd('factory', 2);
   game.t += jb.minutes;
@@ -1887,9 +2028,15 @@ function favAdd(id, n){
 }
 
 function openCaught(n){
+  var coldId = (CONFIG.weather.kinds[game.wToday] || {}).id;
   modal.type = 'caught';
-  modal.data = { npc: n, say: '他一把抓住你手腕：干啥呢！', result: '' };
-  game.heat = clamp(game.heat + 10, 0, 100);
+  /* 小胡线做完：寒潮夜里他睁一只眼闭一只眼 */
+  if (game.flags.huCold && coldId === 'cold' && Math.random() < 0.55){
+    modal.data = { npc:n, say:'', result:'小胡认得你，摆摆手：寒潮夜，都进屋去，别让我再看见。' };
+    return;
+  }
+  modal.data = { npc:n, say:'他一把抓住你手腕：干啥呢！', result:'' };
+  game.heat = clamp(game.heat + (game.flags.huCold ? 5 : 10), 0, 100);
 }
 
 function caughtPick(i){
@@ -1922,6 +2069,173 @@ function caughtPick(i){
     }
   }
   favAdd('bridge', -4);
+  saveGame();
+}
+
+/* ---------------- 逻辑层：四条任务线 ---------------- */
+function favName(id){
+  var f = CONFIG.favs.filter(function(x){ return x.id === id; })[0];
+  return f ? f.name : id;
+}
+function bagCount(id){
+  var n = 0, i;
+  for (i = 0; i < game.bag.length; i++) if (game.bag[i] === id) n++;
+  return n;
+}
+function bagCountCat(cat){
+  var n = 0, i;
+  for (i = 0; i < game.bag.length; i++){
+    var it = CONFIG.items[game.bag[i]];
+    if (it && it.cat === cat) n++;
+  }
+  return n;
+}
+function takeBagAt(i){ game.bag.splice(i, 1); }
+function takeFromBag(id, n){
+  var got = 0, i;
+  for (i = game.bag.length - 1; i >= 0 && got < n; i--){
+    if (game.bag[i] === id){ takeBagAt(i); got++; }
+  }
+  return got;
+}
+function takeFromBagCat(cat, n){
+  var got = 0, i;
+  for (i = game.bag.length - 1; i >= 0 && got < n; i--){
+    var it = CONFIG.items[game.bag[i]];
+    if (it && it.cat === cat){ takeBagAt(i); got++; }
+  }
+  return got;
+}
+function takeFromList(list, n){
+  var got = 0, i, k;
+  for (i = game.bag.length - 1; i >= 0 && got < n; i--){
+    for (k = 0; k < list.length; k++){
+      if (game.bag[i] === list[k]){ takeBagAt(i); got++; break; }
+    }
+  }
+  return got;
+}
+function giveItem(id){
+  var it = CONFIG.items[id];
+  if (!it) return;
+  if (game.bag.length < CONFIG.bagCap){ game.bag.push(id); showToast('得到' + it.name); }
+  else {
+    game.money = Math.round((game.money + it.price) * 10) / 10;
+    showToast('背包满了，' + it.name + '折了 ' + it.price + ' 元');
+  }
+}
+function giveMoney(n){ game.money = Math.round((game.money + n) * 10) / 10; }
+
+/* 每步任务的完成条件，读当前状态 */
+function questGoalState(qid){
+  var st = game.quests[qid] || 0;
+  if (st >= 3) return { ready:false, prog:'', label:'' };
+  var kind = CONFIG.quests[qid].steps[st].kind;
+  if (kind === 'dump3'){
+    var n = Math.min(3, game.ctr.dump || 0);
+    return { ready: n >= 3, prog: n + '/3', label:'翻 3 个垃圾桶' };
+  }
+  if (kind === 'giveCloth3'){
+    var c = bagCountCat('cloth');
+    return { ready: c >= 3, prog: c + '/3', label:'送她 3 件旧衣' };
+  }
+  if (kind === 'sold5'){
+    var s = Math.min(5, game.ctr.maSold || 0);
+    return { ready: !!game.ctr.maArm && s >= 5, prog: (game.ctr.maArm ? s : 0) + '/5', label:'卖给他 5 件货' };
+  }
+  if (kind === 'copper2'){
+    var c2 = bagCount('copper');
+    return { ready: c2 >= 2, prog: c2 + '/2', label:'给他 2 根铜线' };
+  }
+  if (kind === 'factory15'){
+    var f = Math.min(15, game.fav.factory || 0);
+    return { ready: (game.fav.factory || 0) >= 15, prog: f + '/15', label:'厂里认可到 15' };
+  }
+  if (kind === 'night')   return { ready:true, prog:'', label:'帮她守一晚摊' };
+  if (kind === 'visit')   return { ready:true, prog:'', label:'再来找她一趟' };
+  if (kind === 'giveOld2'){
+    var o = bagCount('tape') + bagCount('book') + bagCount('toy') + bagCount('radio');
+    return { ready: o >= 2, prog: o + '/2', label:'给她 2 件旧货' };
+  }
+  if (kind === 'pay10')   return { ready: game.money >= 10, prog:'', label:'替她垫 10 块' };
+  if (kind === 'glove1'){
+    var g = bagCount('glove');
+    return { ready: g >= 1, prog: g + '/1', label:'送他 1 副手套' };
+  }
+  if (kind === 'coal3'){
+    var co = bagCount('coal');
+    return { ready: co >= 3, prog: co + '/3', label:'送他 3 个煤球' };
+  }
+  if (kind === 'buyBp')   return { ready: game.money >= 15, prog:'', label:'花 15 块买' };
+  return { ready:false, prog:'', label:'' };
+}
+
+/* 认可与得罪：帮一家，另一家看在眼里 */
+var QFAV = {
+  liu: [ ['bridge',5],['station',-2],  ['bridge',10],['station',-2],  ['bridge',10] ],
+  ma:  [ ['factory',8],['bridge',2],   ['factory',10],              ['factory',10],['bridge',2] ],
+  may: [ ['night',8],                  ['night',5],['station',-2],  ['night',12],['station',-3] ],
+  hu:  [ ['station',6],['bridge',-2],   ['station',10],['bridge',-2], ['station',8],['bridge',-4] ]
+};
+
+function openQuest(qn){
+  modal.type = 'quest';
+  modal.data = { qn: qn, phase: '' };
+  /* 第一次见刘婶/老马，计数器从这里开始算 */
+  if (qn.id === 'liu' && (game.quests.liu || 0) === 0 && !game.ctr.dumpArm){ game.ctr.dumpArm = 1; game.ctr.dump = 0; }
+  if (qn.id === 'ma'  && (game.quests.ma  || 0) === 0 && !game.ctr.maArm){ game.ctr.maArm = 1; game.ctr.maSold = 0; }
+}
+
+/* 按下「就这么办」：扣东西、给奖励、认可变化、进下一步 */
+function questAdvance(){
+  var d = modal.data;
+  if (!d || !d.qn || d.phase === 'done') return;
+  var qid = d.qn.id;
+  var st = game.quests[qid] || 0;
+  if (st >= 3) return;
+  var g = questGoalState(qid);
+  if (!g.ready) return;
+  var step = CONFIG.quests[qid].steps[st];
+  var kind = step.kind, i;
+
+  if (kind === 'giveCloth3') takeFromBagCat('cloth', 3);
+  else if (kind === 'copper2') takeFromBag('copper', 2);
+  else if (kind === 'giveOld2') takeFromList(['tape','book','toy','radio'], 2);
+  else if (kind === 'glove1') takeFromBag('glove', 1);
+  else if (kind === 'coal3') takeFromBag('coal', 3);
+  else if (kind === 'pay10'){ game.money = Math.max(0, Math.round((game.money - 10) * 10) / 10); }
+  else if (kind === 'buyBp'){ game.money = Math.max(0, Math.round((game.money - 15) * 10) / 10); giveItem('bp'); }
+  else if (kind === 'night'){
+    game.t += 120;
+    giveMoney(6);
+    game.food = clamp(game.food - 10, 0, 100);
+    game.mood = clamp(game.mood - 3, 0, 100);
+    skillGain('art', 20);
+  }
+  else if (kind === 'visit') giveItem('quilt');
+
+  if (qid === 'liu' && st === 0) skillGain('scav', 30);
+  if (qid === 'may' && st === 1) skillGain('talk', 30);
+  if (qid === 'ma' && st === 1) giveMoney(8);
+  if (qid === 'ma' && st === 2) giveMoney(10);
+
+  var fv = QFAV[qid] || [], base = st * 2;
+  for (i = 0; i < 2 && base + i < fv.length; i += 2){
+    var idF = fv[base + i], nF = fv[base + i + 1];
+    if (nF > 0) favAdd(idF, nF);
+    else { game.fav[idF] = clamp((game.fav[idF] || 0) + nF, 0, 100); showToast(favName(idF) + '对你有点看法（' + nF + '）'); }
+  }
+
+  if (qid === 'liu' && st === 1) game.flags.liuBuyer = 1;
+  if (qid === 'ma' && st === 0) game.flags.maFair = 1;
+  if (qid === 'ma' && st === 1) game.flags.maOrder = 1;
+  if (qid === 'may' && st === 2) game.flags.mayStall = 1;
+  if (qid === 'hu' && st === 1) game.flags.huCold = 1;
+
+  game.quests[qid] = st + 1;
+  d.phase = 'done';
+  d.doneLines = step.done;
+  showToast('办妥了：' + step.reward);
   saveGame();
 }
 
@@ -2005,17 +2319,41 @@ function modalTap(x, y, held){
     return;
   }
   if (modal.type === 'menu'){
-    p = modalPanel(280, 390);
+    p = modalPanel(280, 444);
     r = menuBtnRect(p, 0);
     if (inRect(x, y, r.x, r.y, r.w, r.h)){ modal.type = 'skills'; modal.data = {}; return; }
     r = menuBtnRect(p, 1);
-    if (inRect(x, y, r.x, r.y, r.w, r.h)){ modal.type = 'closet'; modal.data = {}; return; }
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ modal.type = 'questList'; modal.data = {}; return; }
     r = menuBtnRect(p, 2);
-    if (inRect(x, y, r.x, r.y, r.w, r.h)){ modal.type = 'fav'; modal.data = {}; return; }
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ modal.type = 'closet'; modal.data = {}; return; }
     r = menuBtnRect(p, 3);
-    if (inRect(x, y, r.x, r.y, r.w, r.h)){ openConfirm(); return; }
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ modal.type = 'fav'; modal.data = {}; return; }
     r = menuBtnRect(p, 4);
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){ openConfirm(); return; }
+    r = menuBtnRect(p, 5);
     if (inRect(x, y, r.x, r.y, r.w, r.h)){ closeModal(); return; }
+    return;
+  }
+  if (modal.type === 'quest'){
+    p = modalPanel(330, 440);
+    cb = closeBtnRect(p);
+    if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
+    r = questBtnRect(p);
+    if (inRect(x, y, r.x, r.y, r.w, r.h)){
+      if (modal.data.phase === 'done') closeModal();
+      else questAdvance();
+      return;
+    }
+    return;
+  }
+  if (modal.type === 'questList'){
+    p = modalPanel(330, 420);
+    cb = closeBtnRect(p);
+    if (inRect(x, y, cb.x, cb.y, cb.w, cb.h)){ closeModal(); return; }
+    for (i = 0; i < CONFIG.questNpcs.length; i++){
+      r = questRowRect(p, i);
+      if (inRect(x, y, r.x, r.y, r.w, r.h)){ openQuest(CONFIG.questNpcs[i]); return; }
+    }
     return;
   }
   if (modal.type === 'fav'){
@@ -2143,6 +2481,12 @@ function qteRect(p){
 }
 function menuBtnRect(p, i){
   return { x: p.x + 20, y: p.y + 66 * UI + i * 54 * UI, w: p.w - 40, h: 44 * UI };
+}
+function questBtnRect(p){
+  return { x: p.x + 20, y: p.y + p.h - 58 * UI, w: p.w - 40, h: 42 * UI };
+}
+function questRowRect(p, i){
+  return { x: p.x + 16, y: p.y + 56 * UI + i * 56 * UI, w: p.w - 32, h: 46 * UI };
 }
 function confirmBtnRect(p, i){
   var w = (p.w - 52) / 2;
@@ -3926,6 +4270,8 @@ function drawModal(){
   else if (modal.type === 'lock') drawLockPanel();
   else if (modal.type === 'fav') drawFavPanel();
   else if (modal.type === 'caught') drawCaughtPanel();
+  else if (modal.type === 'quest') drawQuestPanel();
+  else if (modal.type === 'questList') drawQuestListPanel();
   else if (modal.type === 'ending') drawEndingPanel();
   else if (modal.type === 'endCard') drawEndCardPanel();
 }
@@ -4055,7 +4401,7 @@ function drawBagPanel(){
   ctx.textAlign = 'left';
   ctx.font = Math.round(11 * UI) + 'px "PingFang SC",sans-serif';
   ctx.fillStyle = TICKET.muted;
-  ctx.fillText('一共值 ¥' + bagValue(), p.x + 18, p.y + p.h - 74 * UI);
+  ctx.fillText('一共值 ¥' + sellValue(), p.x + 18, p.y + p.h - 74 * UI);
   ctx.fillStyle = TICKET.muted;
   ctx.fillText('去商业街的废品回收站换钱', p.x + 18, p.y + p.h - 52 * UI);
 }
@@ -4087,7 +4433,7 @@ function drawRecyclePanel(){
   ctx.font = Math.round(11 * UI) + 'px "PingFang SC",sans-serif';
   ctx.fillText('合计 ' + game.bag.length + '/' + CONFIG.bagCap + ' 件', p.x + 18, p.y + p.h - 84 * UI);
   panelButton({ x: p.x + 18, y: p.y + p.h - 58 * UI, w: p.w - 36, h: 40 * UI },
-    '全部卖掉 ¥' + bagValue(), '#6d5a34');
+    '全部卖掉 ¥' + sellValue(), '#6d5a34');
 }
 
 function drawFoodPanel(){
@@ -4558,16 +4904,154 @@ function drawFavPanel(){
   ctx.fillText('干活涨厂里、卖废品涨拾荒的、夜市摆摊涨摊上', p.x + 18, p.y + p.h - 26 * UI, p.w - 36);
 }
 
+/* ---------------- 绘制层：任务线 NPC 与任务面板 ---------------- */
+/* 头顶搪瓷牌名牌；这步能办时就多一个红「！」 */
+function drawQuestNpc(q){
+  drawWinterPerson(q, false);
+  var gy = q.y * ISO;
+  var g = questGoalState(q.id);
+  var ready = (game.quests[q.id] || 0) < 3 && g.ready;
+  ctx.font = 'bold 9px "PingFang SC",sans-serif';
+  var tw = ctx.measureText(q.name).width + 10;
+  var ty = gy - CONFIG.hero.h * (q.look.scale || 1) * 1.12 - 8;
+  ctx.fillStyle = 'rgba(238,228,200,0.94)';
+  roundRect(q.x - tw / 2, ty - 7, tw, 13, 3); ctx.fill();
+  ctx.strokeStyle = '#8a744f'; ctx.lineWidth = 0.8;
+  roundRect(q.x - tw / 2, ty - 7, tw, 13, 3); ctx.stroke();
+  ctx.fillStyle = '#382e26';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(q.name, q.x, ty - 0.5);
+  if (ready){
+    ctx.fillStyle = '#a03a2c';
+    ctx.beginPath(); ctx.arc(q.x + tw / 2 + 5, ty - 0.5, 5.5, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#f5ead0';
+    ctx.fillText('！', q.x + tw / 2 + 5, ty);
+  }
+}
+
+/* 搪瓷牌里的一张脸：按身份配色，随认可度多一点点笑 */
+function drawQuestFace(qn, x, y, r){
+  ctx.fillStyle = '#e8e2cc';
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = '#9f8764'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(x, y, r - 1, 0, 6.2832); ctx.stroke();
+  var fav = 0;
+  if (qn.id === 'liu') fav = game.fav.bridge; else if (qn.id === 'ma') fav = game.fav.factory;
+  else if (qn.id === 'may') fav = game.fav.night; else fav = game.fav.station;
+  var smile = clamp(fav / 60, 0, 1);
+  /* 肩膀 */
+  ctx.fillStyle = qn.coat;
+  ctx.beginPath(); ctx.arc(x, y + r * 0.72, r * 0.62, Math.PI, 6.2832); ctx.fill();
+  /* 脸和帽 */
+  ctx.fillStyle = '#cba079';
+  ctx.beginPath(); ctx.arc(x, y - r * 0.06, r * 0.42, 0, 6.2832); ctx.fill();
+  if (qn.hat){
+    ctx.fillStyle = qn.hat;
+    ctx.beginPath(); ctx.arc(x, y - r * 0.22, r * 0.44, Math.PI, 6.2832); ctx.fill();
+    ctx.fillRect(x - r * 0.46, y - r * 0.24, r * 0.92, r * 0.1);
+  }
+  /* 眼睛和嘴 */
+  ctx.fillStyle = '#47362a';
+  ctx.beginPath(); ctx.arc(x - r * 0.16, y - r * 0.1, r * 0.05, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + r * 0.16, y - r * 0.1, r * 0.05, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = '#8a5a44'; ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  if (smile > 0.4) ctx.arc(x, y + r * 0.14, r * 0.16, 0.3, Math.PI - 0.3);
+  else if (smile < 0.15) ctx.arc(x, y + r * 0.3, r * 0.14, Math.PI + 0.4, 6.0);
+  else { ctx.moveTo(x - r * 0.13, y + r * 0.22); ctx.lineTo(x + r * 0.13, y + r * 0.22); }
+  ctx.stroke();
+}
+
+function drawQuestPanel(){
+  var p = modalPanel(330, 440);
+  var d = modal.data, qn = d.qn, q = CONFIG.quests[qn.id];
+  var st = game.quests[qn.id] || 0;
+  var g = questGoalState(qn.id);
+  panelFrame(p);
+  panelTitle(p, qn.name + ' · ' + qn.role);
+  panelClose(p);
+  ctx.textBaseline = 'middle';
+  /* 左上搪瓷头像 + 地点与进度 */
+  drawQuestFace(qn, p.x + 38, p.y + 62 * UI, 20 * UI);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = TICKET.ink;
+  ctx.font = 'bold ' + Math.round(13 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillText(qn.name, p.x + 66, p.y + 52 * UI);
+  ctx.fillStyle = TICKET.muted;
+  ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillText(q.where + (st >= 3 ? ' · 都办完了' : ' · 第 ' + (st + 1) + ' 步 / 共 3 步'), p.x + 66, p.y + 71 * UI);
+  /* 台词：一行一句，像他说出口的 */
+  var lines = d.phase === 'done' ? d.doneLines : (st >= 3 ? [q.idle] : q.steps[st].say);
+  var y = p.y + 104 * UI, i;
+  ctx.font = Math.round(12 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+  for (i = 0; i < lines.length; i++){
+    ctx.fillStyle = TICKET.ink;
+    ctx.fillText('「' + lines[i] + '」', p.x + 18, y, p.w - 36);
+    y += 22 * UI;
+  }
+  /* 目标与好处 */
+  if (st < 3){
+    y += 6 * UI;
+    ctx.font = Math.round(11.5 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillStyle = g.ready ? '#5f8f56' : TICKET.ink;
+    ctx.fillText('目标：' + g.label + (g.prog ? '（' + g.prog + '）' : ''), p.x + 18, y, p.w - 36);
+    y += 20 * UI;
+    ctx.fillStyle = TICKET.muted;
+    ctx.font = Math.round(10 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillText('办妥了有：' + q.steps[st].reward, p.x + 18, y, p.w - 36);
+  }
+  /* 底部按钮：能办就搪瓷色，办不了就灰着写原因 */
+  var r = questBtnRect(p);
+  if (st >= 3) panelButton(r, '改天再来', '#6b6350');
+  else if (d.phase === 'done') panelButton(r, '知道了', TICKET.blue);
+  else if (g.ready) panelButton(r, '就这么办', '#5a4a34');
+  else panelButton(r, '还没办到：' + g.label + (g.prog ? ' ' + g.prog : ''), '#756b58');
+}
+
+function drawQuestListPanel(){
+  var p = modalPanel(330, 420);
+  panelFrame(p);
+  panelTitle(p, '任务');
+  panelClose(p);
+  var i, r;
+  for (i = 0; i < CONFIG.questNpcs.length; i++){
+    var qn = CONFIG.questNpcs[i], q = CONFIG.quests[qn.id];
+    var st = game.quests[qn.id] || 0;
+    var g = questGoalState(qn.id);
+    r = questRowRect(p, i);
+    fillA(r.x, r.y, r.w, r.h, i % 2 ? '#e2d3ae' : TICKET.row, 1);
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = TICKET.ink;
+    ctx.font = 'bold ' + Math.round(12 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillText(qn.name + '（' + q.where + '）', r.x + 10, r.y + 15 * UI, r.w - 20);
+    ctx.fillStyle = TICKET.muted;
+    ctx.font = Math.round(10 * UI) + 'px "PingFang SC",sans-serif';
+    var sub = st >= 3 ? '都办完了' : (g.label + (g.prog ? '（' + g.prog + '）' : ''));
+    ctx.fillText((st >= 3 ? '' : '第 ' + (st + 1) + ' 步 · ') + sub, r.x + 10, r.y + 33 * UI, r.w - 20);
+    /* 这步能办就画个红点提醒 */
+    if (st < 3 && g.ready){
+      ctx.fillStyle = '#a03a2c';
+      ctx.beginPath(); ctx.arc(r.x + r.w - 14, r.y + r.h / 2, 5, 0, 6.2832); ctx.fill();
+    }
+  }
+  ctx.textAlign = 'left';
+  ctx.fillStyle = TICKET.muted;
+  ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillText('点一行就能跟他说上话；帮一家，另一家会有看法', p.x + 18, p.y + p.h - 24 * UI, p.w - 36);
+}
+
 function drawMenuPanel(){
-  var p = modalPanel(280, 390);
+  var p = modalPanel(280, 444);
   panelFrame(p);
   panelTitle(p, '菜单');
   panelClose(p);
   panelButton(menuBtnRect(p, 0), '技能', '#3f5560');
-  panelButton(menuBtnRect(p, 1), '衣柜', '#4a4a38');
-  panelButton(menuBtnRect(p, 2), '人情', '#5a4a34');
-  panelButton(menuBtnRect(p, 3), '重新开始', '#6d3a32');
-  panelButton(menuBtnRect(p, 4), '继续玩', '#4a4638');
+  panelButton(menuBtnRect(p, 1), '任务', '#6d5a34');
+  panelButton(menuBtnRect(p, 2), '衣柜', '#4a4a38');
+  panelButton(menuBtnRect(p, 3), '人情', '#5a4a34');
+  panelButton(menuBtnRect(p, 4), '重新开始', '#6d3a32');
+  panelButton(menuBtnRect(p, 5), '继续玩', '#4a4638');
 }
 
 function drawConfirmPanel(){
@@ -7038,6 +7522,14 @@ function render(){
     if (vy < py0 - 160 || vy > py1 + 160) continue;
     pushDraw(vy, 'n', n);
   }
+  /* 任务线的人：一直站在那儿，深夜也不走 */
+  for (i = 0; i < CONFIG.questNpcs.length; i++){
+    var qn2 = CONFIG.questNpcs[i];
+    if (qn2.x < vx0 - 50 || qn2.x > vx1 + 50) continue;
+    vy = qn2.y * iso;
+    if (vy < py0 - 160 || vy > py1 + 160) continue;
+    pushDraw(vy, 'q', qn2);
+  }
   for (i = 0; i < CONFIG.shops.length; i++){
     var sh = CONFIG.shops[i];
     if (sh.x + sh.w / 2 < vx0 - 60 || sh.x - sh.w / 2 > vx1 + 60) continue;
@@ -7096,6 +7588,7 @@ function render(){
     else if (it.k === 'd') drawDumpster(it.o);
     else if (it.k === 'p') drawProp(it.o);
     else if (it.k === 'n') drawNPC(it.o);
+    else if (it.k === 'q') drawQuestNpc(it.o);
     else if (it.k === 'h') drawHero(it.o);
     if (over) ctx.globalAlpha = 1;
   }
@@ -7964,7 +8457,9 @@ window.__t = {
   input: function(){ return input; }, stickId: function(){ return stickId; },
   districtOf: districtOf, doJob: doJob, chooseEnding: chooseEnding, openJob: openJob,
   wearItem: wearItem, takeOff: takeOff, charmNow: charmNow, clothesWarm: clothesWarm,
-  skillLv: skillLv, openModalType: function(t){ modal.type = t; modal.data = {}; }
+  skillLv: skillLv, openModalType: function(t){ modal.type = t; modal.data = {}; },
+  openQuest: openQuest, questAdvance: questAdvance, questGoalState: questGoalState,
+  sellValue: sellValue, bagCount: bagCount, bagCountCat: bagCountCat, giveItem: giveItem
 };
 
 boot();
