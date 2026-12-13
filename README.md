@@ -5,14 +5,15 @@
 
 单文件 `index.html`，没有任何外部依赖，手机浏览器打开就能玩，断网也能玩。
 
-## 直接玩
+## 直接玩（公开地址，点开就是游戏）
 
-https://raw.githack.com/441423095-dotcom/qiaodong-xiaowo-game/main/index.html
+https://raw.githack.com/441423095-dotcom/qiaodong-xiaowo-game/7f96bd3/index.html
 
-第一次打开会先看到一个提示页，点 **Open the page** 就进去了，之后可以直接玩。
+不用登录、不用点确认，发链接给谁都能玩。地址锁在 v2 这次提交上，
+以后更新我会换新地址，并同步改这里。
 
-更干净的地址（可选，一次性设置）：
-仓库 Settings → Pages → Source 选 `Deploy from a branch` → `main` / `(root)` → Save，
+想换成更短的固定地址（可选，要在仓库设置里点一次）：
+Settings → Pages → Source 选 `Deploy from a branch` → `main` / `(root)` → Save，
 一两分钟后可以用 https://441423095-dotcom.github.io/qiaodong-xiaowo-game/
 
 ## 怎么玩
