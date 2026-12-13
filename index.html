@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v15',
+  version: 'v16',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -529,14 +529,14 @@ var CONFIG = {
 
   /* 第二期：路人身份与话术（对话框用） */
   people: [
-    { id:'dama',   name:'王大妈', role:'买菜',   coat:'#8a5a5a', hat:'#6a4a4a', like:'food' },
-    { id:'student',name:'小刘',   role:'上学',   coat:'#3f5470', hat:'#31415a', like:'joke' },
-    { id:'guard',  name:'小胡',   role:'保安',   coat:'#2f3a4a', hat:'#2f3a4a', like:'work' },
-    { id:'worker', name:'老陈',   role:'下岗等活', coat:'#6f6b4a', hat:'#4a463c', like:'home' },
-    { id:'xiang',  name:'老乡',   role:'找活干', coat:'#6a5a3a', hat:'#4a3a2a', like:'home' },
-    { id:'trav',   name:'赶车的', role:'赶火车', coat:'#4a4a52', hat:'#3a3a42', like:'weather' },
-    { id:'old',    name:'下棋的', role:'晒太阳', coat:'#7a6a52', hat:'#5b5346', like:'praise' },
-    { id:'xiao',   name:'小贩',   role:'看摊',   coat:'#7a5a4a', hat:'#6a4a3a', like:'food' }
+    { id:'dama',   name:'王大妈', role:'买菜',   coat:'#8a5a5a', hat:'#6a4a4a', like:'food',   style:'dama' },
+    { id:'student',name:'小刘',   role:'上学',   coat:'#3f5470', hat:'#31415a', like:'joke',   style:'student' },
+    { id:'guard',  name:'小胡',   role:'保安',   coat:'#2f3a4a', hat:'#2f3a4a', like:'work',   style:'guard' },
+    { id:'worker', name:'老陈',   role:'下岗等活', coat:'#6f6b4a', hat:'#4a463c', like:'home',   style:'worker' },
+    { id:'xiang',  name:'老乡',   role:'找活干', coat:'#6a5a3a', hat:'#4a3a2a', like:'home',   style:'xiang' },
+    { id:'trav',   name:'赶车的', role:'赶火车', coat:'#4a4a52', hat:'#3a3a42', like:'weather', style:'trav' },
+    { id:'old',    name:'下棋的', role:'晒太阳', coat:'#7a6a52', hat:'#5b5346', like:'praise', style:'old' },
+    { id:'xiao',   name:'小贩',   role:'看摊',   coat:'#7a5a4a', hat:'#6a4a3a', like:'food',   style:'xiao' }
   ],
   moods: ['心情不错', '平常', '有点烦', '急着走'],
   talkLines: {
@@ -7756,6 +7756,192 @@ function drawFilthCell(fk, x, y, s, withName){
     ctx.textBaseline = 'middle';
     ctx.fillText(f.name, x + s / 2, y + s - nameH * 0.55, s - 4);
   }
+}
+
+/* ============================================================
+   v16 对话框重排：下面的同名函数覆盖前面那份，以这份为准
+   缩到屏幕下方约四成、内边距收紧、耐心单独一行、按钮不再两层字叠
+   ============================================================ */
+function talkPanelRect(){
+  var w = Math.min(viewW - 14, 460);
+  var h = clamp(viewH * 0.40, 230, 300);
+  return { x: (viewW - w) / 2, y: viewH - SAFE.bottom - h - 6, w: w, h: h };
+}
+function talkOptRect(p, k){
+  var w = (p.w - 28) / 2, h = 30 * UI;
+  var oy = p.y + p.h - 8 * UI - 2 * h - 6 * UI;
+  return { x: p.x + 9 + (k % 2) * (w + 10), y: oy + Math.floor(k / 2) * (h + 6 * UI), w: w, h: h };
+}
+function talkActRect(p, i){
+  var w = (p.w - 28) / 3;
+  return { x: p.x + 9 + i * (w + 5), y: p.y + p.h - 118 * UI, w: w, h: 30 * UI };
+}
+
+function drawTalkFace(n, x, y, s){
+  var ps = n.persona, st = ps.style || 'worker';
+  var happy = n.patience >= CONFIG.talkNeed, mad = n.patience < 25;
+  var cx = x + s / 2, cy = y + s * 0.44, r = s * 0.19;
+  fillA(x, y, s, s, '#efe2c2', 1);
+  ctx.strokeStyle = TICKET.rule; ctx.lineWidth = 1.4;
+  roundRect(x, y, s, s, 6); ctx.stroke();
+  ctx.strokeStyle = 'rgba(160,130,90,0.5)'; ctx.lineWidth = 1;
+  roundRect(x + 3, y + 3, s - 6, s - 6, 4); ctx.stroke();
+  /* 肩与衣领 */
+  fillA(x + s * 0.04, y + s * 0.78, s * 0.92, s * 0.22, ps.coat, 1);
+  if (st === 'dama') fillA(x + s * 0.24, y + s * 0.72, s * 0.52, s * 0.1, '#b04a3c', 1);
+  if (st === 'guard'){ fillA(x + s * 0.14, y + s * 0.8, s * 0.12, s * 0.06, '#c8b878', 1); fillA(x + s * 0.74, y + s * 0.8, s * 0.12, s * 0.06, '#c8b878', 1); }
+  if (st === 'student'){ lineA(x + s * 0.3, y + s * 0.72, x + s * 0.5, y + s, '#2f2a24', 3, 1); }
+  if (st === 'trav' || st === 'old') fillA(x + s * 0.24, y + s * 0.72, s * 0.52, s * 0.09, shade(ps.coat, 0.3), 1);
+  /* 头 */
+  artOval(cx, cy, r, r * 1.14, '#e5bb91');
+  /* 头发/帽子 */
+  if (st === 'dama'){
+    for (var i = 0; i < 5; i++){
+      var aa = -2.6 + i * 0.65;
+      artOval(cx + Math.cos(aa) * r * 1.02, cy + Math.sin(aa) * r * 1.05 - r * 0.35, r * 0.32, r * 0.3, '#3a2c24');
+    }
+  } else if (st === 'student'){
+    artOval(cx, cy - r * 0.72, r * 1.04, r * 0.56, '#2c2620');
+  } else if (st === 'old'){
+    /* 棉帽 + 老花镜 */
+    artOval(cx, cy - r * 0.8, r * 1.1, r * 0.6, ps.hat);
+    ctx.strokeStyle = '#5a4a34'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx - r * 0.4, cy, r * 0.28, 0, 6.2832); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx + r * 0.4, cy, r * 0.28, 0, 6.2832); ctx.stroke();
+  } else {
+    artOval(cx, cy - r * 0.66, r * 1.06, r * 0.62, ps.hat);
+    fillA(cx - r * 1.06, cy - r * 0.66, r * 2.12, r * 0.2, shade(ps.hat, -0.2), 1);
+  }
+  if (st === 'guard'){ fillA(cx, cy - r * 0.66, r * 0.28, r * 0.16, '#c8b878', 1); }
+  if (st === 'worker'){ /* 胡茬 */
+    for (var j = 0; j < 5; j++) artOval(cx - r * 0.5 + j * r * 0.25, cy + r * 0.72, r * 0.05, r * 0.05, 'rgba(90,80,70,0.6)');
+  }
+  /* 眼睛与嘴 */
+  ctx.strokeStyle = '#3a2a20'; ctx.lineWidth = Math.max(1.1, s * 0.022);
+  ctx.beginPath();
+  if (happy){
+    ctx.arc(cx - r * 0.38, cy - r * 0.05, r * 0.2, Math.PI, 6.2832);
+    ctx.arc(cx + r * 0.38, cy - r * 0.05, r * 0.2, Math.PI, 6.2832);
+  } else if (mad){
+    ctx.moveTo(cx - r * 0.6, cy - r * 0.24); ctx.lineTo(cx - r * 0.18, cy - r * 0.06);
+    ctx.moveTo(cx + r * 0.6, cy - r * 0.24); ctx.lineTo(cx + r * 0.18, cy - r * 0.06);
+  } else {
+    ctx.moveTo(cx - r * 0.58, cy - r * 0.06); ctx.lineTo(cx - r * 0.18, cy - r * 0.06);
+    ctx.moveTo(cx + r * 0.18, cy - r * 0.06); ctx.lineTo(cx + r * 0.58, cy - r * 0.06);
+  }
+  ctx.stroke();
+  ctx.beginPath();
+  if (happy) ctx.arc(cx, cy + r * 0.42, r * 0.3, 0.35, 2.79);
+  else if (mad) ctx.arc(cx, cy + r * 0.76, r * 0.3, 3.5, 5.9);
+  else { ctx.moveTo(cx - r * 0.28, cy + r * 0.55); ctx.lineTo(cx + r * 0.28, cy + r * 0.55); }
+  ctx.stroke();
+}
+
+function drawTalkPanel(){
+  var d = modal.data, n = d.npc, ps = n.persona;
+  var p = talkPanelRect(), i;
+  /* 双线票据边 */
+  panelFrame(p);
+  ctx.strokeStyle = 'rgba(160,130,90,0.55)'; ctx.lineWidth = 1;
+  roundRect(p.x + 4, p.y + 4, p.w - 8, p.h - 8, 6); ctx.stroke();
+  panelClose(p);
+  var fs = Math.round(56 * UI);
+  drawTalkFace(n, p.x + 10, p.y + 9, fs);
+  /* 名字最大，身份心情次之 */
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = TICKET.ink;
+  ctx.font = 'bold ' + Math.round(15 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+  ctx.fillText(ps.name + ' · ' + ps.role, p.x + 10 + fs + 9, p.y + 20 * UI, p.w - fs - 26);
+  ctx.fillStyle = TICKET.muted;
+  ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillText(CONFIG.moods[n.mood] + (n.patience >= CONFIG.talkNeed ? ' · 愿意听你说' : ''), p.x + 10 + fs + 9, p.y + 36 * UI, p.w - fs - 26);
+  /* 聊天气泡 */
+  var b = { x: p.x + 10, y: p.y + 48 * UI, w: p.w - 20, h: 48 * UI };
+  fillA(b.x, b.y, b.w, b.h, '#f6ecd2', 1);
+  ctx.strokeStyle = TICKET.rule; ctx.lineWidth = 1.1;
+  roundRect(b.x, b.y, b.w, b.h, 6); ctx.stroke();
+  ctx.fillStyle = TICKET.ink;
+  ctx.font = Math.round(12 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+  ctx.fillText(d.say || n.line, b.x + 9, b.y + b.h * 0.36, b.w - 18);
+  if (d.result){
+    ctx.fillStyle = shade(d.color, -0.25);
+    ctx.font = Math.round(10 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillText(d.result, b.x + 9, b.y + b.h * 0.72, b.w - 18);
+  }
+  /* 耐心单独一行：条 + 数字 */
+  var py = p.y + 102 * UI, pw = p.w - 20;
+  fillA(p.x + 10, py, pw, 9 * UI, 'rgba(60,48,36,0.18)', 1);
+  ctx.fillStyle = n.patience >= CONFIG.talkNeed ? '#5f8f56' : '#b08a3a';
+  roundRect(p.x + 10, py, pw * clamp(n.patience / 100, 0, 1), 9 * UI, 4); ctx.fill();
+  ctx.fillStyle = TICKET.muted;
+  ctx.font = Math.round(9.5 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText('耐心 ' + Math.round(n.patience) + ' / ' + CONFIG.talkNeed, p.x + p.w - 10, py + 4.5 * UI);
+  /* 动作：锁着时按钮里第二行小字，不叠两层 */
+  if (qte.on){
+    var qr = { x: p.x + 10, y: p.y + 120 * UI, w: p.w - 20, h: 14 * UI };
+    fillA(qr.x, qr.y, qr.w, qr.h, '#2a2824', 1);
+    var half = 9 + skillLv('talk') * 2.2;
+    fillA(qr.x + qr.w * (50 - half) / 100, qr.y, qr.w * half * 2 / 100, qr.h, '#5f9a62', 1);
+    ctx.fillStyle = '#fff6dc';
+    ctx.fillRect(qr.x + qr.w * qte.pos / 100 - 1.5, qr.y - 3, 3, qr.h + 6);
+    ctx.fillStyle = TICKET.ink; ctx.textAlign = 'center';
+    ctx.font = Math.round(10 * UI) + 'px "PingFang SC",sans-serif';
+    ctx.fillText('点这里停，落绿区就成', p.x + p.w / 2, qr.y + qr.h + 12 * UI);
+  } else {
+    var names = ['请求给点', '卖他东西', '顺手拿点'], on = n.patience >= CONFIG.talkNeed;
+    for (i = 0; i < 3; i++){
+      var r = talkActRect(p, i);
+      fillA(r.x, r.y, r.w, r.h, on ? (i === 2 ? '#8a4a3a' : '#3f5560') : '#d8cbae', 1);
+      ctx.strokeStyle = on ? '#e6d9b6' : '#a89a78'; ctx.lineWidth = 1.2;
+      roundRect(r.x, r.y, r.w, r.h, 5); ctx.stroke();
+      ctx.fillStyle = on ? '#f4e8ca' : '#7a6c55';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = Math.round((on ? 12 : 11) * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+      ctx.fillText(names[i], r.x + r.w / 2, r.y + (on ? r.h / 2 : r.h / 2 - 5 * UI), r.w - 8);
+      if (!on){
+        ctx.font = Math.round(8.5 * UI) + 'px "PingFang SC",sans-serif';
+        ctx.fillStyle = '#8a7c60';
+        ctx.fillText('耐心 ' + CONFIG.talkNeed + ' 解锁', r.x + r.w / 2, r.y + r.h / 2 + 7 * UI, r.w - 6);
+      }
+    }
+  }
+  /* 2x2 说出口的话：左对齐、前面加引号，高度按一行自适应 */
+  for (i = 0; i < 4; i++){
+    var or2 = talkOptRect(p, i);
+    if (d.askBack){
+      if (i > 1) continue;
+      fillA(or2.x, or2.y, or2.w, or2.h, '#f6ecd2', 1);
+      ctx.strokeStyle = TICKET.rule; ctx.lineWidth = 1;
+      roundRect(or2.x, or2.y, or2.w, or2.h, 5); ctx.stroke();
+      ctx.fillStyle = '#3a3024';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+      ctx.fillText('· ' + d.askBack.a[i], or2.x + 7, or2.y + or2.h / 2, or2.w - 14);
+      continue;
+    }
+    var oi = n.opts[i];
+    if (oi === undefined) continue;
+    var used = (n.used[CONFIG.talkOpts[oi].id] || 0);
+    fillA(or2.x, or2.y, or2.w, or2.h, used ? '#ddd0b2' : '#f6ecd2', 1);
+    ctx.strokeStyle = used ? '#a89a78' : TICKET.rule; ctx.lineWidth = 1;
+    roundRect(or2.x, or2.y, or2.w, or2.h, 5); ctx.stroke();
+    ctx.fillStyle = used ? '#8a7c60' : '#3a3024';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.font = Math.round(10.5 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
+    ctx.fillText('“' + CONFIG.talkOpts[oi].say + '”', or2.x + 7, or2.y + or2.h / 2, or2.w - 14);
+  }
+  /* 红章点缀 */
+  ctx.save();
+  ctx.translate(p.x + p.w - 20 * UI, p.y + p.h - 16 * UI);
+  ctx.rotate(-0.14);
+  ctx.strokeStyle = 'rgba(184,70,52,0.55)'; ctx.lineWidth = 1.6;
+  ctx.strokeRect(-12 * UI, -12 * UI, 24 * UI, 24 * UI);
+  ctx.fillStyle = 'rgba(184,70,52,0.6)';
+  ctx.font = 'bold ' + Math.round(11 * UI) + 'px "PingFang SC",serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('票', 0, 0);
+  ctx.restore();
 }
 
 /* 自测钩子：只在控制台里查状态用，不影响玩法 */
