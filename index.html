@@ -32,7 +32,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: 'v29',
+  version: 'v30',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3900, margin: 26 },
@@ -1585,8 +1585,8 @@ function updateGame(dt){
   /* 健康到 0 不结束游戏：晕倒，送回桥洞，过一夜 */
   if (game.health <= 0) faintNow();
 
-  /* 攒够 600，开春了：三选一 */
-  if (!game.ended && game.money >= CONFIG.ending.money && !modal.type) openEnding();
+  /* 攒够了或熬到 45 天，开春：按存款分档选结局 */
+  if (!game.ended && c0.day >= 45 && !modal.type) openEnding();
 
   /* 老乡还钱、彩票开奖：到点自动兑现 */
   if (game.flags.loan && game.t >= game.flags.loan){
@@ -2482,29 +2482,63 @@ function eventPick(i){
   saveGame();
 }
 
-var ENDING_NAME = { home:'回河南老家', stay:'留在城里找活', stall:'拿钱摆个小摊' };
-var ENDING_TEXT = {
-  home: '你把六百块缝进棉袄内兜，买了回河南的硬座票。车窗外的雪化了，地里该翻了吧。',
-  stay: '你托人打听身份证的事，先在车站附近租了个床位，开春找了个正经装卸的活。',
-  stall: '你在夜市盘下一个小摊，卖热汤面。桥洞的窝没拆，那几张纸板还留着。'
+/* 第 5 步：开春结局分档。钱档打底，认可/人情/手艺只解锁特殊结局，不卡钱档 */
+var ENDINGS = {
+  home:    { name:'回河南老家',     sub:'总是有的路：买张票就回' },
+  factory: { name:'进厂当学徒',     sub:'存款 600 以上：站稳脚跟，第一次往家汇钱' },
+  settle:  { name:'留在城里安家',   sub:'存款 1500 以上：租间小房，跟阿May合伙摆旧货摊' },
+  scrap:   { name:'盘一间废品站',   sub:'存款 3000 且老马认可 40、拾荒 3 级：接手或新开站' },
+  manager: { name:'当街道管理员',   sub:'通过街道检查且认可 60 以上：这片归你管' },
+  justice: { name:'在劳务市场立规矩', sub:'主线走完：讨回公道，帮新人辨黑中介' },
+  sentaway:{ name:'被收容遣送回乡', sub:'警戒拉满的代价——不绝望，开春再上火车' }
 };
+function endingStatLine(){
+  return '这四十五天，你翻了 ' + (game.stats.dumps || 0) + ' 桶，卖了 ' +
+    Math.round(game.stats.soldTotal || 0) + ' 块，认识的人凑一桌都坐不下。';
+}
+function endingText(id){
+  var m = Math.round(game.money);
+  switch (id){
+    case 'home':
+      if (m >= 2000) return '你揣着 ' + m + ' 块回了周口，备料盖两间砖房，再开个小卖部，招牌写「小满商店」。村里人都说，这孩子出息了。' + endingStatLine();
+      if (game.flags.idCard) return '你把红本本贴着内兜按了按，买了张硬座票。老周在站台上冲你扬扬下巴。出站口，娘在人群里喊你的小名——这一回，是从正门回的家。' + endingStatLine();
+      if (m < 200) return '你数了数兜里的 ' + m + ' 块，买了张硬座票回家过年。不算丢人——活着回来，就是本事。开春麦子返青，你再上火车。' + endingStatLine();
+      return '你把 ' + m + ' 块缝进棉袄内兜，买了回河南的硬座票。车窗外的雪化了，地里该翻了吧。' + endingStatLine();
+    case 'factory': return '你进了城东的食品厂当学徒，头一个月的工钱换成汇款单，第一次往家里寄了钱。汇款单上你写得工工整整：陈小满。' + endingStatLine();
+    case 'settle':  return '你在城中村租了间八平米的房，跟阿May合伙支起旧货摊。摊上的灯一亮，这座城市就算有你一个铺面了。' + endingStatLine();
+    case 'scrap':   return '「马记废品站」的牌子边上，多了一块新的。你雇了刘婶管秤，收了几个拾荒的兄弟。老马拍着你肩膀：「比我当年强。」' + endingStatLine();
+    case 'manager': return '街道聘你当了片区管理员，红袖标别在军大衣袖子上。谁家断了煤你送上门，新来的人你教着辨黑中介——这一片的冬天，归你管。' + endingStatLine();
+    case 'justice': return '你把被扣的身份证要了回来，还带人端了那间平房。劳务市场立了新规矩：收钱不办事的，见一次举报一次。新来的都管你叫小满哥。' + endingStatLine();
+    case 'sentaway': return '收容站的车把你送回县里，行李比来的时候还少一件。开春，你又背起行囊上了火车——这回兜里揣着地址，眼睛比去年亮。' + endingStatLine();
+  }
+  return '';
+}
+/* 能选哪些路：钱档打底，特殊结局靠认可和手艺解锁 */
+function endingOptions(){
+  var opts = [{ id:'home' }], m = game.money;
+  if (m >= 600) opts.push({ id:'factory' });
+  if (m >= 1500) opts.push({ id:'settle' });
+  if (m >= 3000 && (game.fav.factory || 0) >= 40 && skillLv('scav') >= 3) opts.push({ id:'scrap' });
+  if (game.flags.streetClear && maxFav() >= 60) opts.push({ id:'manager' });
+  if (game.flags.idCard && game.quests.zhou === 3) opts.push({ id:'justice' });
+  return opts;
+}
 
 function openEnding(){
+  /* 警戒拉满：不走选择，直接收容遣送——但结尾写得有盼头 */
+  if (game.heat >= 95){
+    chooseEnding('sentaway');
+    return;
+  }
   modal.type = 'ending';
-  modal.data = {};
+  modal.data = { opts: endingOptions() };
 }
 
 function chooseEnding(id){
   game.ended = 1;
   game.endingId = id;
-  var text = ENDING_TEXT[id], name = ENDING_NAME[id];
-  /* 主线拿到身份证：回家的结局就不一样了 */
-  if (id === 'home' && game.flags.idCard){
-    name = '带着身份证回河南';
-    text = '你把红本本贴着内兜按了按，买了张硬座票。老周在站台上冲你扬扬下巴。出站口，娘在人群里喊你的小名——这一回，是从正门回的家。';
-  }
   modal.type = 'endCard';
-  modal.data = { id: id, name: name, text: text };
+  modal.data = { id: id, name: ENDINGS[id].name, text: endingText(id) };
   saveGame();
 }
 
@@ -3293,11 +3327,11 @@ function modalTap(x, y, held){
     return;
   }
   if (modal.type === 'ending'){
-    p = modalPanel(340, 400);
-    for (i = 0; i < 3; i++){
+    p = modalPanel(340, 100 + modal.data.opts.length * 66);
+    for (i = 0; i < modal.data.opts.length; i++){
       r = endingRowRect(p, i);
       if (inRect(x, y, r.x, r.y, r.w, r.h)){
-        chooseEnding(['home','stay','stall'][i]);
+        chooseEnding(modal.data.opts[i].id);
         return;
       }
     }
@@ -6266,17 +6300,18 @@ function drawJobPanel(){
 }
 
 function drawEndingPanel(){
-  var p = modalPanel(340, 400);
+  var opts = modal.data.opts, n = opts.length;
+  var p = modalPanel(340, 100 + n * 66);
   panelFrame(p);
   panelTitle(p, '开春了');
   ctx.font = Math.round(12 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = TICKET.ink;
-  ctx.fillText('兜里攒到 ' + game.money.toFixed(1) + ' 元，天开始化了。', p.x + 18, p.y + 50 * UI, p.w - 36);
-  var i, r, names = ['回河南老家', '留在城里找活', '拿钱摆个小摊'];
-  var subs = ['买张硬座票，回去翻地', '先找个正经装卸的活', '在夜市盘个小摊卖热汤面'];
-  for (i = 0; i < 3; i++){
+  ctx.fillText('第 45 天，雪开始化。兜里 ' + game.money.toFixed(1) + ' 元。选一条路走：', p.x + 18, p.y + 50 * UI, p.w - 36);
+  var i, r, e;
+  for (i = 0; i < n; i++){
+    e = ENDINGS[opts[i].id];
     r = endingRowRect(p, i);
     fillA(r.x, r.y, r.w, r.h, '#e6d9b6', 1);
     ctx.strokeStyle = TICKET.rule;
@@ -6285,23 +6320,27 @@ function drawEndingPanel(){
     ctx.textAlign = 'left';
     ctx.fillStyle = '#5a4a35';
     ctx.font = 'bold ' + Math.round(13 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
-    ctx.fillText(names[i], r.x + 12, r.y + 22 * UI);
+    ctx.fillText(e.name, r.x + 12, r.y + 22 * UI, r.w - 24);
     ctx.fillStyle = '#7d6c53';
     ctx.font = Math.round(11 * UI) + 'px "PingFang SC",sans-serif';
-    ctx.fillText(subs[i], r.x + 12, r.y + 42 * UI);
+    ctx.fillText(e.sub, r.x + 12, r.y + 42 * UI, r.w - 24);
   }
+  ctx.textAlign = 'left';
+  ctx.fillStyle = TICKET.muted;
+  ctx.font = Math.round(10 * UI) + 'px "PingFang SC",sans-serif';
+  ctx.fillText('选完还能接着逛；警戒拉满会被收容遣送，别把自己作进去。', p.x + 18, p.y + p.h - 16 * UI, p.w - 36);
 }
 
 function drawEndCardPanel(){
-  var p = modalPanel(340, 400);
+  var p = modalPanel(340, 480);
   panelFrame(p);
   panelTitle(p, modal.data.name);
   ctx.font = Math.round(12.5 * UI) + 'px "PingFang SC","Heiti SC",sans-serif';
   ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
+  ctx.textBaseline = 'middle';
   ctx.fillStyle = TICKET.ink;
-  ctx.fillText(modal.data.text, p.x + 20, p.y + 62 * UI, p.w - 40);
-  panelButton(confirmBtnRect(p, 0), '继续走走', TICKET.blue);
+  wrapDraw(modal.data.text, p.x + 20, p.y + 56 * UI, p.w - 40, 20 * UI);
+  panelButton(confirmBtnRect(p, 0), '继续走走（结局后自由玩）', TICKET.blue);
   panelButton(confirmBtnRect(p, 1), '重新开始', TICKET.red);
 }
 
