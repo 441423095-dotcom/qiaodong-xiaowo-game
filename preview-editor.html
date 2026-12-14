@@ -76,7 +76,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: '编辑栏分享版1705',
+  version: '手动布局新路版1725',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -900,7 +900,7 @@ function blockBySegments(bx, by, bw, bd, segs, extra){
    逻辑层 LOGIC LAYER
    ============================================================ */
 
-var hutDoor = { x: 860, y: 2295 }; /* 与出租铺面南门同步，讨债点整组挪 */
+var hutDoor = { x: 422, y: 1977 }; /* 与出租铺面南门同步，讨债点整组挪 */
 var ISO = CONFIG.view.isoY;
 var ground = null;
 var cam = { x: 0, y: 0 };            /* y 是投影后的坐标（世界 y * ISO） */
@@ -3629,8 +3629,7 @@ function buildGround(){
   drawGroundRiver(c);
   for (i = 0; i < CONFIG.paths.length; i++) drawGroundPath(c, CONFIG.paths[i]);
   for (i = 0; i < CONFIG.plazas.length; i++) drawGroundPlaza(c, CONFIG.plazas[i]);
-  for (i = 0; i < CONFIG.streets.length; i++) drawGroundStreet(c, CONFIG.streets[i]);
-  drawGroundJunctions(c); /* 路口完整衔接，人行道不断 */
+  drawNewRoads(c); /* 按手动布局重画道路：主路连建筑群，弯斜自然，门前接路 */
   drawGroundRail(c);
   drawGroundBridgeNest(c);
   drawGroundViaductShadow(c);
@@ -10275,7 +10274,92 @@ window.__t = {
 /* ===== 拖动编辑版：只改摆放，不改正式剧情 ===== */
 var editorZoom = 1;
 var editor = { on:false, selected:null, drag:null, pan:null, items:[], byId:{}, deletedOrder:[], pinchPts:{}, pinchDist:0, pinchZoom:1 };
-var EDITOR_KEY = 'qiaodong-xiaowo-editor-curved-v2';
+var EDITOR_KEY = 'qiaodong-xiaowo-editor-manual-v3';
+/* ===== 手动布局版：用户1705清单烘焙为默认布局 + 按新坐标重画道路 ===== */
+var DEFAULT_LAYOUT = {"buildings:1:百货大楼": {"x": 2340, "y": 2406, "scale": 1.25, "deleted": false}, "buildings:2:出租屋": {"x": 422, "y": 1887, "scale": 1.0, "deleted": false}, "buildings:3:菜市场": {"x": 3317, "y": 1438, "scale": 1.0, "deleted": false}, "buildings:4:教堂": {"x": 511, "y": 1449, "scale": 2.5, "deleted": false}, "buildings:5:废弃厂房": {"x": 3990, "y": 1423, "scale": 2.48, "deleted": false}, "buildings:6:邮电局": {"x": 499, "y": 1892, "scale": 1.4, "deleted": false}, "buildings:7:派出所": {"x": 2238, "y": 2033, "scale": 1.4, "deleted": false}, "buildings:8:街道办事处": {"x": 1340, "y": 1445, "scale": 1.57, "deleted": false}, "buildings:9:供销社": {"x": 3142, "y": 1441, "scale": 1.0, "deleted": false}, "buildings:10:药店": {"x": 3166, "y": 1194, "scale": 1.4, "deleted": false}, "buildings:11:职业介绍": {"x": 1087, "y": 1418, "scale": 1.57, "deleted": false}, "buildings:13:红星旅社": {"x": 1937, "y": 1753, "scale": 1.0, "deleted": false}, "buildings:14:红星诊所": {"x": 2834, "y": 806, "scale": 1.0, "deleted": false}, "buildings:15:国营理发店": {"x": 3079, "y": 577, "scale": 1.0, "deleted": false}, "buildings:16:副食批发": {"x": 2920, "y": 567, "scale": 1.0, "deleted": false}, "buildings:18:大光明影院": {"x": 2271, "y": 1739, "scale": 1.4, "deleted": false}, "buildings:19:大光明影院": {"x": 2340, "y": 2771, "scale": 1.0, "deleted": true}, "buildings:20:光明照相馆": {"x": 723, "y": 1783, "scale": 1.0, "deleted": false}, "buildings:21:buildings": {"x": 1785, "y": 1829, "scale": 1.0, "deleted": false}, "buildings:22:长江录像厅": {"x": 1864, "y": 1927, "scale": 1.0, "deleted": false}, "buildings:23:五交化商店": {"x": 2707, "y": 1252, "scale": 1.0, "deleted": false}, "buildings:24:洗衣店": {"x": 3190, "y": 1000, "scale": 1.4, "deleted": false}, "buildings:25:buildings": {"x": 3452, "y": 1887, "scale": 1.4, "deleted": false}, "buildings:27:buildings": {"x": 2652, "y": 956, "scale": 1.0, "deleted": false}, "buildings:28:buildings": {"x": 3273, "y": 2052, "scale": 1.57, "deleted": false}, "buildings:29:日杂 · 副食 · 理发": {"x": 2726, "y": 2413, "scale": 2.21, "deleted": false}, "shops:0:废品回收站": {"x": 3700, "y": 1472, "scale": 1.0, "deleted": false}, "shops:1:兴旺小卖部": {"x": 2946, "y": 1824, "scale": 1.0, "deleted": false}, "shops:2:老李面馆": {"x": 1845, "y": 1765, "scale": 1.0, "deleted": false}, "jobs:1:夜市摆摊": {"x": 2777, "y": 1770, "scale": 1.0, "deleted": false}, "jobs:2:菜市场搬货": {"x": 3467, "y": 1513, "scale": 1.0, "deleted": false}, "jobs:3:面馆洗碗": {"x": 1725, "y": 1773, "scale": 1.0, "deleted": false}, "stalls:4:food": {"x": 1635, "y": 1770, "scale": 1.0, "deleted": false}, "stalls:5:food": {"x": 2459, "y": 1473, "scale": 1.0, "deleted": false}, "stalls:6:food": {"x": 2687, "y": 1785, "scale": 1.0, "deleted": false}, "stalls:7:veg": {"x": 2591, "y": 1761, "scale": 1.0, "deleted": false}, "stalls:8:food": {"x": 2498, "y": 1758, "scale": 1.0, "deleted": false}, "dumpsters:4:small": {"x": 3424, "y": 779, "scale": 1.0, "deleted": false}, "props:9:bikepark": {"x": 1770, "y": 1640, "scale": 1.0, "deleted": false}, "props:11:bikepark": {"x": 3309, "y": 462, "scale": 1.0, "deleted": false}, "props:14:bench": {"x": 3604, "y": 1793, "scale": 1.0, "deleted": false}, "props:32:bikepark": {"x": 3442, "y": 2668, "scale": 1.0, "deleted": false}, "props:39:bikepark": {"x": 3560, "y": 1165, "scale": 1.0, "deleted": false}, "npcs:3:老乡": {"x": 3188, "y": 1828, "scale": 1.0, "deleted": false}, "npcs:8:修鞋师傅": {"x": 2988, "y": 1457, "scale": 1.0, "deleted": false}, "npcs:19:老陈": {"x": 1434, "y": 780, "scale": 1.0, "deleted": false}, "npcs:51:王大妈": {"x": 3379, "y": 956, "scale": 1.0, "deleted": false}, "sleepSpots:1:救助站": {"x": 794, "y": 1432, "scale": 1.59, "deleted": false}, "questNpcs:1:老马": {"x": 3540, "y": 1387, "scale": 1, "deleted": false}, "questNpcs:2:阿May": {"x": 2597, "y": 1630, "scale": 1, "deleted": false}, "keyNpcs:3:阿凯": {"x": 1180, "y": 1520, "scale": 1, "deleted": false}, "sleepSpots:2:录像厅包夜": {"x": 1885, "y": 1932, "scale": 1, "deleted": false}};
+var NEW_ROADS = [{"id": "main", "name": "站前主街", "w": 180, "pts": [[280, 1700], [850, 1625], [1450, 1675], [2100, 1620], [2680, 1660], [3250, 1610], [3880, 1620]]}, {"id": "westLoop", "name": "西区环路", "w": 115, "pts": [[650, 1640], [320, 1700], [210, 1980], [520, 2160], [1080, 2110], [1560, 2040]]}, {"id": "southSt", "name": "中央南街", "w": 120, "pts": [[1560, 2040], [1900, 2140], [2238, 2203], [2620, 2160], [3050, 2220], [3450, 2210], [3850, 2100], [4050, 1980]]}, {"id": "commercial", "name": "商业斜街", "w": 145, "pts": [[2120, 1610], [2090, 1840], [2100, 2040], [2160, 2180]]}, {"id": "marketSt", "name": "菜市场街", "w": 135, "pts": [[2970, 1630], [2940, 1400], [2980, 1140], [2920, 960]]}, {"id": "northSt", "name": "北区横街", "w": 100, "pts": [[2560, 830], [2620, 818], [2780, 950], [3050, 920], [3300, 850], [3600, 830], [3720, 860]]}, {"id": "underpass", "name": "桥下路", "w": 95, "pts": [[3880, 1620], [3807, 1450], [3860, 1180], [3880, 980]]}, {"id": "factoryLink", "name": "工业支路", "w": 110, "pts": [[4050, 1980], [4020, 1720], [3980, 1600]]}, {"id": "nightSt", "name": "夜市步行街", "w": 110, "pts": [[2480, 1660], [2580, 1860], [2680, 2080]]}, {"id": "wujiao", "name": "五交化支路", "w": 100, "pts": [[2680, 1660], [2700, 1430], [2707, 1360]]}, {"id": "stationApproach", "name": "站前接驳路", "w": 150, "pts": [[2100, 1530], [2100, 1620]]}, {"id": "parkLink", "name": "公园斜路", "w": 95, "pts": [[1020, 1650], [945, 1420], [900, 1200]]}];
+var NEW_CROSSWALKS = [[2120, 1610, 0, 180], [2970, 1630, 0, 180], [2480, 1660, 0, 180], [650, 1640, 0, 180], [2140, 2050, 80, 135], [2680, 2080, 75, 135], [2940, 1400, 90, 135], [3807, 1450, 85, 95]];
+function applyDefaultLayout(){
+  Object.keys(DEFAULT_LAYOUT).forEach(function(id){
+    var it=editor.byId[id], e=DEFAULT_LAYOUT[id]; if(!it||!e) return;
+    editorMove(it,e.x,e.y,true);
+    it.o._editorScale=e.scale||1;
+    it.o._editorDeleted=!!e.deleted;
+    it.o._editorTouched=false;
+    it.ox=e.x; it.oy=e.y; it.oscale=e.scale||1;
+  });
+}
+function nearestNewRoad(x,y){
+  var best=null;
+  NEW_ROADS.forEach(function(rd){
+    var np=nearestStreetPoint(rd,x,y);
+    if(!best||np.dist<best.dist) best={rd:rd,t:np.t,px:np.px,py:np.py,dist:np.dist,nx:np.nx,ny:np.ny,ux:np.ux,uy:np.uy};
+  });
+  return best;
+}
+function layoutNewRoads(){
+  /* 路人改走新路人行道；用户手动摆的路人保留锚点，只改巡逻方向 */
+  var keep={'npcs:3:老乡':1,'npcs:8:修鞋师傅':1,'npcs:19:老陈':1,'npcs:51:王大妈':1};
+  CONFIG.npcs.forEach(function(n,i){
+    if(n.kind==='idler') return;
+    var id=n._editorId;
+    if(keep[id]){
+      var b=nearestNewRoad(n.ax,n.ay);
+      n.bx=n.ax+b.ux*420; n.by=n.ay+b.uy*420;
+      return;
+    }
+    var rd=NEW_ROADS[i % NEW_ROADS.length];
+    var len=streetLength(rd), h=layoutHash('ped'+i+':'+(n.name||''));
+    var t0=0.06+h*0.55, seg=Math.min(0.5,(420+h*480)/len);
+    var side=(i%2)?1:-1, off=(rd.w/2-13)*side;
+    var a=streetPoint(rd,t0), c=streetPoint(rd,Math.min(0.97,t0+seg));
+    n.ax=Math.round(a.x+a.nx*off); n.ay=Math.round(a.y+a.ny*off);
+    n.bx=Math.round(c.x+c.nx*off); n.by=Math.round(c.y+c.ny*off);
+    n.x=n.ax+(n.bx-n.ax)*(n.u||0); n.y=n.ay+(n.by-n.ay)*(n.u||0);
+  });
+  /* 未手动摆的小物/摊位若落在新路路心，推到路缘人行道 */
+  var keepProps={'props:9:bikepark':1,'props:11:bikepark':1,'props:14:bench':1,'props:32:bikepark':1,'props:39:bikepark':1};
+  CONFIG.props.forEach(function(o){
+    if(keepProps[o._editorId]||o._editorDeleted) return;
+    var b=nearestNewRoad(o.x,o.y);
+    if(b && b.dist < b.rd.w/2-8){
+      var side=((o.x-b.px)*b.nx+(o.y-b.py)*b.ny)>=0?1:-1;
+      o.x=Math.round(b.px+b.nx*(b.rd.w/2+16)*side);
+      o.y=Math.round(b.py+b.ny*(b.rd.w/2+16)*side);
+    }
+  });
+  CONFIG.stalls.forEach(function(o){
+    if(o._editorTouched||o._editorDeleted||DEFAULT_LAYOUT[o._editorId]) return;
+    var b=nearestNewRoad(o.x,o.y);
+    if(b && b.dist < b.rd.w/2-14){
+      var side=((o.x-b.px)*b.nx+(o.y-b.py)*b.ny)>=0?1:-1;
+      o.x=Math.round(b.px+b.nx*(b.rd.w/2+24)*side);
+      o.y=Math.round(b.py+b.ny*(b.rd.w/2+24)*side);
+    }
+  });
+}
+function drawNewRoads(c){
+  NEW_ROADS.forEach(function(rd){ drawGroundStreet(c,rd); });
+  /* 路口圆盘衔接 */
+  c.lineCap='round'; c.lineJoin='round';
+  NEW_ROADS.forEach(function(rd){
+    [rd.pts[0],rd.pts[rd.pts.length-1]].forEach(function(p){
+      c.fillStyle='#c9bb9c'; c.beginPath(); c.arc(p[0],p[1],rd.w/2+5,0,6.2832); c.fill();
+      c.fillStyle='#676c69'; c.beginPath(); c.arc(p[0],p[1],rd.w/2-16,0,6.2832); c.fill();
+    });
+  });
+  /* 斑马线 */
+  NEW_CROSSWALKS.forEach(function(cw){
+    var x=cw[0],y=cw[1],ang=cw[2]*Math.PI/180,w=cw[3];
+    var ux=Math.cos(ang),uy=Math.sin(ang),nx=-uy,ny=ux;
+    c.fillStyle='rgba(240,238,226,0.85)';
+    for(var s=-w/2+14;s<w/2-8;s+=26){
+      c.save(); c.translate(x+nx*s,y+ny*s); c.rotate(ang);
+      c.fillRect(-34,-8,68,16); c.restore();
+    }
+  });
+}
+
 function editorCollections(){
   return [
     ['buildings','建筑',CONFIG.buildings],['shops','店铺',CONFIG.shops],['jobs','打工点',CONFIG.jobs],
@@ -10320,6 +10404,7 @@ function editorLoad(){
   try{ return JSON.parse(localStorage.getItem(EDITOR_KEY)||'{}') || {}; }catch(e){ return {}; }
 }
 function editorApplySaved(){
+  applyDefaultLayout();
   var data=editorLoad(), edits=data.edits||{}; editor.deletedOrder=data.deletedOrder||[];
   Object.keys(edits).forEach(function(id){
     var it=editor.byId[id], e=edits[id]; if(!it||!e) return;
@@ -10340,7 +10425,7 @@ function editorSave(){
   var edits={};
   editor.items.forEach(function(it){
     var o=it.o, sc=o._editorScale||1, px=(it.kind==='npcs'&&o.ax!==undefined?o.ax:o.x), py=(it.kind==='npcs'&&o.ay!==undefined?o.ay:o.y);
-    if(o._editorTouched && (Math.abs(px-it.ox)>0.5 || Math.abs(py-it.oy)>0.5 || Math.abs(sc-1)>0.001 || o._editorDeleted)){
+    if(o._editorTouched && (Math.abs(px-it.ox)>0.5 || Math.abs(py-it.oy)>0.5 || Math.abs(sc-(it.oscale||1))>0.001 || o._editorDeleted || (DEFAULT_LAYOUT[it.id] && !!o._editorDeleted !== !!DEFAULT_LAYOUT[it.id].deleted))){
       edits[it.id]={kind:it.kind,name:it.name,x:Math.round(px),y:Math.round(py),scale:Math.round(sc*100)/100,deleted:!!o._editorDeleted};
     }
   });
@@ -10388,6 +10473,7 @@ function editorAfterLayout(){
   pvAssign();
   editorRegister();
   editorApplySaved();
+  layoutNewRoads();
   editorInstallWrappers();
   editorRebuildObstacles();
   editorBind();
@@ -10446,7 +10532,7 @@ function editorExportText(){
   var changed=0, deleted=[];
   editor.items.forEach(function(it){
     var o=it.o, sc=o._editorScale||1, px=(it.kind==='npcs'&&o.ax!==undefined?o.ax:o.x), py=(it.kind==='npcs'&&o.ay!==undefined?o.ay:o.y);
-    if(o._editorTouched && (Math.abs(px-it.ox)>0.5||Math.abs(py-it.oy)>0.5||Math.abs(sc-1)>0.001||o._editorDeleted)){
+    if(o._editorTouched && (Math.abs(px-it.ox)>0.5||Math.abs(py-it.oy)>0.5||Math.abs(sc-(it.oscale||1))>0.001||o._editorDeleted||(DEFAULT_LAYOUT[it.id] && !!o._editorDeleted !== !!DEFAULT_LAYOUT[it.id].deleted))){
       changed++;
       var line=it.kind+' | '+it.name+' | '+Math.round(px)+' | '+Math.round(py)+' | '+Math.round(sc*100)+'% | '+(o._editorDeleted?'删除':'保留')+' | id='+it.id;
       lines.push(line); if(o._editorDeleted) deleted.push(line);
