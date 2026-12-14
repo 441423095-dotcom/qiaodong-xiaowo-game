@@ -71,19 +71,19 @@
     <button id="editorReset" type="button">重置</button>
   </span>
   <span id="editorAngleRow">
-    <button id="editorRotL" type="button">左转5°</button>
-    <input id="editorAngle" type="range" min="0" max="359" step="1" value="0" aria-label="角度">
+    <button id="editorRotL" type="button">↺ 左翻90°</button>
+    <span class="angLab">每次翻90°</span>
     <span id="editorAngleVal">0°</span>
-    <button id="editorRotR" type="button">右转5°</button>
+    <button id="editorRotR" type="button">右翻90° ↻</button>
     <button class="editorAngQuick" data-ang="0" type="button">0°</button>
-    <button class="editorAngQuick" data-ang="45" type="button">45°</button>
+    
     <button class="editorAngQuick" data-ang="90" type="button">90°</button>
     <button class="editorAngQuick" data-ang="180" type="button">180°</button>
     <button class="editorAngQuick" data-ang="270" type="button">270°</button>
   </span>
 </div>
 <div id="editorList"><div class="box"><h2>选对象（点后主角走到它旁边）</h2><input id="editorSearch" placeholder="搜名字：面馆、垃圾桶、老秦…"><div id="editorListItems"></div><button id="editorListClose" type="button">关闭</button></div></div>
-<div id="editorOcc"><div class="box"><h2>遮挡物素材库</h2><p>点一个就放到主角旁边，拖到贴图缺角上盖住；能放大缩小、转角度、删除。</p><div id="editorOccItems"></div><button id="editorOccClose" type="button">关闭</button></div></div>
+<div id="editorOcc"><div class="box"><h2>遮挡物素材库</h2><p>点一个就放到主角旁边，拖到贴图缺角上盖住——遮挡物图层在贴图上面，始终盖得住；能放大缩小、90°翻转、删除。</p><div id="editorOccItems"></div><button id="editorOccClose" type="button">关闭</button></div></div>
 <div id="editorExport"><div class="box"><h2>坐标文本</h2><textarea id="editorText" readonly></textarea><div class="row"><button id="editorShare" type="button">一键分享</button><button id="editorDownload" type="button">下载文件</button><button id="editorCopy" type="button">复制</button><button id="editorCloseExport" type="button">关闭</button></div></div></div>
 
 <script>
@@ -99,7 +99,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: '遮挡物素材库版1840',
+  version: '90度翻转遮挡上层版1845',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -1819,7 +1819,7 @@ function rectDist(px, py, r){
 }
 /* 编辑角度：_editorAngle 为屏幕上顺时针转的度数（0=原样，90=门朝左，180=门朝上，270=门朝右）。
    绘制、碰撞、门前互动、点选都按这个角度转。 */
-function editorAngleOf(o){ return ((o && o._editorAngle) || 0) % 360; }
+function editorAngleOf(o){ var a=((o && o._editorAngle) || 0) % 360; return ((Math.round(a/90)*90)%360+360)%360; } /* 角度只取0/90/180/270 */
 function editorLocal(px, py, cx, cy, angDeg){
   /* 世界点 -> 对象本地坐标：lx 沿门面左右，ly 沿门前方向（正=门前/南侧，世界单位） */
   var t = angDeg * Math.PI / 180, dx = px - cx, dy = (py - cy) * ISO;
@@ -8588,90 +8588,99 @@ var OCC_TYPES = {
   phone:{name:'电话亭',w:46,h:70,ow:34,od:24},
   tricycle:{name:'三轮车',w:84,h:48,ow:72,od:30}
 };
-function drawOccBush(o){
-  var gy=o.y*ISO,x=o.x,i; drawShadow(x,gy,74,26);
-  var blobs=[[-24,-12,20],[-8,-20,24],[10,-22,25],[25,-12,19],[0,-10,26],[-16,-6,20],[17,-6,20]];
-  for(i=0;i<blobs.length;i++){
-    ctx.fillStyle=i%2?'#4d6a4a':'#5d7a52';
-    ctx.beginPath(); ctx.ellipse(x+blobs[i][0],gy+blobs[i][1],blobs[i][2],blobs[i][2]*0.72,0,0,6.2832); ctx.fill();
-  }
-  ctx.fillStyle='rgba(238,242,230,0.85)';
-  for(i=0;i<blobs.length;i++){
-    ctx.beginPath(); ctx.ellipse(x+blobs[i][0]-3,gy+blobs[i][1]-blobs[i][2]*0.55,blobs[i][2]*0.62,blobs[i][2]*0.26,0,0,6.2832); ctx.fill();
-  }
-  ctx.fillStyle='rgba(40,54,38,0.5)';
-  for(i=0;i<14;i++){ var px=x-32+((i*37)%64), py=gy-4-((i*23)%26);
-    ctx.beginPath(); ctx.ellipse(px,py,3.4,2.2,0,0,6.2832); ctx.fill(); }
-}
-function drawOccSnow(o){
-  var gy=o.y*ISO,x=o.x; drawShadow(x,gy,86,28);
-  var mounds=[[-26,-4,26,13],[0,-8,34,19],[27,-4,25,12],[-8,-3,30,11],[14,-2,24,9]];
-  for(var i=0;i<mounds.length;i++){
-    ctx.fillStyle=i%2?'#e6eee6':'#f2f4ea';
-    ctx.beginPath(); ctx.ellipse(x+mounds[i][0],gy+mounds[i][1],mounds[i][2],mounds[i][3],0,0,6.2832); ctx.fill();
-  }
-  ctx.fillStyle='rgba(170,190,196,0.45)';
-  ctx.beginPath(); ctx.ellipse(x+8,gy-3,30,6,0,0,6.2832); ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,0.9)';
-  ctx.beginPath(); ctx.ellipse(x-6,gy-20,16,5,0,0,6.2832); ctx.fill();
-}
-function drawOccCrate(o){
-  var gy=o.y*ISO,x=o.x;
-  drawShadow(x,gy,58,28);
-  function box(bx,by,bw,bh){
-    fillA(bx-bw/2,by-bh,bw,bh,'#a97f4e',1);
-    fillA(bx-bw/2,by-bh,bw,5,'#c49a62',1);
-    ctx.strokeStyle='rgba(90,62,34,0.85)'; ctx.lineWidth=2;
-    ctx.strokeRect(bx-bw/2,by-bh,bw,bh);
-    lineA(bx-bw/2,by-bh,bx+bw/2,by,'rgba(90,62,34,0.55)',2,1);
-    lineA(bx+bw/2,by-bh,bx-bw/2,by,'rgba(90,62,34,0.55)',2,1);
-    fillA(bx-bw/2,by-bh-2.4,bw,3,'rgba(240,244,234,0.9)',1);
-  }
-  box(x-13,gy,34,30); box(x+16,gy,30,24); box(x+1,gy-28,30,26);
-}
-function drawOccWall(o){
-  var gy=o.y*ISO,x=o.x,w=118,h=48,i,j;
-  drawShadow(x,gy,w,26);
-  fillA(x-w/2,gy-h,w,h,'#9a5f4c',1);
-  for(j=0;j<5;j++) for(i=0;i<8;i++){
-    var bx=x-w/2+4+i*14+(j%2)*7;
-    fillA(bx,gy-h+4+j*9,12,7,(i+j)%3?'#a86850':'#8f5540',1);
-  }
-  ctx.strokeStyle='rgba(70,42,32,0.8)'; ctx.lineWidth=2;
-  ctx.strokeRect(x-w/2,gy-h,w,h);
-  fillA(x-w/2-3,gy-h-7,w+6,8,'#7d7468',1);
-  fillA(x-w/2-3,gy-h-10,w+6,4,'rgba(242,244,236,0.95)',1);
-  fillA(x-w/2,gy-6,w,6,'rgba(60,40,30,0.35)',1);
-}
+
+/* 遮挡物统一画风：简洁手绘、粗深棕轮廓、大色块、暖黄+灰蓝、积雪，与贴图同风格 */
+var OCC_EDGE='#4a3826';
+function occEllipse(x,y,rx,ry,fill){ ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,6.2832);
+  ctx.fillStyle=fill; ctx.fill(); ctx.strokeStyle=OCC_EDGE; ctx.lineWidth=3; ctx.stroke(); }
+function occRect(x,y,w,h,fill){ ctx.fillStyle=fill; ctx.fillRect(x,y,w,h);
+  ctx.strokeStyle=OCC_EDGE; ctx.lineWidth=3; ctx.strokeRect(x,y,w,h); }
+function occSnowCap(x,y,w){ ctx.beginPath(); ctx.ellipse(x,y,w/2,6,0,0,6.2832);
+  ctx.fillStyle='#eef2e4'; ctx.fill(); ctx.strokeStyle=OCC_EDGE; ctx.lineWidth=2.4; ctx.stroke(); }
+function occLine(x1,y1,x2,y2,color,w){ ctx.strokeStyle=color; ctx.lineWidth=w||3; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); }
+function drawOccBush(o){ var gy=o.y*ISO,x=o.x; drawShadow(x,gy,76,24);
+  occEllipse(x-24,gy-14,21,16,'#5d7a52'); occEllipse(x+24,gy-14,21,16,'#54704c');
+  occEllipse(x,gy-24,27,20,'#67855a'); occEllipse(x-13,gy-9,19,13,'#4d6a4a'); occEllipse(x+14,gy-9,19,13,'#587550');
+  occSnowCap(x,gy-41,38); occSnowCap(x-24,gy-28,26); occSnowCap(x+24,gy-28,26); }
+function drawOccSnow(o){ var gy=o.y*ISO,x=o.x; drawShadow(x,gy,88,26);
+  occEllipse(x-26,gy-8,27,14,'#dfe9e2'); occEllipse(x+27,gy-8,26,13,'#d5e2da');
+  occEllipse(x,gy-15,35,19,'#eef2e4'); occEllipse(x-8,gy-26,17,6,'#ffffff'); }
+function drawOccCrate(o){ var gy=o.y*ISO,x=o.x; drawShadow(x,gy,60,26);
+  function box(bx,by,bw,bh){ occRect(bx-bw/2,by-bh,bw,bh,'#b0834f');
+    occLine(bx-bw/2,by-bh,bx+bw/2,by,'#7a5a34',2.4); occLine(bx+bw/2,by-bh,bx-bw/2,by,'#7a5a34',2.4);
+    occSnowCap(bx,by-bh,bw); }
+  box(x-14,gy,34,30); box(x+16,gy,30,24); box(x+1,gy-29,30,26); }
+function drawOccWall(o){ var gy=o.y*ISO,x=o.x,w=118,h=48; drawShadow(x,gy,w,24);
+  occRect(x-w/2,gy-h,w,h,'#a86850');
+  ctx.strokeStyle='rgba(74,56,38,0.55)'; ctx.lineWidth=2;
+  for(var j=1;j<5;j++){ ctx.beginPath(); ctx.moveTo(x-w/2,gy-h+j*10); ctx.lineTo(x+w/2,gy-h+j*10); ctx.stroke(); }
+  for(var i=0;i<8;i++){ ctx.beginPath(); var bx=x-w/2+8+i*15; ctx.moveTo(bx,gy-h); ctx.lineTo(bx,gy); ctx.stroke(); }
+  occRect(x-w/2-3,gy-h-8,w+6,9,'#7d7468'); occSnowCap(x,gy-h-9,w+4); }
+function drawOccTree(o){ var gy=o.y*ISO,x=o.x; drawShadow(x,gy,64,20);
+  occRect(x-5,gy-34,10,34,'#6b4a30');
+  occLine(x,gy-30,x-20,gy-52,OCC_EDGE,5); occLine(x,gy-34,x+19,gy-56,OCC_EDGE,5); occLine(x,gy-36,x+2,gy-64,OCC_EDGE,5);
+  occEllipse(x-18,gy-58,17,13,'#5d7a52'); occEllipse(x+18,gy-62,17,13,'#54704c'); occEllipse(x,gy-74,21,16,'#67855a');
+  occSnowCap(x,gy-88,30); occSnowCap(x-18,gy-69,22); occSnowCap(x+18,gy-73,22); }
+function drawOccLamp(o){ var gy=o.y*ISO,x=o.x; drawShadow(x,gy,40,16);
+  occRect(x-4,gy-78,8,78,'#4c5a5e'); occLine(x,gy-78,x+22,gy-84,'#4c5a5e',6);
+  occEllipse(x+26,gy-80,11,9,'#ffd98a'); occSnowCap(x+26,gy-88,20);
+  occRect(x-9,gy-8,18,8,'#5d6a6e'); }
+function drawOccCoal(o){ var gy=o.y*ISO,x=o.x; drawShadow(x,gy,56,22);
+  occEllipse(x-14,gy-9,17,11,'#3d3a38'); occEllipse(x+14,gy-9,17,11,'#454140'); occEllipse(x,gy-18,20,13,'#33302e');
+  occEllipse(x-6,gy-22,6,3,'#6a6662'); occSnowCap(x+4,gy-29,24); }
+function drawOccBench(o){ var gy=o.y*ISO,x=o.x; drawShadow(x,gy,62,20);
+  occRect(x-28,gy-34,56,9,'#a97f4e'); occRect(x-28,gy-20,56,8,'#b98d57');
+  occRect(x-24,gy-12,7,12,'#5d4a34'); occRect(x+17,gy-12,7,12,'#5d4a34'); occSnowCap(x,gy-35,52); }
+function drawOccTrash(o){ var gy=o.y*ISO,x=o.x; drawShadow(x,gy,66,22);
+  occEllipse(x-16,gy-8,18,10,'#8a7a5c'); occEllipse(x+16,gy-8,18,10,'#7d6e52'); occEllipse(x,gy-15,20,12,'#96845f');
+  occRect(x-24,gy-22,15,12,'#c4b28a'); occEllipse(x+18,gy-20,8,7,'#6a7a72'); occSnowCap(x,gy-26,34); }
+function drawOccBin(o){ var gy=o.y*ISO,x=o.x; drawShadow(x,gy,48,20);
+  occRect(x-17,gy-40,34,40,'#5d7a5a'); occRect(x-20,gy-47,40,9,'#4d6a4a');
+  occLine(x-8,gy-34,x-8,gy-6,'rgba(40,54,38,0.6)',3); occLine(x+8,gy-34,x+8,gy-6,'rgba(40,54,38,0.6)',3);
+  ctx.fillStyle='#f6eacd'; ctx.font='bold 13px sans-serif'; ctx.textAlign='center'; ctx.fillText('垃圾',x,gy-18);
+  occSnowCap(x,gy-48,36); }
+function drawOccBike(o){ var gy=o.y*ISO,x=o.x; drawShadow(x,gy,72,16);
+  function wheel(wx){ ctx.beginPath(); ctx.arc(wx,gy-14,14,0,6.2832);
+    ctx.strokeStyle=OCC_EDGE; ctx.lineWidth=3.4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(wx,gy-14,3,0,6.2832); ctx.fillStyle=OCC_EDGE; ctx.fill(); }
+  wheel(x-22); wheel(x+24);
+  occLine(x-22,gy-14,x-4,gy-34,'#7a4a3a',4); occLine(x-4,gy-34,x+24,gy-14,'#7a4a3a',4);
+  occLine(x-4,gy-34,x+2,gy-14,'#7a4a3a',4); occLine(x+2,gy-14,x-22,gy-14,'#7a4a3a',3);
+  occLine(x+24,gy-14,x+19,gy-38,'#4c5a5e',4); occLine(x+13,gy-40,x+25,gy-40,OCC_EDGE,4);
+  occRect(x-13,gy-40,16,6,'#6b4a30'); occSnowCap(x-5,gy-41,16); }
+function drawOccPlant(o){ var gy=o.y*ISO,x=o.x; drawShadow(x,gy,44,18);
+  occRect(x-14,gy-20,28,20,'#a86850'); occRect(x-17,gy-26,34,8,'#8f5540');
+  occEllipse(x-11,gy-36,12,10,'#5d7a52'); occEllipse(x+11,gy-36,12,10,'#54704c'); occEllipse(x,gy-45,14,11,'#67855a');
+  occSnowCap(x,gy-54,22); }
+function drawOccPhone(o){ var gy=o.y*ISO,x=o.x; drawShadow(x,gy,46,20);
+  occRect(x-18,gy-66,36,66,'#7a8a8e'); occRect(x-13,gy-58,26,38,'#cfe0da');
+  occLine(x,gy-58,x,gy-20,OCC_EDGE,2.4); occRect(x-13,gy-16,26,12,'#5d6a6e');
+  occRect(x-21,gy-74,42,10,'#a84a3c'); ctx.fillStyle='#f6eacd'; ctx.font='bold 9px sans-serif';
+  ctx.textAlign='center'; ctx.fillText('电话',x,gy-66); occSnowCap(x,gy-75,38); }
+function drawOccTricycle(o){ var gy=o.y*ISO,x=o.x; drawShadow(x,gy,88,22);
+  function wheel(wx,r){ ctx.beginPath(); ctx.arc(wx,gy-r,r,0,6.2832);
+    ctx.strokeStyle=OCC_EDGE; ctx.lineWidth=3.4; ctx.stroke(); }
+  wheel(x-28,13); wheel(x+30,13); wheel(x+8,13);
+  occRect(x-42,gy-44,52,26,'#8a6a44'); occLine(x-42,gy-31,x+10,gy-31,'#6b4a30',3);
+  occLine(x+10,gy-36,x+30,gy-13,'#4c5a5e',4); occLine(x+24,gy-42,x+36,gy-42,OCC_EDGE,4);
+  occRect(x+8,gy-44,16,6,'#6b4a30'); occSnowCap(x-16,gy-45,48); }
 function drawOccluder(o){
-  var gy=o.y*ISO;
   switch(o.type){
     case 'bush': drawOccBush(o); break;
     case 'snow': drawOccSnow(o); break;
     case 'crate': drawOccCrate(o); break;
     case 'wall': drawOccWall(o); break;
-    case 'tree': drawTree(o); break;
-    case 'lamp': drawLamp(o); break;
-    case 'coal': drawCoal(o); break;
-    case 'bench': drawBench(o); break;
-    case 'trash': drawTrashPile(o); break;
-    case 'bin': drawDumpster({x:o.x,y:o.y-8,type:'mid',shade:0}); break;
-    case 'bike':
-      drawShadow(o.x,gy,66,16);
-      if(dbReady('bike')) dbDrawH('bike',o.x,gy,CONFIG.hero.h*0.72,72,1); else drawBikePark(o);
-      break;
-    case 'plant':
-      drawShadow(o.x,gy,40,18);
-      if(dbReady('plant')) dbDrawH('plant',o.x,gy,CONFIG.hero.h*0.95,52,1); else drawOccBush(o);
-      break;
-    case 'phone':
-      drawShadow(o.x,gy,42,20);
-      if(dbReady('phone')) dbDrawH('phone',o.x,gy,CONFIG.hero.h*1.35,50,1); else drawPhone(o);
-      break;
-    case 'tricycle':
-      drawShadow(o.x,gy,80,26);
-      if(dbReady('tricycle')) dbDrawH('tricycle',o.x,gy,CONFIG.hero.h*0.9,92,1); else drawOccCrate(o);
-      break;
+    case 'tree': drawOccTree(o); break;
+    case 'lamp': drawOccLamp(o); break;
+    case 'coal': drawOccCoal(o); break;
+    case 'bench': drawOccBench(o); break;
+    case 'trash': drawOccTrash(o); break;
+    case 'bin': drawOccBin(o); break;
+    case 'bike': drawOccBike(o); break;
+    case 'plant': drawOccPlant(o); break;
+    case 'phone': drawOccPhone(o); break;
+    case 'tricycle': drawOccTricycle(o); break;
     default: drawOccBush(o);
   }
 }
@@ -9431,14 +9440,14 @@ function render(){
     if (vy < py0 - 920 || vy > py1 + 780) continue;
     pushDraw(vy, 'w', sp3);
   }
-  var occs = CONFIG.occluders || [];
+  var occs = CONFIG.occluders || [], occDrawList = [];
   for (i = 0; i < occs.length; i++){
     var oc = occs[i];
     if (oc._editorDeleted) continue;
     if (oc.x < vx0 - 780 || oc.x > vx1 + 780) continue;
     vy = oc.y * iso;
     if (vy < py0 - 920 || vy > py1 + 780) continue;
-    pushDraw(vy, 'c', oc); /* 遮挡物按脚底排序，放在贴图前面就盖住缺角 */
+    occDrawList.push(oc); /* 遮挡物不进深度排序，统一画在贴图上层 */
   }
   pushDraw((1060+55)*iso, 'L', {x:1080,y:1060}); /* 河边公园凉亭 */
   pushDraw(hero.y * iso, 'h', hero);
@@ -9507,6 +9516,13 @@ function render(){
     else if (it.k === 'L'){ if(!heroInPavilion()) drawPavilionPart(iso,'all'); }
   }
   pvFrontRedraw(draws, hidden); /* 店前人物重画到贴图上面，建筑后仍被遮 */
+  /* 遮挡物图层在所有贴图（建筑/店铺/摊位）上面，始终盖住缺角；彼此按脚底排序 */
+  occDrawList.sort(function(a,b){ return a.y-b.y; });
+  for (i = 0; i < occDrawList.length; i++) drawOccluder(occDrawList[i]);
+  /* 主角站在遮挡物前面（脚底更靠下）时不被盖住 */
+  for (i = 0; i < occDrawList.length; i++){
+    if (hero.y >= occDrawList[i].y && Math.abs(hero.x-occDrawList[i].x) < 90){ drawHero(hero); break; }
+  }
   if (heroInPavilion()) drawPavilionPart(iso,'upper'); /* 人在亭中：屋顶半透明盖头上，人完整可见 */
   var mkB = window.__marketB;
   if (mkB && Math.abs(hero.x-mkB.x)<42 && hero.y>mkB.y-mkB.d/2 && hero.y<mkB.y+mkB.d/2){
@@ -10776,7 +10792,7 @@ function editorSetAngle(deg){
   var it=editor.selected;
   if(!it){ showToast('先点选一个建筑，再调角度'); return; }
   it.o._editorTouched=true;
-  it.o._editorAngle=((Math.round(deg)%360)+360)%360;
+  it.o._editorAngle=((Math.round(deg/90)*90)%360+360)%360;
   editorSave();
 }
 function editorRotateBy(delta){
@@ -10871,9 +10887,9 @@ function editorBind(){
   document.getElementById('editorListClose').addEventListener('click',function(){document.getElementById('editorList').style.display='none';});
   document.getElementById('editorBigger').addEventListener('click',function(){editorScaleBy(1.12);});
   document.getElementById('editorSmaller').addEventListener('click',function(){editorScaleBy(1/1.12);});
-  document.getElementById('editorRotL').addEventListener('click',function(){editorRotateBy(-5);});
-  document.getElementById('editorRotR').addEventListener('click',function(){editorRotateBy(5);});
-  document.getElementById('editorAngle').addEventListener('input',function(e){ editorSetAngle(+e.target.value); });
+  document.getElementById('editorRotL').addEventListener('click',function(){editorRotateBy(-90);});
+  document.getElementById('editorRotR').addEventListener('click',function(){editorRotateBy(90);});
+  var _angSlider=document.getElementById('editorAngle'); if(_angSlider) _angSlider.addEventListener('input',function(e){ editorSetAngle(+e.target.value); });
   Array.prototype.forEach.call(document.querySelectorAll('.editorAngQuick'),function(b){
     b.addEventListener('click',function(){ editorSetAngle(+b.getAttribute('data-ang')); });
   });
