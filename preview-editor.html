@@ -31,6 +31,14 @@
   #editorText{width:100%;min-height:300px;box-sizing:border-box;border:1px solid #b49b72;border-radius:10px;padding:10px;font:13px ui-monospace,monospace;resize:vertical}
   #editorExport .row{display:flex;gap:8px;justify-content:flex-end}
   #editorExport button{border:0;border-radius:9px;padding:10px 14px;background:#31505c;color:#fff;font:600 14px "PingFang SC",sans-serif}
+  #editorList{position:fixed;z-index:41;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,18,16,.62);padding:14px;box-sizing:border-box}
+  #editorList .box{width:min(620px,100%);max-height:90vh;display:flex;flex-direction:column;gap:10px;background:#f6eacd;border-radius:16px;padding:14px;box-sizing:border-box;color:#382e26}
+  #editorList h2{margin:0;font-size:18px} #editorSearch{padding:11px;border:1px solid #b49b72;border-radius:10px;font-size:16px}
+  #editorListItems{overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  #editorListItems button{border:1px solid #c9b183;border-radius:10px;padding:10px;background:#fff8e6;color:#382e26;text-align:left;font:600 14px "PingFang SC",sans-serif}
+  #editorListItems button.del{opacity:.55;text-decoration:line-through}
+  #editorListClose{border:0;border-radius:9px;padding:11px;background:#31505c;color:#fff;font:600 15px "PingFang SC",sans-serif}
+  @media(max-width:640px){#editorListItems{grid-template-columns:1fr}}
   @media(max-width:640px){#editorBar{left:8px;right:8px;transform:none;justify-content:flex-start}#editorLabel{max-width:24vw}#editorBar button{padding:8px 8px}}
 </style>
 </head>
@@ -41,7 +49,7 @@
   <button id="editorToggle" type="button">编辑地图</button>
   <span id="editorLabel">点一个东西拖动</span>
   <span id="editorTools">
-    <button id="editorSmaller" type="button">缩小</button>
+    <button id="editorListBtn" type="button">对象列表</button><button id="editorSmaller" type="button">缩小</button>
     <button id="editorBigger" type="button">放大</button>
     <button id="editorDelete" type="button">删除这个</button>
     <button id="editorUndo" type="button">恢复刚删</button>
@@ -52,6 +60,7 @@
     <button id="editorReset" type="button">重置</button>
   </span>
 </div>
+<div id="editorList"><div class="box"><h2>选对象（点后主角走到它旁边）</h2><input id="editorSearch" placeholder="搜名字：面馆、垃圾桶、老秦…"><div id="editorListItems"></div><button id="editorListClose" type="button">关闭</button></div></div>
 <div id="editorExport"><div class="box"><h2>坐标文本</h2><textarea id="editorText" readonly></textarea><div class="row"><button id="editorCopy" type="button">复制</button><button id="editorCloseExport" type="button">关闭</button></div></div></div>
 
 <script>
@@ -67,7 +76,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: '拖动编辑删除版1141',
+  version: '编辑走路版1150',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -9638,10 +9647,12 @@ function frame(ts){
   if (toast.t > 0) toast.t -= dt;
 
   /* 弹窗、大地图打开时：时钟、路人、主角全停，只让 QTE 游标跑 */
-  var paused = (modal.type !== '' || bigMapOpen || (typeof editor !== "undefined" && editor.on));
+  var paused = (modal.type !== '' || bigMapOpen);
   if (paused){
     if (stickId !== null) stopStick();
     updateQte(dt);
+  } else if (typeof editor !== "undefined" && editor.on){
+    updateHero(dt); /* 编辑时主角能走、镜头跟随；时钟和路人停住方便摆放 */
   } else {
     updateHero(dt);
     updateNpcs(dt);
@@ -10390,19 +10401,30 @@ function editorScreenToWorld(px,py){
   return { x:(px-viewW/2)/zoom+cam.x, py:(py-viewH/2)/zoom+cam.y,
            y:((py-viewH/2)/zoom+cam.y)/ISO };
 }
-function editorHit(px,py){
-  var p=editorScreenToWorld(px,py), best=null, bestScore=1e18;
+function editorHits(px,py){
+  var p=editorScreenToWorld(px,py), out=[];
   editor.items.forEach(function(it){
     var o=it.o; if(o._editorDeleted) return;
     var z=editorSize(it.kind,o), gy=editorBaseY(it.kind,o);
     var cx=(it.kind==='buildings'?(o._drawX||o.x):o.x);
-    if(p.x<cx-z.w/2 || p.x>cx+z.w/2 || p.py<gy-z.h || p.py>gy+14) return;
+    var pad=18; /* 放宽点选，被大楼压住的小物也够得着 */
+    if(p.x<cx-z.w/2-pad || p.x>cx+z.w/2+pad || p.py<gy-z.h-pad || p.py>gy+22) return;
     var pri=(it.kind==='questNpcs'||it.kind==='keyNpcs'||it.kind==='npcs')?0:
-      (it.kind==='props'||it.kind==='dumpsters'||it.kind==='stalls')?1:2;
-    var score=pri*1000000+z.w*z.h-Math.abs(gy-p.py)*10;
-    if(score<bestScore){bestScore=score;best=it;}
+      (it.kind==='props'||it.kind==='dumpsters'||it.kind==='stalls'||it.kind==='locks')?1:2;
+    out.push({it:it,score:pri*1000000+z.w*z.h-Math.abs(gy-p.py)*10});
   });
-  return best;
+  out.sort(function(a,b){return a.score-b.score;});
+  return out.map(function(x){return x.it;});
+}
+function editorHit(px,py){
+  var hits=editorHits(px,py); if(!hits.length) return null;
+  var nowMs=Date.now();
+  /* 同一处连点：轮流选被遮挡的下一个对象 */
+  if(editor._lastHit && Math.hypot(px-editor._lastHit.x,py-editor._lastHit.y)<28 && nowMs-editor._lastHit.t<1200){
+    editor._hitIdx=((editor._hitIdx||0)+1)%hits.length;
+  }else editor._hitIdx=0;
+  editor._lastHit={x:px,y:py,t:nowMs};
+  return hits[editor._hitIdx];
 }
 function editorUpdateBar(){
   var bar=document.getElementById('editorBar'); if(!bar) return;
@@ -10411,7 +10433,7 @@ function editorUpdateBar(){
   var it=editor.selected;
   document.getElementById('editorLabel').textContent=it?
     (it.label+' · '+it.name+(it.o._editorDeleted?'（已删除）':'')+' · '+Math.round(it.o.x)+','+Math.round(it.o.y)+' · '+Math.round((it.o._editorScale||1)*100)+'%'):
-    '点一个东西拖动，拖空地移动镜头';
+    '左下摇杆走路 · 点东西拖动 · 同处连点换被挡的';
   document.getElementById('editorDelete').textContent=(it&&it.o._editorDeleted)?'恢复这个':'删除这个';
   var delCount=editor.items.filter(function(x){return x.o._editorDeleted;}).length;
   document.getElementById('editorDeletedBtn').textContent='已删清单('+delCount+')';
@@ -10440,6 +10462,27 @@ function editorExportText(){
   else lines.push('（没有删除）');
   return lines.join('\n');
 }
+function editorOpenList(){
+  var box=document.getElementById('editorListItems'), q=(document.getElementById('editorSearch').value||'').trim();
+  box.innerHTML='';
+  editor.items.slice().sort(function(a,b){return (a.label+a.name).localeCompare(b.label+b.name,'zh');}).forEach(function(it){
+    var txt=it.label+' · '+it.name+(it.o._editorDeleted?'（已删除）':'');
+    if(q && txt.indexOf(q)<0) return;
+    var b=document.createElement('button'); b.type='button'; b.textContent=txt;
+    if(it.o._editorDeleted) b.className='del';
+    b.addEventListener('click',function(){
+      editorSelect(it);
+      hero.x=Math.max(40,Math.min(CONFIG.world.w-40,it.o.x));
+      hero.y=Math.max(40,Math.min(CONFIG.world.h-40,it.o.y+95));
+      cam.x=hero.x; cam.y=hero.y*ISO; clampCam();
+      document.getElementById('editorList').style.display='none';
+      showToast('已选中：'+it.name+'，直接拖动；删除/恢复用上方按钮');
+    });
+    box.appendChild(b);
+  });
+  if(!box.children.length) box.textContent='没有找到，换个名字搜';
+  document.getElementById('editorList').style.display='flex';
+}
 function editorBind(){
   if(editor._bound) return; editor._bound=true;
   var bar=document.getElementById('editorBar');
@@ -10447,9 +10490,12 @@ function editorBind(){
   bar.addEventListener('pointerdown',stop); bar.addEventListener('pointermove',stop); bar.addEventListener('pointerup',stop);
   document.getElementById('editorToggle').addEventListener('click',function(){
     editor.on=!editor.on; dropInput(); modal.type=''; bigMapOpen=false;
-    showToast(editor.on?'编辑模式：拖建筑摊位垃圾桶NPC小物，拖空地移动镜头':'已退出编辑，位置自动保存');
+    showToast(editor.on?'编辑中：左下摇杆走路，点东西拖动；被挡住就同处连点，或用对象列表':'已退出编辑，位置自动保存');
     editorUpdateBar();
   });
+  document.getElementById('editorListBtn').addEventListener('click',editorOpenList);
+  document.getElementById('editorSearch').addEventListener('input',editorOpenList);
+  document.getElementById('editorListClose').addEventListener('click',function(){document.getElementById('editorList').style.display='none';});
   document.getElementById('editorBigger').addEventListener('click',function(){editorScaleBy(1.12);});
   document.getElementById('editorSmaller').addEventListener('click',function(){editorScaleBy(1/1.12);});
   document.getElementById('editorDelete').addEventListener('click',function(){
@@ -10500,16 +10546,18 @@ function editorBind(){
   },{passive:false});
   window.addEventListener('pointerdown',function(e){
     if(!editor.on || e.target!==canvas) return;
+    var p=touchPos(e);
+    /* 左下摇杆区不拦截：编辑时主角照常走，另一根手指可同时拖对象 */
+    if(p.x<190 && p.y>viewH-280) return;
     e.preventDefault(); e.stopPropagation();
-    var p=touchPos(e), it=editorHit(p.x,p.y);
+    var it=editorHit(p.x,p.y);
     if(it){
       editorSelect(it);
       var w=editorScreenToWorld(p.x,p.y);
       var anchorX=(it.kind==='npcs'&&it.o.ax!==undefined?it.o.ax:it.o.x), anchorY=(it.kind==='npcs'&&it.o.ay!==undefined?it.o.ay:it.o.y);
       editor.drag={id:e.pointerId,it:it,dx:anchorX-w.x,dy:anchorY-w.y};
     }else{
-      editorSelect(null);
-      editor.pan={id:e.pointerId,x:p.x,y:p.y,camX:cam.x,camY:cam.y};
+      editorSelect(null); /* 镜头跟主角走，不再拖空地平移 */
     }
   },true);
   window.addEventListener('pointermove',function(e){
@@ -10541,7 +10589,7 @@ function drawEditorOverlay(){
   ctx.save();
   ctx.fillStyle='rgba(255,244,190,.92)';
   ctx.font='600 13px "PingFang SC",sans-serif'; ctx.textAlign='center';
-  ctx.fillText('编辑中：拖东西摆放 · 拖空地移动镜头',viewW/2,viewH-18);
+  ctx.fillText('编辑中：左下摇杆走路 · 拖东西摆放 · 同处连点换被挡的',viewW/2,viewH-18);
   var it=editor.selected;
   if(it){
     var o=it.o,z=editorSize(it.kind,o),gy=editorBaseY(it.kind,o);
