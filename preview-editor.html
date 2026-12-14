@@ -76,7 +76,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: '编辑缩放版1159',
+  version: '弯路编辑版1655',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -133,40 +133,40 @@ var CONFIG = {
   /* 街道：a 起点、b 终点、w 宽度（人行道含在内）。
      rows = 两侧自动排的楼，位置由这里推导，不写死。 */
   streets: [
-    { id:'stationRoad', name:'站前主街', a:[420,1620], b:[3780,1620], w:185, peds:14,
+    { id:'stationRoad', name:'站前主街', a:[420,1620], b:[3780,1620], pts:[[420,1620],[1050,1582],[1600,1648],[2100,1620],[2700,1586],[3300,1652],[3780,1620]], w:185, peds:14,
       rows:[ {side:-1,t0:0.03,t1:0.32,n:4,depth:210,w:[240,300],h:[260,340],style:'shop'},
              {side:-1,t0:0.70,t1:0.97,n:3,depth:210,w:[240,300],h:[260,340],style:'shop'},
              {side: 1,t0:0.03,t1:0.32,n:4,depth:200,w:[240,300],h:[260,340],style:'shop'},
              {side: 1,t0:0.68,t1:0.98,n:4,depth:210,w:[240,300],h:[260,340],style:'shop'} ] },
-    { id:'bridgeRoad', name:'桥下路', a:[1250,1620], b:[1250,2920], w:145, peds:5,
+    { id:'bridgeRoad', name:'桥下路', a:[1250,1620], b:[1250,2920], pts:[[1250,1620],[1175,2050],[1325,2500],[1250,2920]], w:145, peds:5,
       rows:[ {side:-1,t0:0.40,t1:0.62,n:1,depth:200,w:[200,252],h:[220,300],style:'brick'} ] },
-    { id:'underViaduct', name:'桥洞路', a:[400,2920], b:[3020,2920], w:150, peds:4,
+    { id:'underViaduct', name:'桥洞路', a:[400,2920], b:[3020,2920], pts:[[400,2920],[1100,2868],[1900,2962],[3020,2920]], w:150, peds:4,
       rows:[ {side:-1,t0:0.04,t1:0.40,n:2,depth:190,w:[200,262],h:[230,310],style:'brick'} ] },
-    { id:'marketSlope', name:'菜市场街', a:[2850,1620], b:[2850,1250], w:135, peds:9,
+    { id:'marketSlope', name:'菜市场街', a:[2850,1620], b:[2850,1250], pts:[[2850,1620],[2925,1435],[2850,1250]], w:135, peds:9,
       rows:[ {side:-1,t0:0.06,t1:0.94,n:2,depth:190,w:[180,230],h:[200,260],style:'shop'} ] },
-    { id:'shoppingSt', name:'商业街', a:[2100,1620], b:[2100,2920], w:170, peds:9,
+    { id:'shoppingSt', name:'商业街', a:[2100,1620], b:[2100,2920], pts:[[2100,1620],[2062,2050],[2142,2400],[2100,2920]], w:170, peds:9,
       rows:[ {side:-1,t0:0.09,t1:0.97,n:4,depth:200,w:[220,282],h:[260,360],style:'shop'},
              {side: 1,t0:0.09,t1:0.97,n:4,depth:200,w:[220,282],h:[260,360],style:'shop'} ] },
-    { id:'backLane', name:'工业后巷', a:[2100,2620], b:[3300,2620], w:110, peds:3,
+    { id:'backLane', name:'工业后巷', a:[2100,2620], b:[3300,2620], pts:[[2100,2620],[2650,2562],[3300,2620]], w:110, peds:3,
       rows:[ {side: 1,t0:0.18,t1:0.78,n:2,depth:140,w:[200,250],h:[220,320],style:'shop'} ] },
-    { id:'resAlleyN', name:'居民巷一', a:[3000,1620], b:[3000,540], w:95, peds:3,
+    { id:'resAlleyN', name:'居民巷一', a:[3000,1620], b:[3000,540], pts:[[3000,1620],[3062,1100],[3000,540]], w:95, peds:3,
       rows:[ {side: 1,t0:0.30,t1:0.92,n:2,depth:180,w:[170,212],h:[220,300],style:'brick'} ] },
-    { id:'resAlleyE', name:'居民巷二', a:[2420,540], b:[3660,540], w:90, peds:5,
+    { id:'resAlleyE', name:'居民巷二', a:[2420,540], b:[3660,540], pts:[[2420,540],[3000,498],[3660,540]], w:90, peds:5,
       rows:[ {side: 1,t0:0.05,t1:0.36,n:2,depth:180,w:[180,220],h:[220,300],style:'brick'},
              {side: 1,t0:0.58,t1:0.95,n:2,depth:180,w:[180,220],h:[220,300],style:'brick'} ] },
-    { id:'resAlleyW', name:'居民巷三', a:[2420,540], b:[2420,940], w:85, peds:2, rows:[] },
+    { id:'resAlleyW', name:'居民巷三', a:[2420,540], b:[2420,940], pts:[[2420,540],[2358,760],[2420,940]], w:85, peds:2, rows:[] },
     { id:'deadAlley', name:'死胡同', a:[3660,540], b:[3660,900], w:78, peds:1, rows:[] },
-    { id:'parkRoad', name:'公园路', a:[1500,1620], b:[1500,1150], w:105, peds:3, rows:[] },
-    { id:'parkPath', name:'公园小径', a:[1500,1150], b:[700,1150], w:90, peds:4, rows:[] },
-    { id:'nightLane', name:'夜市街', a:[3300,2620], b:[3300,3150], w:115, peds:7,
+    { id:'parkRoad', name:'公园路', a:[1500,1620], b:[1500,1150], pts:[[1500,1620],[1428,1380],[1500,1150]], w:105, peds:3, rows:[] },
+    { id:'parkPath', name:'公园小径', a:[1500,1150], b:[700,1150], pts:[[1500,1150],[1080,1098],[700,1150]], w:90, peds:4, rows:[] },
+    { id:'nightLane', name:'夜市街', a:[3300,2620], b:[3300,3150], pts:[[3300,2620],[3362,2880],[3300,3150]], w:115, peds:7,
       rows:[ {side:-1,t0:0.08,t1:0.94,n:2,depth:165,w:[180,220],h:[220,280],style:'shop'} ] },
-    { id:'nightRow', name:'夜市横街', a:[3300,3150], b:[4060,3150], w:105, peds:6,
+    { id:'nightRow', name:'夜市横街', a:[3300,3150], b:[4060,3150], pts:[[3300,3150],[3680,3088],[4060,3150]], w:105, peds:6,
       rows:[ {side:-1,t0:0.35,t1:0.94,n:2,depth:170,w:[170,210],h:[210,270],style:'shop'} ] },
-    { id:'shackLane', name:'城中村横巷', a:[460,2380], b:[1540,2380], w:90, peds:4,
+    { id:'shackLane', name:'城中村横巷', a:[460,2380], b:[1540,2380], pts:[[460,2380],[1000,2322],[1540,2380]], w:90, peds:4,
       rows:[ {side:-1,t0:0.04,t1:0.72,n:3,depth:160,w:[190,190],h:[190,190],style:'brick'},
              {side: 1,t0:0.04,t1:0.72,n:3,depth:160,w:[190,190],h:[190,190],style:'brick'} ] },
-    { id:'shackLane2', name:'城中村竖巷', a:[1000,2020], b:[1000,2740], w:82, peds:3, rows:[] },
-    { id:'laborRoad', name:'劳务市场街', a:[650,2050], b:[1450,2050], w:115, peds:12, rows:[] },
+    { id:'shackLane2', name:'城中村竖巷', a:[1000,2020], b:[1000,2740], pts:[[1000,2020],[938,2380],[1000,2740]], w:82, peds:3, rows:[] },
+    { id:'laborRoad', name:'劳务市场街', a:[650,2050], b:[1450,2050], pts:[[650,2050],[1050,1992],[1450,2050]], w:115, peds:12, rows:[] },
     { id:'factoryRoad', name:'厂房路', a:[3660,540], b:[3960,540], w:100, peds:1, rows:[] },
     { id:'marketTop', name:'菜市场横街', a:[2850,1250], b:[3000,1250], w:120, peds:3, rows:[] },
     { id:'parkPath2', name:'公园小径二', a:[700,1150], b:[700,950], w:90, peds:2, rows:[] },
@@ -174,7 +174,10 @@ var CONFIG = {
     /* 右上角桥面横路：接死胡同底端向东延伸到地图边缘，桥洞在路南侧 */
     { id:'bridgeApproach', name:'桥面横路', a:[3620,900], b:[4200,900], w:112, peds:1, rows:[] },
     /* 桥下路：南北穿过高架桥下，接站前主街东端；桥只跨这条路，不跨湖面 */
-    { id:'underpass', name:'桥下路', a:[3880,980], b:[3880,1620], w:110, peds:4, rows:[] }
+    { id:'underpass', name:'桥下路', a:[3880,980], b:[3880,1620], pts:[[3880,980],[3818,1300],[3880,1620]], w:110, peds:4, rows:[] },
+    { id:'diagMarket', name:'市场斜巷', a:[2850,1250], b:[3000,960], pts:[[2850,1250],[3075,1085],[3000,960]], w:82, peds:2, rows:[] },
+    { id:'diagLabor', name:'劳务斜巷', a:[1000,2020], b:[460,2380], pts:[[1000,2020],[735,2195],[460,2380]], w:80, peds:3, rows:[] },
+    { id:'diagNight', name:'夜市斜巷', a:[2650,2562], b:[3362,2880], pts:[[2650,2562],[3010,2705],[3362,2880]], w:84, peds:2, rows:[] }
   ],
 
   /* 弯曲河边步道（不是马路，是压实的土路） */
@@ -842,16 +845,53 @@ function rectsHit(x1, y1, w1, d1, x2, y2, w2, d2, pad){
          Math.abs(y1 - y2) < (d1 + d2) / 2 + pad;
 }
 
+
+/* 弯曲/斜街道几何：pts 控制点，Catmull-Rom 平滑采样 */
+function streetSamples(st){
+  if(st._samples) return st._samples;
+  var p=st.pts||[st.a,st.b], out=[], i,j;
+  if(p.length===2){ for(i=0;i<=40;i++) out.push([p[0][0]+(p[1][0]-p[0][0])*i/40,p[0][1]+(p[1][1]-p[0][1])*i/40]); }
+  else{
+    var q=[p[0]].concat(p,[p[p.length-1]]);
+    for(i=1;i<q.length-2;i++) for(j=0;j<24;j++){
+      var t=j/24,t2=t*t,t3=t2*t;
+      out.push([0.5*((2*q[i][0])+(-q[i-1][0]+q[i+1][0])*t+(2*q[i-1][0]-5*q[i][0]+4*q[i+1][0]-q[i+2][0])*t2+(-q[i-1][0]+3*q[i][0]-3*q[i+1][0]+q[i+2][0])*t3),
+                0.5*((2*q[i][1])+(-q[i-1][1]+q[i+1][1])*t+(2*q[i-1][1]-5*q[i][1]+4*q[i+1][1]-q[i+2][1])*t2+(-q[i-1][1]+3*q[i][1]-3*q[i+1][1]+q[i+2][1])*t3)]);
+    }
+    out.push(p[p.length-1].slice());
+  }
+  var lens=[0];
+  for(i=1;i<out.length;i++) lens.push(lens[i-1]+Math.hypot(out[i][0]-out[i-1][0],out[i][1]-out[i-1][1]));
+  st._samples=out; st._lens=lens; st._len=lens[lens.length-1]||1;
+  return out;
+}
+function streetLength(st){ streetSamples(st); return st._len; }
+function streetPoint(st,t){
+  var pts=streetSamples(st), target=Math.max(0,Math.min(1,t))*st._len, i=1;
+  while(i<st._lens.length-1 && st._lens[i]<target) i++;
+  var seg=(st._lens[i]-st._lens[i-1])||1, f=(target-st._lens[i-1])/seg;
+  var x=pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f, y=pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f;
+  var a=pts[Math.max(0,i-2)], b=pts[Math.min(pts.length-1,i+1)];
+  var dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy)||1;
+  return {x:x,y:y,ux:dx/len,uy:dy/len,nx:-dy/len,ny:dx/len};
+}
+function nearestStreetPoint(st,x,y){
+  var pts=streetSamples(st), best=null;
+  for(var i=0;i<pts.length;i++){ var d=Math.hypot(x-pts[i][0],y-pts[i][1]);
+    if(!best||d<best.dist) best={dist:d,px:pts[i][0],py:pts[i][1],t:st._lens[i]/st._len}; }
+  var sp=streetPoint(st,best.t); best.ux=sp.ux; best.uy=sp.uy; best.nx=sp.nx; best.ny=sp.ny;
+  return best;
+}
+
 /* 长方块是否压到一条宽带（街、路、河） */
 function blockBySegments(bx, by, bw, bd, segs, extra){
-  /* 街道都是横平竖直：按矩形带判定，只挡真压到路面的楼，
-     路口斜对角的楼不再被误杀，沿街才能排满成排 */
-  var hw = bw / 2, hd = bd / 2;
-  for (var i = 0; i < segs.length; i++){
-    var s = segs[i], half = s.w / 2 + extra;
-    var x0 = Math.min(s.a[0], s.b[0]) - half, x1 = Math.max(s.a[0], s.b[0]) + half;
-    var y0 = Math.min(s.a[1], s.b[1]) - half, y1 = Math.max(s.a[1], s.b[1]) + half;
-    if (bx + hw > x0 && bx - hw < x1 && by + hd > y0 && by - hd < y1) return true;
+  var hw=bw/2, hd=bd/2;
+  for(var i=0;i<segs.length;i++){
+    var seg=segs[i], half=seg.w/2+extra, pts=streetSamples(seg);
+    for(var j=0;j<pts.length;j+=2){
+      var dx=Math.max(Math.abs(pts[j][0]-bx)-hw,0), dy=Math.max(Math.abs(pts[j][1]-by)-hd,0);
+      if(dx*dx+dy*dy<half*half) return true;
+    }
   }
   return false;
 }
@@ -934,19 +974,16 @@ function layoutHash(text){
   return ((h >>> 0) % 10000) / 10000;
 }
 function addRow(st, row){
-  var ax = st.a[0], ay = st.a[1], ex = st.b[0], ey = st.b[1];
-  var dx = ex - ax, dy = ey - ay;
-  var len = Math.sqrt(dx * dx + dy * dy);
+  var len = streetLength(st);
   if (len < 1) return;
-  var ux = dx / len, uy = dy / len;
-  var nx = -uy, ny = ux;
   var side = row.side || 1;
   /* 核心区：站前主街、商业街严格横平竖直；其余片区轻微错落。 */
-  var core = (st.id === 'stationRoad' || st.id === 'shoppingSt');
+  var core = false; /* 弯路临街，退距随路弯 */
   for (var i = 0; i < row.n; i++){
     var t = row.t0 + (row.t1 - row.t0) * ((i + 0.5) / row.n);
     var seg = len * (row.t1 - row.t0) / row.n;
-    var cxp = ax + dx * t, cyp = ay + dy * t;
+    var sp0 = streetPoint(st, t), ux = sp0.ux, uy = sp0.uy, nx = sp0.nx, ny = sp0.ny;
+    var cxp = sp0.x, cyp = sp0.y;
     var w = Math.min((row.w[0] + row.w[1]) * 0.38, seg - 64); /* 楼间留巷，招牌门面不互相遮 */
     var d = row.depth; /* 进深真实尺度，不再占满整个街区 */
     var h = (row.h[0] + row.h[1]) / 2;
@@ -980,13 +1017,8 @@ function addRow(st, row){
 }
 
 function spotOnStreet(st, t, side, dist){
-  var ax = st.a[0], ay = st.a[1], ex = st.b[0], ey = st.b[1];
-  var dx = ex - ax, dy = ey - ay;
-  var len = Math.sqrt(dx * dx + dy * dy) || 1;
-  var ux = dx / len, uy = dy / len;
-  var nx = -uy, ny = ux;
-  var off = (st.w / 2 - dist) * side;
-  return { x: ax + dx * t + nx * off, y: ay + dy * t + ny * off, dx: ux, dy: uy };
+  var sp=streetPoint(st,t), off=(st.w/2-dist)*side;
+  return {x:sp.x+sp.nx*off,y:sp.y+sp.ny*off,dx:sp.ux,dy:sp.uy};
 }
 
 function findStreet(id){
@@ -1029,32 +1061,24 @@ function nearProp(x, y, rad){
 }
 
 function snapToSidewalk(x, y){
-  var best = null, bd = 1e18;
-  for (var i = 0; i < CONFIG.streets.length; i++){
-    var st = CONFIG.streets[i], ax = st.a[0], ay = st.a[1];
-    var dx = st.b[0] - ax, dy = st.b[1] - ay, len2 = dx * dx + dy * dy || 1;
-    var t = Math.max(0.03, Math.min(0.97, ((x - ax) * dx + (y - ay) * dy) / len2));
-    var px = ax + dx * t, py = ay + dy * t;
-    var d2 = (x - px) * (x - px) + (y - py) * (y - py);
-    if (d2 < bd){ bd = d2; best = { st: st, t: t, px: px, py: py }; }
+  var best=null;
+  for(var i=0;i<CONFIG.streets.length;i++){
+    var st=CONFIG.streets[i], np=nearestStreetPoint(st,x,y);
+    if(!best||np.dist<best.dist) best={st:st,t:np.t,px:np.px,py:np.py,dist:np.dist,nx:np.nx,ny:np.ny};
   }
-  if (!best) return { x: x, y: y };
-  var len = Math.sqrt((best.st.b[0]-best.st.a[0])**2 + (best.st.b[1]-best.st.a[1])**2) || 1;
-  var nx = -(best.st.b[1]-best.st.a[1]) / len, ny = (best.st.b[0]-best.st.a[0]) / len;
-  var side = ((x - best.px) * nx + (y - best.py) * ny) >= 0 ? 1 : -1;
-  var off = (best.st.w / 2 + 15) * side; /* 人行道靠墙，不占车行道 */
-  return { x: best.px + nx * off, y: best.py + ny * off };
+  if(!best) return {x:x,y:y};
+  var side=((x-best.px)*best.nx+(y-best.py)*best.ny)>=0?1:-1;
+  var off=(best.st.w/2+15)*side;
+  return {x:best.px+best.nx*off,y:best.py+best.ny*off};
 }
 function nearCrossing(x, y, rad){
-  var S = CONFIG.streets, i, j;
-  for (i = 0; i < S.length; i++) for (j = i + 1; j < S.length; j++){
-    var p=S[i].a,q=S[i].b,r=S[j].a,t=S[j].b;
-    var d=(q[0]-p[0])*(t[1]-r[1])-(q[1]-p[1])*(t[0]-r[0]); if (Math.abs(d)<1) continue;
-    var u=((r[0]-p[0])*(t[1]-r[1])-(r[1]-p[1])*(t[0]-r[0]))/d;
-    var v=((r[0]-p[0])*(q[1]-p[1])-(r[1]-p[1])*(q[0]-p[0]))/d;
-    if (u<0||u>1||v<0||v>1) continue;
-    var cx=p[0]+u*(q[0]-p[0]), cy=p[1]+u*(q[1]-p[1]);
-    if ((x-cx)*(x-cx)+(y-cy)*(y-cy) < rad*rad) return true;
+  var S=CONFIG.streets;
+  for(var i=0;i<S.length;i++) for(var j=i+1;j<S.length;j++){
+    var A=streetSamples(S[i]), B=streetSamples(S[j]);
+    for(var a=0;a<A.length;a+=6) for(var b=0;b<B.length;b+=6){
+      if(Math.hypot(A[a][0]-B[b][0],A[a][1]-B[b][1])<70 &&
+         Math.hypot(x-A[a][0],y-A[a][1])<rad) return true;
+    }
   }
   return false;
 }
@@ -1101,19 +1125,17 @@ function resolvePlacement(){
   items.forEach(function(it){
     var o=it.o, best=null;
     CONFIG.streets.forEach(function(st){
-      var ax=st.a[0],ay=st.a[1],dx=st.b[0]-ax,dy=st.b[1]-ay,len2=dx*dx+dy*dy||1;
-      var t=Math.max(0,Math.min(1,((o.x-ax)*dx+(o.y-ay)*dy)/len2));
-      var px=ax+dx*t,py=ay+dy*t,dist=Math.hypot(o.x-px,o.y-py);
-      if(!best||dist<best.dist) best={st:st,t:t,px:px,py:py,dist:dist,len:Math.sqrt(len2)};
+      var np=nearestStreetPoint(st,o.x,o.y);
+      if(!best||np.dist<best.dist) best={st:st,t:np.t,px:np.px,py:np.py,dist:np.dist,len:streetLength(st)};
     });
     var cands=[];
     if(best && best.dist < best.st.w/2+95){
-      var st=best.st,dx=st.b[0]-st.a[0],dy=st.b[1]-st.a[1],len=best.len;
-      var ux=dx/len,uy=dy/len,nx=-uy,ny=ux;
+      var st=best.st, sp1=streetPoint(st,best.t), nx=sp1.nx, ny=sp1.ny;
       var side=((o.x-best.px)*nx+(o.y-best.py)*ny)>=0?1:-1;
-      var off=(st.w/2+it.off)*side; /* 人行道靠墙，绝不回路中间 */
+      var off=(st.w/2+it.off)*side;
       [0,45,-45,90,-90,135,-135,185,-185,245,-245,320,-320,420,-420,520,-520].forEach(function(sh){
-        cands.push({x:best.px+ux*sh+nx*off,y:best.py+uy*sh+ny*off});
+        var sp2=streetPoint(st,Math.max(0,Math.min(1,best.t+sh/best.len)));
+        cands.push({x:sp2.x+sp2.nx*off,y:sp2.y+sp2.ny*off});
       });
     } else {
       [0,55,-55,110,-110,170,-170].forEach(function(sh){ cands.push({x:o.x+sh,y:o.y}); });
@@ -1226,8 +1248,7 @@ function initLayout(){
   /* 5b. 沿街补街具：窄巷少放，路灯贴路缘但留出通行宽度 */
   for (i = 0; i < CONFIG.streets.length; i++){
     var st5 = CONFIG.streets[i];
-    var ax5 = st5.a[0], ay5 = st5.a[1], ex5 = st5.b[0], ey5 = st5.b[1];
-    var len5 = Math.sqrt((ex5 - ax5) * (ex5 - ax5) + (ey5 - ay5) * (ey5 - ay5)) || 1;
+    var len5 = streetLength(st5);
     var cnt5 = Math.max(2, Math.round(len5 / 320));
     if (st5.w < 175) cnt5 = Math.max(1, Math.round(cnt5 / 2));
     for (j = 0; j < cnt5; j++){
@@ -1258,18 +1279,14 @@ function initLayout(){
     var st4 = CONFIG.streets[i];
     var busy = st4.peds >= 7 ? 1.0 : 0.62;
     var n = Math.max(1, Math.min(5, Math.round((st4.peds | 0) * busy * 0.55)));
-    var ax = st4.a[0], ay = st4.a[1], ex = st4.b[0], ey = st4.b[1];
-    var dx = ex - ax, dy = ey - ay;
-    var len = Math.sqrt(dx * dx + dy * dy) || 1;
-    var ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+    var len = streetLength(st4);
     for (j = 0; j < n; j++){
       var side = (j % 2 === 0) ? 1 : -1;
       var off = side * (st4.w * 0.27 + rr(-8, 4)); /* NPC走内侧车道，避开路边自行车电话亭 */
       var tt0 = 0.06 + (0.88 * (j + rr(0, 0.35))) / n;
-      var ax2 = ax + nx * off + ux * len * tt0;
-      var ay2 = ay + ny * off + uy * len * tt0;
-      var bx2 = ax + nx * off + ux * len * 0.96;
-      var by2 = ay + ny * off + uy * len * 0.96;
+      var spA = streetPoint(st4, tt0), spB = streetPoint(st4, 0.96);
+      var ax2 = spA.x + spA.nx * off, ay2 = spA.y + spA.ny * off;
+      var bx2 = spB.x + spB.nx * off, by2 = spB.y + spB.ny * off;
       if (rectHitsBuilding(ax2, ay2, 20, 20, 0)) continue;
       if (rectHitsBuilding(bx2, by2, 20, 20, 0)) continue;
       var ps0 = CONFIG.people[pedCount % CONFIG.people.length];
@@ -1280,7 +1297,7 @@ function initLayout(){
       }
       var cp = pal[pedCount % pal.length];
       CONFIG.npcs.push({
-        kind: 'walker', ax: ax2, ay: ay2, bx: bx2, by: by2,
+        kind: 'walker', streetId: st4.id, laneOff: off, t0: tt0, ax: ax2, ay: ay2, bx: bx2, by: by2,
         x: ax2, y: ay2, u: rr(0.05, 0.95), dir: (j % 2 ? 1 : -1),
         speed: rr(30, 66), walkPhase: rr(0, 6.28),
         pal: cp, veteran: ps0.style === 'veteran', idx: pedCount++,
@@ -1477,8 +1494,14 @@ function updateNpcs(dt){
     n.u += (n.speed * n.dir / len) * dt;
     if (n.u > 1){ n.u = 1; n.dir = -1; }
     if (n.u < 0){ n.u = 0; n.dir = 1; }
-    n.x = n.ax + dx * n.u;
-    n.y = n.ay + dy * n.u;
+    var cst = n.streetId ? findStreet(n.streetId) : null;
+    if (cst){
+      var tt = (n.t0||0.04) + (0.96-(n.t0||0.04))*n.u;
+      var spp = streetPoint(cst, tt);
+      n.x = spp.x + spp.nx*(n.laneOff||0); n.y = spp.y + spp.ny*(n.laneOff||0);
+      n.ax = n.x - spp.ux*40*n.dir; n.ay = n.y - spp.uy*40*n.dir;
+      n.bx = n.x + spp.ux*40*n.dir; n.by = n.y + spp.uy*40*n.dir;
+    } else { n.x = n.ax + dx * n.u; n.y = n.ay + dy * n.u; }
     n.walkPhase += dt * n.speed * 0.09 * n.dir;
     n.dist = (n.dist || 0) + n.speed * dt;
   }
@@ -6827,82 +6850,55 @@ function drawGroundRiver(c){
 }
 
 function drawGroundStreet(c, st){
-  var ax = st.a[0], ay = st.a[1], bx = st.b[0], by = st.b[1];
-  var dx = bx - ax, dy = by - ay;
-  var len = Math.sqrt(dx * dx + dy * dy) || 1;
-  var ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
-  var half = st.w / 2, walk = Math.min(24, st.w * 0.16), roadHalf = half - walk;
-  var i, t, o;
-  function band(color, width, alpha){
-    c.globalAlpha = (alpha === undefined ? 1 : alpha);
-    c.strokeStyle = color; c.lineWidth = width; c.lineCap = 'butt'; c.lineJoin = 'miter';
-    var ext = st.w * 0.5;
-    c.beginPath(); c.moveTo(ax - ux * ext, ay - uy * ext);
-    c.lineTo(bx + ux * ext, by + uy * ext); c.stroke();
-    c.globalAlpha = 1;
-  }
-  function along(off, color, width, alpha, dash){
-    c.globalAlpha = (alpha === undefined ? 1 : alpha);
-    c.strokeStyle = color; c.lineWidth = width; c.lineCap = 'butt';
-    c.setLineDash(dash || []);
+  var half=st.w/2, walk=Math.min(24,st.w*0.16), roadHalf=half-walk;
+  var samples=[], N=Math.max(24,Math.round(streetLength(st)/55)), i;
+  for(i=0;i<=N;i++) samples.push(streetPoint(st,i/N));
+  function pathOff(off){
     c.beginPath();
-    c.moveTo(ax + nx * off, ay + ny * off);
-    c.lineTo(bx + nx * off, by + ny * off);
-    c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    samples.forEach(function(sp,idx){
+      var x=sp.x+sp.nx*off, y=sp.y+sp.ny*off;
+      if(idx===0)c.moveTo(x,y); else c.lineTo(x,y);
+    });
   }
-  /* 人行道：方砖底 + 砖缝 */
-  band('#c9bb9c', st.w + 10);
-  band(pat(c, 'snow'), st.w + 10, 0.10);
-  for (i = -1; i <= 1; i += 2){
-    along(i * (roadHalf + walk * 0.5), 'rgba(110,98,76,0.45)', 2);
-    along(i * (half + 4), 'rgba(90,80,62,0.55)', 3);
+  function band(color,width,alpha){
+    c.globalAlpha=(alpha===undefined?1:alpha); c.strokeStyle=color; c.lineWidth=width;
+    c.lineCap='round'; c.lineJoin='round'; pathOff(0); c.stroke(); c.globalAlpha=1;
   }
-  c.strokeStyle = 'rgba(110,98,76,0.38)'; c.lineWidth = 2;
-  for (t = 24; t < len; t += 48){
-    for (i = -1; i <= 1; i += 2){
-      var px = ax + ux * t, py = ay + uy * t;
+  function along(off,color,width,alpha,dash){
+    c.globalAlpha=(alpha===undefined?1:alpha); c.strokeStyle=color; c.lineWidth=width;
+    c.lineCap='round'; c.lineJoin='round'; c.setLineDash(dash||[]);
+    pathOff(off); c.stroke(); c.setLineDash([]); c.globalAlpha=1;
+  }
+  band('#c9bb9c',st.w+10); band(pat(c,'snow'),st.w+10,0.10);
+  for(i=-1;i<=1;i+=2){
+    along(i*(roadHalf+walk*0.5),'rgba(110,98,76,0.45)',2);
+    along(i*(half+4),'rgba(90,80,62,0.55)',3);
+  }
+  c.strokeStyle='rgba(110,98,76,0.38)'; c.lineWidth=2;
+  samples.forEach(function(sp,idx){
+    if(idx%1) return;
+    for(var k=-1;k<=1;k+=2){
       c.beginPath();
-      c.moveTo(px + nx * i * roadHalf, py + ny * i * roadHalf);
-      c.lineTo(px + nx * i * (half + 5), py + ny * i * (half + 5));
+      c.moveTo(sp.x+sp.nx*k*roadHalf,sp.y+sp.ny*k*roadHalf);
+      c.lineTo(sp.x+sp.nx*k*(half+5),sp.y+sp.ny*k*(half+5));
       c.stroke();
     }
+  });
+  band('#676c69',roadHalf*2); band(pat(c,'asphalt'),roadHalf*2,0.20);
+  if(st.w>=105){
+    along(-roadHalf*0.48,'rgba(40,44,42,0.16)',roadHalf*0.34);
+    along(roadHalf*0.48,'rgba(40,44,42,0.16)',roadHalf*0.34);
   }
-  /* 沥青车行道：暖灰、颗粒、双轮迹 */
-  band('#676c69', roadHalf * 2);
-  band(pat(c, 'asphalt'), roadHalf * 2, 0.20);
-  if (st.w >= 105){
-    along(-roadHalf * 0.48, 'rgba(40,44,42,0.16)', roadHalf * 0.34);
-    along( roadHalf * 0.48, 'rgba(40,44,42,0.16)', roadHalf * 0.34);
+  for(i=-1;i<=1;i+=2){
+    along(i*roadHalf,'#d9cfb2',7);
+    along(i*roadHalf,'rgba(96,88,70,0.65)',7,1,[36,36]);
+    along(i*(roadHalf-7),'rgba(38,42,40,0.55)',3.5);
+    along(i*(half+1),'rgba(238,244,234,0.80)',6,1,[58,40]);
   }
-  /* 路缘石：分段明暗；排水沟：沟线 + 雨水箅子 */
-  for (i = -1; i <= 1; i += 2){
-    o = i * roadHalf;
-    along(o, '#d9cfb2', 7);
-    c.strokeStyle = 'rgba(96,88,70,0.65)'; c.lineWidth = 7;
-    c.setLineDash([36, 36]); c.lineDashOffset = i > 0 ? 36 : 0;
-    c.beginPath();
-    c.moveTo(ax + nx * o, ay + ny * o);
-    c.lineTo(bx + nx * o, by + ny * o);
-    c.stroke(); c.setLineDash([]); c.lineDashOffset = 0;
-    along(i * (roadHalf - 7), 'rgba(38,42,40,0.55)', 3.5);
-    c.fillStyle = 'rgba(30,34,32,0.75)';
-    for (t = 96; t < len; t += 192){
-      var gx = ax + ux * t + nx * i * (roadHalf - 7);
-      var gy = ay + uy * t + ny * i * (roadHalf - 7);
-      c.save(); c.translate(gx, gy); c.rotate(Math.atan2(uy, ux));
-      c.fillRect(-13, -4, 26, 8);
-      c.fillStyle = 'rgba(200,205,195,0.5)';
-      for (var k = -2; k <= 2; k++) c.fillRect(k * 5 - 1, -3, 2, 6);
-      c.restore(); c.fillStyle = 'rgba(30,34,32,0.75)';
-    }
-    /* 雪边：人行道外缘断续积雪 */
-    along(i * (half + 1), 'rgba(238,244,234,0.80)', 6, 1, [58, 40]);
-  }
-  /* 中线只给主街/商业街，巷子不画 */
-  if (st.w >= 145){
-    along(0, '#e6d9a8', 4, 0.55, [26, 30]);
-    along(-roadHalf + 12, 'rgba(232,226,204,0.35)', 3);
-    along( roadHalf - 12, 'rgba(232,226,204,0.35)', 3);
+  if(st.w>=145){
+    along(0,'#e6d9a8',4,0.55,[26,30]);
+    along(-roadHalf+12,'rgba(232,226,204,0.35)',3);
+    along(roadHalf-12,'rgba(232,226,204,0.35)',3);
   }
 }
 function drawGroundPath(c, p){
@@ -7208,8 +7204,8 @@ function pvAssign(){
     var baseY=bases[Math.floor(bases.length/2)], midX=xs[Math.floor(xs.length/2)];
     var horiz=/stationRoad|underViaduct|resAlleyE|laborRoad|shackLane|backLane|nightRow|parkPath|factoryRoad|marketTop/.test(k);
     r.forEach(function(b){
-      b._baseY = horiz ? baseY : (b.y + b.d/2); /* 竖街每栋底边各是各的，不叠成一栋 */
-      b._drawX = horiz ? b.x : midX;
+      b._baseY = b.y + b.d/2; /* 弯路临街：每栋跟随道路弯曲位置，不拉直对齐 */
+      b._drawX = b.x;
     });
   });
 }
@@ -10279,7 +10275,7 @@ window.__t = {
 /* ===== 拖动编辑版：只改摆放，不改正式剧情 ===== */
 var editorZoom = 1;
 var editor = { on:false, selected:null, drag:null, pan:null, items:[], byId:{}, deletedOrder:[], pinchPts:{}, pinchDist:0, pinchZoom:1 };
-var EDITOR_KEY = 'qiaodong-xiaowo-editor-v1';
+var EDITOR_KEY = 'qiaodong-xiaowo-editor-curved-v2';
 function editorCollections(){
   return [
     ['buildings','建筑',CONFIG.buildings],['shops','店铺',CONFIG.shops],['jobs','打工点',CONFIG.jobs],
