@@ -102,7 +102,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: '去叫卖去条纹版2255',
+  version: '无背景音乐版2300',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 4100, margin: 26 },
@@ -9921,7 +9921,7 @@ function sndInit(){
 }
 function sndPlay(buf, vol, pan, rate, lpFreq){
   if (!buf || !SND.ctx || SND.muted) return;
-  var ctx = SND.ctx, src = ctx.createBufferSource(); src.buffer = buf;
+  var ctx = SND.ctx, src = ctx.createBufferSource(); src.buffer = buf; src.loop = false; /* 无BGM: 永不循环 */
   src.playbackRate.value = rate || 1;
   var g = ctx.createGain(); g.gain.value = vol;
   var node = src;
@@ -9945,6 +9945,11 @@ function sndUpdate(ts){
   if (!hero.moving) SND.lastStepDist=dist;
   /* 人群/叫卖彻底去掉，只留踩雪 */
 }
+/* 无背景音乐保险: 页面切后台/关闭时立刻停掉全部声音, 防止旧页面在后台继续放 */
+function sndKillAll(){ try{ document.querySelectorAll('audio,video').forEach(function(el){ el.pause(); el.removeAttribute('src'); }); }catch(e){} if (SND.ctx && SND.ctx.state==='running') SND.ctx.suspend(); }
+document.addEventListener('visibilitychange',function(){ if(document.hidden) sndKillAll(); });
+window.addEventListener('pagehide',sndKillAll);
+window.addEventListener('beforeunload',sndKillAll);
 document.addEventListener('pointerdown',sndInit,{passive:true});
 document.addEventListener('keydown',sndInit);
 (function(){
