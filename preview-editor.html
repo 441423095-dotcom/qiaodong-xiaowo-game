@@ -18,6 +18,9 @@
   #editorBar{position:fixed;z-index:30;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);display:flex;gap:6px;align-items:center;max-width:96vw;padding:6px;border-radius:14px;background:rgba(38,48,52,.88);box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:14px}
   #editorBar button{border:0;border-radius:9px;padding:8px 10px;background:#f3e5c3;color:#382e26;font:600 14px "PingFang SC",sans-serif;white-space:nowrap}
   #editorBar button:active{transform:scale(.96)}
+  #editorDelete{background:#c0392b!important;color:#fff!important;font-size:16px!important;padding:10px 14px!important;border:2px solid #ffd7d0!important}
+  #editorUndo{background:#dff0d8!important;color:#274d27!important}
+  #editorDeletedBtn{background:#ffe1a8!important}
   #editorTools{display:none;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}
   #editorBar.on #editorTools{display:flex}
   #editorLabel{display:none;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;padding:0 2px}
@@ -40,7 +43,9 @@
   <span id="editorTools">
     <button id="editorSmaller" type="button">缩小</button>
     <button id="editorBigger" type="button">放大</button>
-    <button id="editorDelete" type="button">删除</button>
+    <button id="editorDelete" type="button">删除这个</button>
+    <button id="editorUndo" type="button">恢复刚删</button>
+    <button id="editorDeletedBtn" type="button">已删清单</button>
     <button id="editorViewOut" type="button">镜头−</button>
     <button id="editorViewIn" type="button">镜头＋</button>
     <button id="editorExportBtn" type="button">导出坐标</button>
@@ -62,7 +67,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: '拖动编辑版1136',
+  version: '拖动编辑删除版1141',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -10262,7 +10267,7 @@ window.__t = {
 
 /* ===== 拖动编辑版：只改摆放，不改正式剧情 ===== */
 var editorZoom = 1;
-var editor = { on:false, selected:null, drag:null, pan:null, items:[], byId:{} };
+var editor = { on:false, selected:null, drag:null, pan:null, items:[], byId:{}, deletedOrder:[] };
 var EDITOR_KEY = 'qiaodong-xiaowo-editor-v1';
 function editorCollections(){
   return [
@@ -10308,7 +10313,7 @@ function editorLoad(){
   try{ return JSON.parse(localStorage.getItem(EDITOR_KEY)||'{}') || {}; }catch(e){ return {}; }
 }
 function editorApplySaved(){
-  var data=editorLoad(), edits=data.edits||{};
+  var data=editorLoad(), edits=data.edits||{}; editor.deletedOrder=data.deletedOrder||[];
   Object.keys(edits).forEach(function(id){
     var it=editor.byId[id], e=edits[id]; if(!it||!e) return;
     it.o._editorTouched=true; editorMove(it,e.x,e.y,true);
@@ -10332,7 +10337,7 @@ function editorSave(){
       edits[it.id]={kind:it.kind,name:it.name,x:Math.round(px),y:Math.round(py),scale:Math.round(sc*100)/100,deleted:!!o._editorDeleted};
     }
   });
-  try{ localStorage.setItem(EDITOR_KEY,JSON.stringify({version:CONFIG.version,edits:edits})); }catch(e){}
+  try{ localStorage.setItem(EDITOR_KEY,JSON.stringify({version:CONFIG.version,edits:edits,deletedOrder:editor.deletedOrder})); }catch(e){}
   editorRebuildObstacles();
   editorUpdateBar();
 }
@@ -10405,9 +10410,12 @@ function editorUpdateBar(){
   document.getElementById('editorToggle').textContent=editor.on?'完成编辑':'编辑地图';
   var it=editor.selected;
   document.getElementById('editorLabel').textContent=it?
-    (it.label+' · '+it.name+' · '+Math.round(it.o.x)+','+Math.round(it.o.y)+' · '+Math.round((it.o._editorScale||1)*100)+'%'):
+    (it.label+' · '+it.name+(it.o._editorDeleted?'（已删除）':'')+' · '+Math.round(it.o.x)+','+Math.round(it.o.y)+' · '+Math.round((it.o._editorScale||1)*100)+'%'):
     '点一个东西拖动，拖空地移动镜头';
-  document.getElementById('editorDelete').textContent=(it&&it.o._editorDeleted)?'恢复':'删除';
+  document.getElementById('editorDelete').textContent=(it&&it.o._editorDeleted)?'恢复这个':'删除这个';
+  var delCount=editor.items.filter(function(x){return x.o._editorDeleted;}).length;
+  document.getElementById('editorDeletedBtn').textContent='已删清单('+delCount+')';
+  document.getElementById('editorUndo').style.opacity=delCount?'1':'0.45';
 }
 function editorSelect(it){ editor.selected=it; editorUpdateBar(); }
 function editorScaleBy(f){
@@ -10416,16 +10424,20 @@ function editorScaleBy(f){
   editorSave();
 }
 function editorExportText(){
-  var lines=['桥洞小窝拖动编辑坐标','版本：'+CONFIG.version,'格式：类型 | 名称 | x | y | 大小% | 状态'];
-  var changed=0;
+  var lines=['桥洞小窝拖动编辑坐标','版本：'+CONFIG.version,'','【改动清单】','格式：类型 | 名称 | x | y | 大小% | 状态'];
+  var changed=0, deleted=[];
   editor.items.forEach(function(it){
     var o=it.o, sc=o._editorScale||1, px=(it.kind==='npcs'&&o.ax!==undefined?o.ax:o.x), py=(it.kind==='npcs'&&o.ay!==undefined?o.ay:o.y);
     if(o._editorTouched && (Math.abs(px-it.ox)>0.5||Math.abs(py-it.oy)>0.5||Math.abs(sc-1)>0.001||o._editorDeleted)){
       changed++;
-      lines.push(it.kind+' | '+it.name+' | '+Math.round(px)+' | '+Math.round(py)+' | '+Math.round(sc*100)+'% | '+(o._editorDeleted?'删除':'保留')+' | id='+it.id);
+      var line=it.kind+' | '+it.name+' | '+Math.round(px)+' | '+Math.round(py)+' | '+Math.round(sc*100)+'% | '+(o._editorDeleted?'删除':'保留')+' | id='+it.id;
+      lines.push(line); if(o._editorDeleted) deleted.push(line);
     }
   });
   if(!changed) lines.push('（还没有改动）');
+  lines.push('','【删除清单：以后告诉我生成什么，再按这里的位置放回去】');
+  if(deleted.length) deleted.forEach(function(x){lines.push(x);});
+  else lines.push('（没有删除）');
   return lines.join('\n');
 }
 function editorBind(){
@@ -10441,8 +10453,27 @@ function editorBind(){
   document.getElementById('editorBigger').addEventListener('click',function(){editorScaleBy(1.12);});
   document.getElementById('editorSmaller').addEventListener('click',function(){editorScaleBy(1/1.12);});
   document.getElementById('editorDelete').addEventListener('click',function(){
-    if(!editor.selected) return;
-    editor.selected.o._editorTouched=true; editor.selected.o._editorDeleted=!editor.selected.o._editorDeleted; editorSave();
+    if(!editor.selected){ showToast('先点选一个不想要的东西，再点红色删除'); return; }
+    var it=editor.selected;
+    it.o._editorTouched=true; it.o._editorDeleted=!it.o._editorDeleted;
+    editor.deletedOrder=editor.deletedOrder.filter(function(id){return id!==it.id;});
+    if(it.o._editorDeleted) editor.deletedOrder.push(it.id);
+    editorSave();
+    showToast(it.o._editorDeleted?('已删除：'+it.name+'，误删点“恢复刚删”'):('已恢复：'+it.name));
+  });
+  document.getElementById('editorUndo').addEventListener('click',function(){
+    for(var i=editor.deletedOrder.length-1;i>=0;i--){
+      var it=editor.byId[editor.deletedOrder[i]];
+      if(it&&it.o._editorDeleted){
+        it.o._editorDeleted=false; editor.deletedOrder.splice(i,1);
+        editorSelect(it); editorSave(); showToast('已恢复：'+it.name); return;
+      }
+    }
+    showToast('没有可恢复的删除');
+  });
+  document.getElementById('editorDeletedBtn').addEventListener('click',function(){
+    document.getElementById('editorText').value=editorExportText();
+    document.getElementById('editorExport').style.display='flex';
   });
   document.getElementById('editorViewIn').addEventListener('click',function(){editorZoom=Math.min(2.4,editorZoom*1.18);computeZoom();clampCam();});
   document.getElementById('editorViewOut').addEventListener('click',function(){editorZoom=Math.max(0.32,editorZoom/1.18);computeZoom();clampCam();});
