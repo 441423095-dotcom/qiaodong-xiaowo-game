@@ -76,7 +76,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: '普通道路版1815',
+  version: '路口融合版1820',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -10303,7 +10303,76 @@ function layoutNewRoads(){
   });
 }
 function drawNewRoads(c){
-  NEW_ROADS.forEach(function(rd){ drawGroundStreet(c,rd); });
+  /* 分层合并画路：先全部人行道底，再全部沥青面，交叉口沥青连通成自然十字；
+     路缘只画外侧、到路口转角收尾；中线在交叉口断开；圆头圆角让 L 型转弯融合。 */
+  function walkW(rd){ return Math.min(22, rd.w*0.15); }
+  function roadHalf(rd){ return rd.w/2 - walkW(rd); }
+  function band(rd, color, width){
+    var N = Math.max(24, Math.round(streetLength(rd)/55)), i, sp;
+    c.strokeStyle = color; c.lineWidth = width;
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.setLineDash([]);
+    c.beginPath();
+    for (i = 0; i <= N; i++){ sp = streetPoint(rd, i/N);
+      if (i === 0) c.moveTo(sp.x, sp.y); else c.lineTo(sp.x, sp.y); }
+    c.stroke();
+  }
+  /* 点到某条路中心线（折线）的距离 */
+  function distToRoad(rd, x, y){
+    var p = rd.pts || [rd.a, rd.b], best = 1e9, i;
+    for (i = 0; i < p.length - 1; i++){
+      var ax = p[i][0], ay = p[i][1], bx = p[i+1][0], by = p[i+1][1];
+      var dx = bx - ax, dy = by - ay, len2 = dx*dx + dy*dy || 1;
+      var t = Math.max(0, Math.min(1, ((x-ax)*dx + (y-ay)*dy) / len2));
+      var d = Math.hypot(x - (ax + dx*t), y - (ay + dy*t));
+      if (d < best) best = d;
+    }
+    return best;
+  }
+  /* 点是否落在别的路的沥青面内（pad 为外扩量） */
+  function inOtherAsphalt(rd, x, y, pad){
+    for (var i = 0; i < NEW_ROADS.length; i++){
+      var o = NEW_ROADS[i];
+      if (o === rd) continue;
+      if (distToRoad(o, x, y) < roadHalf(o) + pad) return true;
+    }
+    return false;
+  }
+  /* 第1层：全部人行道底 */
+  NEW_ROADS.forEach(function(rd){ band(rd, '#c9bb9c', rd.w); });
+  /* 第2层：全部沥青面合并，交叉口自然连通 */
+  NEW_ROADS.forEach(function(rd){ band(rd, '#676c69', roadHalf(rd)*2); });
+  /* 第3层：路缘 + 中线，逐小段画，路口处断开 */
+  NEW_ROADS.forEach(function(rd){
+    var len = streetLength(rd), step = 14, n = Math.max(2, Math.round(len/step)), i, side;
+    var pts = [];
+    for (i = 0; i <= n; i++) pts.push(streetPoint(rd, i/n));
+    c.lineCap = 'butt'; c.setLineDash([]);
+    for (side = -1; side <= 1; side += 2){
+      c.strokeStyle = '#d9cfb2'; c.lineWidth = 4;
+      c.beginPath();
+      for (i = 0; i < n; i++){
+        var a = pts[i], b = pts[i+1], off = roadHalf(rd) * side;
+        var ax = a.x + a.nx*off, ay = a.y + a.ny*off;
+        var bx = b.x + b.nx*off, by = b.y + b.ny*off;
+        if (inOtherAsphalt(rd, (ax+bx)/2, (ay+by)/2, -1)) continue;
+        c.moveTo(ax, ay); c.lineTo(bx, by);
+      }
+      c.stroke();
+    }
+    if (rd.w >= 120){
+      c.strokeStyle = 'rgba(230,217,168,0.7)'; c.lineWidth = 4;
+      c.beginPath();
+      for (i = 0; i < n; i++){
+        var a2 = pts[i], b2 = pts[i+1];
+        var along = (i + 0.5) * step;
+        if (along % 56 > 26) continue;               /* 虚线：画26空30 */
+        if (inOtherAsphalt(rd, (a2.x+b2.x)/2, (a2.y+b2.y)/2, 16)) continue;
+        c.moveTo(a2.x, a2.y); c.lineTo(b2.x, b2.y);
+      }
+      c.stroke();
+    }
+  });
+  c.setLineDash([]);
 }
 
 function editorCollections(){
