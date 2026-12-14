@@ -15,15 +15,15 @@
   #safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;
     padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
 
-  #editorBar{position:fixed;z-index:9999;left:50%;top:calc(env(safe-area-inset-top) + 52px);touch-action:manipulation;pointer-events:auto;transform:translateX(-50%);display:flex;gap:6px;align-items:center;max-width:96vw;padding:6px;border-radius:14px;background:rgba(38,48,52,.88);box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:14px}
-  #editorBar button{border:0;border-radius:9px;padding:12px 14px;min-height:44px;touch-action:manipulation;pointer-events:auto;background:#f3e5c3;color:#382e26;font:600 14px "PingFang SC",sans-serif;white-space:nowrap}
+  #editorBar{position:fixed;z-index:9999;left:50%;top:calc(env(safe-area-inset-top) + 52px);touch-action:manipulation;pointer-events:auto;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center;width:min(96vw,720px);box-sizing:border-box;padding:6px;border-radius:14px;background:rgba(38,48,52,.88);box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:14px}
+  #editorBar button{border:0;border-radius:8px;padding:7px 8px;min-height:36px;touch-action:manipulation;pointer-events:auto;background:#f3e5c3;color:#382e26;font:600 13px "PingFang SC",sans-serif;white-space:nowrap}
   #editorBar button:active{transform:scale(.96)}
-  #editorDelete{background:#c0392b!important;color:#fff!important;font-size:16px!important;padding:10px 14px!important;border:2px solid #ffd7d0!important}
+  #editorDelete{background:#c0392b!important;color:#fff!important;font-size:13px!important;padding:7px 8px!important;border:2px solid #ffd7d0!important}
   #editorUndo{background:#dff0d8!important;color:#274d27!important}
   #editorDeletedBtn{background:#ffe1a8!important}
-  #editorTools{display:none;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}
+  #editorTools{display:none;gap:5px;align-items:center;flex-wrap:wrap;justify-content:center;width:100%}
   #editorBar.on #editorTools{display:flex}
-  #editorLabel{display:none;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;padding:0 2px}
+  #editorLabel{display:none;flex:1 1 140px;min-width:0;text-align:center;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;padding:0 2px}
   #editorBar.on #editorLabel{display:block}
   #editorExport{position:fixed;z-index:40;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,18,16,.62);padding:18px;box-sizing:border-box}
   #editorExport .box{width:min(640px,100%);max-height:88vh;display:flex;flex-direction:column;gap:10px;background:#f6eacd;border-radius:16px;padding:16px;box-sizing:border-box;color:#382e26}
@@ -39,7 +39,7 @@
   #editorListItems button.del{opacity:.55;text-decoration:line-through}
   #editorListClose{border:0;border-radius:9px;padding:11px;background:#31505c;color:#fff;font:600 15px "PingFang SC",sans-serif}
   @media(max-width:640px){#editorListItems{grid-template-columns:1fr}}
-  @media(max-width:640px){#editorBar{left:8px;right:8px;transform:none;justify-content:flex-start}#editorLabel{max-width:24vw}#editorBar button{padding:8px 8px}}
+  @media(max-width:640px){#editorBar{left:4px;right:4px;width:auto;transform:none}#editorBar button{padding:6px 6px;font-size:12px;min-height:34px}#editorLabel{flex-basis:100%;order:3}}
 </style>
 </head>
 <body>
@@ -56,12 +56,12 @@
     <button id="editorDeletedBtn" type="button">已删清单</button>
     <button id="editorFit" type="button">全图</button><button id="editorViewOut" type="button">镜头−</button>
     <button id="editorViewIn" type="button">镜头＋</button>
-    <button id="editorExportBtn" type="button">导出坐标</button>
+    <button id="editorShareBtn" type="button" style="background:#2e7d4f;color:#fff">分享给Claude</button><button id="editorExportBtn" type="button">导出坐标</button>
     <button id="editorReset" type="button">重置</button>
   </span>
 </div>
 <div id="editorList"><div class="box"><h2>选对象（点后主角走到它旁边）</h2><input id="editorSearch" placeholder="搜名字：面馆、垃圾桶、老秦…"><div id="editorListItems"></div><button id="editorListClose" type="button">关闭</button></div></div>
-<div id="editorExport"><div class="box"><h2>坐标文本</h2><textarea id="editorText" readonly></textarea><div class="row"><button id="editorCopy" type="button">复制</button><button id="editorCloseExport" type="button">关闭</button></div></div></div>
+<div id="editorExport"><div class="box"><h2>坐标文本</h2><textarea id="editorText" readonly></textarea><div class="row"><button id="editorShare" type="button">一键分享</button><button id="editorDownload" type="button">下载文件</button><button id="editorCopy" type="button">复制</button><button id="editorCloseExport" type="button">关闭</button></div></div></div>
 
 <script>
 (function(){
@@ -76,7 +76,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: '弯路编辑版1655',
+  version: '编辑栏分享版1705',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -10535,6 +10535,30 @@ function editorBind(){
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t.value);
     else document.execCommand('copy');
     showToast('坐标已复制');
+  });
+
+  function editorShareExport(){
+    var text=editorExportText();
+    var file=null;
+    try{ file=new File([text],'桥洞小窝-编辑坐标.txt',{type:'text/plain'}); }catch(e){}
+    if(navigator.share && file && navigator.canShare && navigator.canShare({files:[file]})){
+      navigator.share({title:'桥洞小窝编辑坐标',text:'这是我手动编辑的地图坐标',files:[file]}).catch(function(){});
+    }else if(navigator.share){
+      navigator.share({title:'桥洞小窝编辑坐标',text:text}).catch(function(){});
+    }else{
+      document.getElementById('editorText').value=text;
+      document.getElementById('editorExport').style.display='flex';
+      showToast('这个浏览器不支持分享，请点下载文件或复制');
+    }
+  }
+  document.getElementById('editorShareBtn').addEventListener('click',editorShareExport);
+  document.getElementById('editorShare').addEventListener('click',editorShareExport);
+  document.getElementById('editorDownload').addEventListener('click',function(){
+    var blob=new Blob([editorExportText()],{type:'text/plain;charset=utf-8'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download='桥洞小窝-编辑坐标.txt'; document.body.appendChild(a); a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+    showToast('文件已下载，发给Claude就行');
   });
   document.getElementById('editorReset').addEventListener('click',function(){
     if(confirm('重置所有拖动、大小和删除？')){ localStorage.removeItem(EDITOR_KEY); location.reload(); }
