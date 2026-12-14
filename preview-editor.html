@@ -102,7 +102,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: '道路更干净版2220',
+  version: '碰撞贴底版2228',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 4100, margin: 26 },
@@ -1350,8 +1350,8 @@ function initLayout(){
     var baseY = b._baseY || (b.y + b.d/2);
     var drawX = b._drawX || b.x;
     var sprW = (b._db && typeof DB!=='undefined' && DB[b._db]) ? Math.min(pvSpriteH(b)/DB[b._db].ar, b._db==='station'?760:(b._db==='dept'?560:400)) : b.w*0.7;
-    var ow = Math.max(64, sprW * 0.84);
-    var od = (b.style==='station'||b.style==='hall') ? 68 : 54;
+    var ow = Math.min(220, Math.max(64, Math.min(sprW, (b.w||160)) * 0.72)); /* 碰撞只贴底边占地，不随贴图放大膨胀 */
+    var od = (b.style==='station'||b.style==='hall') ? 44 : 36;
     if (b === marketB){
       var aisle = 76, sideW = Math.max(22, (ow - aisle) / 2);
       obstacles.push({ x: drawX - aisle/2 - sideW/2, y: baseY - od/2, w: sideW, d: od });
@@ -11034,20 +11034,20 @@ function editorRebuildObstacles(){
   obstacles=[];
   CONFIG.buildings.forEach(function(b){ if(b._hidden||b._editorDeleted) return;
     var bx=b._drawX||b.x, by=b._baseY||b.y+b.d/2;
-    obstacles.push(editorObstacle(b,bx,by,bx,by-27,Math.max(64,(b.w||120)*0.72*(b._editorScale||1)),54)); });
+    obstacles.push(editorObstacle(b,bx,by,bx,by-18,Math.min(220,Math.max(64,(b.w||120)*0.72)),36)); /* 放大贴图不膨胀碰撞，门前能贴近 */ });
   CONFIG.stalls.forEach(function(o){ if(!o._editorDeleted)
-    obstacles.push(editorObstacle(o,o.x,o.y+o.d/2,o.x,o.y+o.d/2-17,66*(o._editorScale||1),34)); });
+    obstacles.push(editorObstacle(o,o.x,o.y+o.d/2,o.x,o.y+o.d/2-13,66,26)); });
   CONFIG.shops.forEach(function(o){ if(o.kind!=='nest'&&!o._editorDeleted)
-    obstacles.push(editorObstacle(o,o.x,o.y+o.d/2,o.x,o.y+o.d/2-21,o.w*0.78*(o._editorScale||1),42)); });
+    obstacles.push(editorObstacle(o,o.x,o.y+o.d/2,o.x,o.y+o.d/2-15,Math.min(180,o.w*0.72),30)); });
   CONFIG.dumpsters.forEach(function(o){ if(!o._editorDeleted)
-    obstacles.push(editorObstacle(o,o.x,o.y+o.d/2,o.x,o.y,o.w*(o._editorScale||1),o.d)); });
+    obstacles.push(editorObstacle(o,o.x,o.y+o.d/2,o.x,o.y,o.w,o.d)); });
   CONFIG.jobs.forEach(function(o){ if(o.kind!=='vend'&&!o._editorDeleted)
-    obstacles.push(editorObstacle(o,o.x,o.y+o.d/2,o.x,o.y+o.d/2-22,118*(o._editorScale||1),44)); });
+    obstacles.push(editorObstacle(o,o.x,o.y+o.d/2,o.x,o.y+o.d/2-16,104,32)); });
   CONFIG.sleepSpots.forEach(function(o){ if((o.id==='shelter'||o.id==='inn')&&!o._editorDeleted)
-    obstacles.push(editorObstacle(o,o.x,o.y+o.d/2,o.x,o.y+46,128*(o._editorScale||1),48)); });
+    obstacles.push(editorObstacle(o,o.x,o.y+70,o.x,o.y+52,118,36)); /* 大车店/救助站底座在y+70，碰撞贴底边不压门前 */ });
   CONFIG.props.forEach(function(o){ if(o._editorDeleted) return;
     var w=o.type==='bikepark'?92:(o.type==='newsstand'?70:(o.type==='phone'?26:16));
-    obstacles.push(editorObstacle(o,o.x,o.y,o.x,o.y,w*(o._editorScale||1),18)); });
+    obstacles.push(editorObstacle(o,o.x,o.y,o.x,o.y,w,18)); });
   (CONFIG.occluders||[]).forEach(function(o){ if(o._editorDeleted) return;
     var ot=OCC_TYPES[o.type]||OCC_TYPES.bush, sc=o._editorScale||1;
     obstacles.push(editorObstacle(o,o.x,o.y,o.x,o.y-4,ot.ow*sc,ot.od*sc)); });
