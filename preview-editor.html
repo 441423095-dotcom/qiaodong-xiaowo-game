@@ -38,6 +38,11 @@
   #editorListItems button{border:1px solid #c9b183;border-radius:10px;padding:10px;background:#fff8e6;color:#382e26;text-align:left;font:600 14px "PingFang SC",sans-serif}
   #editorListItems button.del{opacity:.55;text-decoration:line-through}
   #editorListClose{border:0;border-radius:9px;padding:11px;background:#31505c;color:#fff;font:600 15px "PingFang SC",sans-serif}
+  #editorAngleRow{display:none;gap:5px;align-items:center;flex-wrap:wrap;justify-content:center;width:100%}
+  #editorBar.on #editorAngleRow{display:flex}
+  #editorAngleRow .angLab{color:#fff;font-size:12px;white-space:nowrap}
+  #editorAngleVal{color:#ffdf45;font-weight:700;min-width:38px;text-align:center}
+  #editorAngle{flex:1 1 110px;min-width:90px;max-width:220px;height:30px;accent-color:#ffdf45}
   @media(max-width:640px){#editorListItems{grid-template-columns:1fr}}
   @media(max-width:640px){#editorBar{left:4px;right:4px;width:auto;transform:none}#editorBar button{padding:6px 6px;font-size:12px;min-height:34px}#editorLabel{flex-basis:100%;order:3}}
 </style>
@@ -59,6 +64,17 @@
     <button id="editorShareBtn" type="button" style="background:#2e7d4f;color:#fff">分享给Claude</button><button id="editorExportBtn" type="button">导出坐标</button>
     <button id="editorReset" type="button">重置</button>
   </span>
+  <span id="editorAngleRow">
+    <button id="editorRotL" type="button">左转5°</button>
+    <input id="editorAngle" type="range" min="0" max="359" step="1" value="0" aria-label="角度">
+    <span id="editorAngleVal">0°</span>
+    <button id="editorRotR" type="button">右转5°</button>
+    <button class="editorAngQuick" data-ang="0" type="button">0°</button>
+    <button class="editorAngQuick" data-ang="45" type="button">45°</button>
+    <button class="editorAngQuick" data-ang="90" type="button">90°</button>
+    <button class="editorAngQuick" data-ang="180" type="button">180°</button>
+    <button class="editorAngQuick" data-ang="270" type="button">270°</button>
+  </span>
 </div>
 <div id="editorList"><div class="box"><h2>选对象（点后主角走到它旁边）</h2><input id="editorSearch" placeholder="搜名字：面馆、垃圾桶、老秦…"><div id="editorListItems"></div><button id="editorListClose" type="button">关闭</button></div></div>
 <div id="editorExport"><div class="box"><h2>坐标文本</h2><textarea id="editorText" readonly></textarea><div class="row"><button id="editorShare" type="button">一键分享</button><button id="editorDownload" type="button">下载文件</button><button id="editorCopy" type="button">复制</button><button id="editorCloseExport" type="button">关闭</button></div></div></div>
@@ -76,7 +92,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: '路口融合版1820',
+  version: '角度调整版1830',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -1415,7 +1431,7 @@ function initLayout(){
     while (hitsObstacle(kn0.x, kn0.y) && kt < 8){ kn0.y += 46; kt++; }
     kn0.kind = 'idler'; kn0.ax = kn0.x; kn0.ay = kn0.y; kn0.bx = kn0.x + 1; kn0.by = kn0.y;
     kn0.dir = 1; kn0.u = 0; kn0.speed = 0; kn0.idx = 900 + i; kn0.walkPhase = 0;
-    kn0.look = { scale: kn0.scale || 1, girth: 1, atlasCol: kn0.atlas };
+    kn0.look = { scale: kn0.scale || 1, girth: 1, atlasCol: kn0.atlas, coat: kn0.coat || '#5a4a3a', pants: kn0.pants || '#3c4048', hat: kn0.hat || 'cap', scarf: null, bag: null };
   }
 }
 
@@ -1424,9 +1440,13 @@ function hitsObstacle(x, y){
   var r = CONFIG.hero.radius;
   for (var i = 0; i < obstacles.length; i++){
     var o = obstacles[i];
-    if (Math.abs(x - o.x) > o.w / 2 + r + 4) continue;
-    if (Math.abs(y - o.y) > o.d / 2 + r + 4) continue;
-    if (rectCircle(o.x, o.y, o.w / 2, o.d / 2, x, y, r)) return true;
+    var reach = Math.max(o.w, o.d) / 2 + r + 4;
+    if (Math.abs(x - o.x) > reach) continue;
+    if (Math.abs(y - o.y) > reach) continue;
+    if (o.angle){
+      var dx = x - o.x, dy = y - o.y, c = Math.cos(-o.angle), sn = Math.sin(-o.angle);
+      if (rectCircle(0, 0, o.w / 2, o.d / 2, dx * c - dy * sn, dx * sn + dy * c, r)) return true;
+    } else if (rectCircle(o.x, o.y, o.w / 2, o.d / 2, x, y, r)) return true;
   }
   return false;
 }
@@ -1777,7 +1797,8 @@ function seesPoint(tx, ty){
       var b = CONFIG.buildings[k];
       if (b._hidden) continue;
       var bBase = b._baseY || (b.y + b.d/2);
-      if (Math.abs(px - (b._drawX||b.x)) < b.w * 0.30 && py > bBase - 62 && py < bBase) return false;
+      var bl = editorLocal(px, py, b._drawX||b.x, bBase, editorAngleOf(b));
+      if (Math.abs(bl.lx) < b.w * 0.30 * (b._editorScale||1) && bl.ly > -62 && bl.ly < 0) return false;
     }
   }
   return true;
@@ -1789,6 +1810,29 @@ function rectDist(px, py, r){
   var dy = Math.max(Math.abs(py - r.y) - r.d / 2, 0);
   return Math.sqrt(dx * dx + dy * dy);
 }
+/* 编辑角度：_editorAngle 为屏幕上顺时针转的度数（0=原样，90=门朝左，180=门朝上，270=门朝右）。
+   绘制、碰撞、门前互动、点选都按这个角度转。 */
+function editorAngleOf(o){ return ((o && o._editorAngle) || 0) % 360; }
+function editorLocal(px, py, cx, cy, angDeg){
+  /* 世界点 -> 对象本地坐标：lx 沿门面左右，ly 沿门前方向（正=门前/南侧，世界单位） */
+  var t = angDeg * Math.PI / 180, dx = px - cx, dy = (py - cy) * ISO;
+  var c = Math.cos(t), sn = Math.sin(t);
+  return { lx: dx * c + dy * sn, ly: (-dx * sn + dy * c) / ISO };
+}
+function editorRotOffset(dx, dy, angDeg){
+  /* 本地偏移（dx 横向，dy 世界纵向）-> 旋转后的世界偏移 */
+  var t = angDeg * Math.PI / 180, c = Math.cos(t), sn = Math.sin(t), py = dy * ISO;
+  return { x: dx * c - py * sn, y: (dx * sn + py * c) / ISO };
+}
+function rectDistRot(px, py, r){
+  var a = editorAngleOf(r);
+  if (!a) return rectDist(px, py, r);
+  var l = editorLocal(px, py, r.x, r.y, a);
+  var dx = Math.max(Math.abs(l.lx) - r.w / 2, 0);
+  var dy = Math.max(Math.abs(l.ly) - r.d / 2, 0);
+  return Math.sqrt(dx * dx + dy * dy);
+}
+function editorFrontLy(px, py, o){ return editorLocal(px, py, o.x, o.y, editorAngleOf(o)).ly; }
 
 /* 只在找一个目标，按钮文字和按下去的动作用的是同一个结果 */
 function stallName(t){ return t==='veg'?'菜摊':t==='breakfast'?'早点摊':t==='sweetpotato'?'烤红薯炉':t==='shoe'?'修鞋摊':'小吃摊'; }
@@ -1801,8 +1845,9 @@ function findTarget(){
   /* 铺子：走到店门前（南侧）才提示，按钮写店名+动作 */
   for (i = 0; i < CONFIG.shops.length; i++){
     var s = CONFIG.shops[i];
-    if (hero.y < s.y - 6) continue; /* 楼后不提示 */
-    dist = rectDist(hero.x, hero.y, s);
+    if (s._editorDeleted) continue;
+    if (editorFrontLy(hero.x, hero.y, s) < -6) continue; /* 楼后不提示（随角度转） */
+    dist = rectDistRot(hero.x, hero.y, s);
     if (dist > 62) continue;
     if (dist - 12 >= bestD) continue;
     bestD = dist - 12;
@@ -1813,8 +1858,9 @@ function findTarget(){
   /* 摊位：门前也能互动 */
   for (i = 0; i < CONFIG.stalls.length; i++){
     var stl = CONFIG.stalls[i];
-    if (hero.y < stl.y - 4) continue;
-    dist = rectDist(hero.x, hero.y, stl);
+    if (stl._editorDeleted) continue;
+    if (editorFrontLy(hero.x, hero.y, stl) < -4) continue;
+    dist = rectDistRot(hero.x, hero.y, stl);
     if (dist > 56 || dist - 10 >= bestD) continue;
     bestD = dist - 10;
     best = { kind:'stall', label:stallName(stl.type)+(stl.type==='shoe'?'·修鞋':'·买吃的'), obj:stl };
@@ -1822,8 +1868,9 @@ function findTarget(){
   /* 零工：站到摊前/货场边就能干一趟 */
   for (i = 0; i < CONFIG.jobs.length; i++){
     var jb = CONFIG.jobs[i];
-    if (hero.y < jb.y - 6) continue;
-    dist = rectDist(hero.x, hero.y, jb);
+    if (jb._editorDeleted) continue;
+    if (editorFrontLy(hero.x, hero.y, jb) < -6) continue;
+    dist = rectDistRot(hero.x, hero.y, jb);
     if (dist > 62) continue;
     if (dist - 16 >= bestD) continue;
     bestD = dist - 16;
@@ -1840,7 +1887,8 @@ function findTarget(){
   /* 垃圾桶：认矩形边 */
   for (i = 0; i < CONFIG.dumpsters.length; i++){
     var d = CONFIG.dumpsters[i];
-    dist = rectDist(hero.x, hero.y, d);
+    if (d._editorDeleted) continue;
+    dist = rectDistRot(hero.x, hero.y, d);
     if (dist > 64 || dist >= bestD) continue;
     bestD = dist;
     best = { kind:'dumpster', label:'垃圾桶·翻找', obj:d };
@@ -1869,6 +1917,11 @@ function findTarget(){
     var sp = CONFIG.sleepSpots[i];
     var doorX = sp.id==='video' ? 1985 : sp.x;
     var doorY = sp.id==='video' ? 2575 : (sp.id==='bench' ? 1245 : sp.y + 95);
+    if (sp._editorDeleted) continue;
+    if (editorAngleOf(sp)){
+      var doff = editorRotOffset(doorX - sp.x, doorY - sp.y, editorAngleOf(sp));
+      doorX = sp.x + doff.x; doorY = sp.y + doff.y;
+    }
     dx = doorX - hero.x; dy = doorY - hero.y; d2 = dx * dx + dy * dy;
     if (d2 > r2) continue;
     dist = Math.sqrt(d2);
@@ -1882,10 +1935,12 @@ function findTarget(){
     var bd = CONFIG.buildings[i];
     if (!bd.sign || bd._hidden) continue;
     if (bd.sign==='长江录像厅' || bd.sign==='老李面馆' || bd.sign==='废品回收站') continue;
+    if (bd._editorDeleted) continue;
     var bBase2 = bd._baseY || (bd.y + bd.d/2), bX2 = bd._drawX || bd.x;
-    if (Math.abs(hero.x - bX2) > 78) continue;
-    if (hero.y < bBase2 + 4 || hero.y > bBase2 + 92) continue;
-    dist = Math.abs(hero.y - (bBase2 + 42)) + Math.abs(hero.x - bX2) * 0.4;
+    var bl2 = editorLocal(hero.x, hero.y, bX2, bBase2, editorAngleOf(bd));
+    if (Math.abs(bl2.lx) > 78 * (bd._editorScale||1)) continue;
+    if (bl2.ly < 4 || bl2.ly > 92) continue;
+    dist = Math.abs(bl2.ly - 42) + Math.abs(bl2.lx) * 0.4;
     if (dist >= bestD) continue;
     bestD = dist;
     best = { kind:'building', label:bd.sign+'·进店看看', obj:bd };
@@ -9183,84 +9238,84 @@ function render(){
   var i, vy;
   for (i = 0; i < CONFIG.buildings.length; i++){
     var b = CONFIG.buildings[i];
-    if (b.x + b.w / 2 < vx0 - 60 || b.x - b.w / 2 > vx1 + 60) continue;
+    if (b.x + b.w / 2 < vx0 - 780 || b.x - b.w / 2 > vx1 + 780) continue;
     vy = (b._baseY || (b.y + b.d / 2)) * iso;
-    if (vy < py0 - 540 || vy > py1 + 280) continue;
+    if (vy < py0 - 920 || vy > py1 + 780) continue;
     pushDraw(vy, 'b', b); /* 排序脚底 = 占地南边 = 贴图底边 */
   }
   for (i = 0; i < CONFIG.stalls.length; i++){
     var s = CONFIG.stalls[i];
-    if (s.x + s.w / 2 < vx0 - 40 || s.x - s.w / 2 > vx1 + 40) continue;
+    if (s.x + s.w / 2 < vx0 - 780 || s.x - s.w / 2 > vx1 + 780) continue;
     vy = (s.y + s.d / 2) * iso;
-    if (vy < py0 - 320 || vy > py1 + 200) continue;
+    if (vy < py0 - 920 || vy > py1 + 780) continue;
     pushDraw(vy, 's', s);
   }
   for (i = 0; i < CONFIG.dumpsters.length; i++){
     var d = CONFIG.dumpsters[i];
-    if (d.x + d.w / 2 < vx0 - 40 || d.x - d.w / 2 > vx1 + 40) continue;
+    if (d.x + d.w / 2 < vx0 - 780 || d.x - d.w / 2 > vx1 + 780) continue;
     vy = (d.y + d.d / 2) * iso;
-    if (vy < py0 - 260 || vy > py1 + 200) continue;
+    if (vy < py0 - 920 || vy > py1 + 780) continue;
     pushDraw(vy, 'd', d);
   }
   for (i = 0; i < CONFIG.props.length; i++){
     var pr = CONFIG.props[i];
-    if (pr.x < vx0 - 60 || pr.x > vx1 + 60) continue;
+    if (pr.x < vx0 - 780 || pr.x > vx1 + 780) continue;
     vy = pr.y * iso;
-    if (vy < py0 - 340 || vy > py1 + 200) continue;
+    if (vy < py0 - 920 || vy > py1 + 780) continue;
     pushDraw(vy, 'p', pr);
   }
   var isNightNow = (function(){ var c = clockNow(); return c.h >= 19 || c.h < 6; })();
   for (i = 0; i < CONFIG.npcs.length; i++){
     var n = CONFIG.npcs[i];
-    if (n.x < vx0 - 50 || n.x > vx1 + 50) continue;
+    if (n.x < vx0 - 780 || n.x > vx1 + 780) continue;
     /* 深夜人少：只留三分之一 */
     if (isNightNow && (n.idx % 3 !== 0)) continue;
     vy = n.y * iso;
-    if (vy < py0 - 160 || vy > py1 + 160) continue;
+    if (vy < py0 - 920 || vy > py1 + 780) continue;
     pushDraw(vy, 'n', n);
   }
   /* 任务线的人：一直站在那儿，深夜也不走 */
   for (i = 0; i < CONFIG.questNpcs.length; i++){
     var qn2 = CONFIG.questNpcs[i];
-    if (qn2.x < vx0 - 50 || qn2.x > vx1 + 50) continue;
+    if (qn2.x < vx0 - 780 || qn2.x > vx1 + 780) continue;
     vy = qn2.y * iso;
-    if (vy < py0 - 160 || vy > py1 + 160) continue;
+    if (vy < py0 - 920 || vy > py1 + 780) continue;
     pushDraw(vy, 'q', qn2);
   }
   /* 重要 NPC：固定站位独立大图 */
   for (i = 0; i < CONFIG.keyNpcs.length; i++){
     var kn2 = CONFIG.keyNpcs[i];
-    if (kn2.x < vx0 - 50 || kn2.x > vx1 + 50) continue;
+    if (kn2.x < vx0 - 780 || kn2.x > vx1 + 780) continue;
     vy = kn2.y * iso;
-    if (vy < py0 - 160 || vy > py1 + 160) continue;
+    if (vy < py0 - 920 || vy > py1 + 780) continue;
     pushDraw(vy, 'q', kn2);
   }
   for (i = 0; i < CONFIG.shops.length; i++){
     var sh = CONFIG.shops[i];
-    if (sh.x + sh.w / 2 < vx0 - 60 || sh.x - sh.w / 2 > vx1 + 60) continue;
+    if (sh.x + sh.w / 2 < vx0 - 780 || sh.x - sh.w / 2 > vx1 + 780) continue;
     vy = (sh.y + sh.d / 2) * iso;
-    if (vy < py0 - 260 || vy > py1 + 200) continue;
+    if (vy < py0 - 920 || vy > py1 + 780) continue;
     pushDraw(vy, 'o', sh); /* 排序脚底 = 占地南边 = 贴图底边 */
   }
   for (i = 0; i < CONFIG.jobs.length; i++){
     var ji = CONFIG.jobs[i];
-    if (ji.x + ji.w / 2 < vx0 - 60 || ji.x - ji.w / 2 > vx1 + 60) continue;
+    if (ji.x + ji.w / 2 < vx0 - 780 || ji.x - ji.w / 2 > vx1 + 780) continue;
     vy = (ji.y + ji.d / 2) * iso;
-    if (vy < py0 - 200 || vy > py1 + 160) continue;
+    if (vy < py0 - 920 || vy > py1 + 780) continue;
     pushDraw(vy, 'j', ji);
   }
   for (i = 0; i < CONFIG.locks.length; i++){
     var lk2 = CONFIG.locks[i];
-    if (lk2.x < vx0 - 60 || lk2.x > vx1 + 60) continue;
+    if (lk2.x < vx0 - 780 || lk2.x > vx1 + 780) continue;
     vy = lk2.y * iso;
-    if (vy < py0 - 160 || vy > py1 + 160) continue;
+    if (vy < py0 - 920 || vy > py1 + 780) continue;
     pushDraw(vy, 'k', lk2);
   }
   for (i = 0; i < CONFIG.sleepSpots.length; i++){
     var sp3 = CONFIG.sleepSpots[i];
-    if (sp3.x < vx0 - 60 || sp3.x > vx1 + 60) continue;
+    if (sp3.x < vx0 - 780 || sp3.x > vx1 + 780) continue;
     vy = ((sp3.id==='shelter'||sp3.id==='inn') ? sp3.y+70 : sp3.y) * iso;
-    if (vy < py0 - 160 || vy > py1 + 160) continue;
+    if (vy < py0 - 920 || vy > py1 + 780) continue;
     pushDraw(vy, 'w', sp3);
   }
   pushDraw((1060+55)*iso, 'L', {x:1080,y:1060}); /* 河边公园凉亭 */
@@ -9296,8 +9351,9 @@ function render(){
     if (!vo || vo.w === undefined || vo.d === undefined || vo.h === undefined) continue;
     if (vk === 'b' && !vo._db) continue; /* 雪地小院矮墙不挡镜头，不用变淡 */
     var vgy = (vo._baseY || (vo.y + vo.d / 2)) * iso, vby = vgy - (vo._db ? pvSpriteH(vo) : Math.min(vo.h||180,260));
-    if (draws[i].py > heroPy && hero.x > vo.x - vo.w / 2 && hero.x < vo.x + vo.w / 2 &&
-        heroMid > vby && heroMid < vgy && draws[i].py > veilBest){
+    var vl = editorLocal(hero.x, hero.y, vo._drawX||vo.x, vo._baseY || (vo.y + vo.d / 2), editorAngleOf(vo));
+    if (draws[i].py > heroPy && Math.abs(vl.lx) < vo.w / 2 * (vo._editorScale||1) &&
+        vl.ly < 0 && vl.ly > -(vgy - vby) / iso && draws[i].py > veilBest){
       veilBest = draws[i].py; veilIdx = i;
     }
   }
@@ -10248,9 +10304,10 @@ function applyDefaultLayout(){
     var it=editor.byId[id], e=DEFAULT_LAYOUT[id]; if(!it||!e) return;
     editorMove(it,e.x,e.y,true);
     it.o._editorScale=e.scale||1;
+    it.o._editorAngle=((e.angle||0)%360+360)%360;
     it.o._editorDeleted=!!e.deleted;
     it.o._editorTouched=false;
-    it.ox=e.x; it.oy=e.y; it.oscale=e.scale||1;
+    it.ox=e.x; it.oy=e.y; it.oscale=e.scale||1; it.oangle=it.o._editorAngle;
   });
 }
 function nearestNewRoad(x,y){
@@ -10410,7 +10467,7 @@ function editorRegister(){
       if(!o || typeof o.x!=='number' || typeof o.y!=='number') return;
       var id=kind+':'+i+':'+editorName(kind,o);
       var it={id:id,kind:kind,label:label,o:o,index:i,name:editorName(kind,o),
-        ox:(kind==='npcs'&&o.ax!==undefined?o.ax:o.x),oy:(kind==='npcs'&&o.ay!==undefined?o.ay:o.y),oscale:o._editorScale||1};
+        ox:(kind==='npcs'&&o.ax!==undefined?o.ax:o.x),oy:(kind==='npcs'&&o.ay!==undefined?o.ay:o.y),oscale:o._editorScale||1,oangle:editorAngleOf(o)};
       o._editorId=id; editor.items.push(it); editor.byId[id]=it;
     });
   });
@@ -10425,6 +10482,7 @@ function editorApplySaved(){
     var it=editor.byId[id], e=edits[id]; if(!it||!e) return;
     it.o._editorTouched=true; editorMove(it,e.x,e.y,true);
     it.o._editorScale=e.scale||1;
+    if(e.angle!==undefined) it.o._editorAngle=((e.angle%360)+360)%360;
     it.o._editorDeleted=!!e.deleted;
   });
 }
@@ -10439,34 +10497,54 @@ function editorMove(it,x,y,silent){
 function editorSave(){
   var edits={};
   editor.items.forEach(function(it){
-    var o=it.o, sc=o._editorScale||1, px=(it.kind==='npcs'&&o.ax!==undefined?o.ax:o.x), py=(it.kind==='npcs'&&o.ay!==undefined?o.ay:o.y);
-    if(o._editorTouched && (Math.abs(px-it.ox)>0.5 || Math.abs(py-it.oy)>0.5 || Math.abs(sc-(it.oscale||1))>0.001 || o._editorDeleted || (DEFAULT_LAYOUT[it.id] && !!o._editorDeleted !== !!DEFAULT_LAYOUT[it.id].deleted))){
-      edits[it.id]={kind:it.kind,name:it.name,x:Math.round(px),y:Math.round(py),scale:Math.round(sc*100)/100,deleted:!!o._editorDeleted};
+    var o=it.o, sc=o._editorScale||1, ang=editorAngleOf(o), px=(it.kind==='npcs'&&o.ax!==undefined?o.ax:o.x), py=(it.kind==='npcs'&&o.ay!==undefined?o.ay:o.y);
+    if(o._editorTouched && (Math.abs(px-it.ox)>0.5 || Math.abs(py-it.oy)>0.5 || Math.abs(sc-(it.oscale||1))>0.001 || Math.abs(ang-(it.oangle||0))>0.001 || o._editorDeleted || (DEFAULT_LAYOUT[it.id] && !!o._editorDeleted !== !!DEFAULT_LAYOUT[it.id].deleted))){
+      edits[it.id]={kind:it.kind,name:it.name,x:Math.round(px),y:Math.round(py),scale:Math.round(sc*100)/100,angle:Math.round(ang),deleted:!!o._editorDeleted};
     }
   });
   try{ localStorage.setItem(EDITOR_KEY,JSON.stringify({version:CONFIG.version,edits:edits,deletedOrder:editor.deletedOrder})); }catch(e){}
   editorRebuildObstacles();
   editorUpdateBar();
 }
+function editorObstacle(o,pivotX,pivotY,cx,cy,w,d){
+  var ang=editorAngleOf(o);
+  if(!ang) return {x:cx,y:cy,w:w,d:d};
+  var off=editorRotOffset(cx-pivotX,cy-pivotY,ang);
+  var t=ang*Math.PI/180;
+  /* 屏幕转角 -> 世界转角：投影纵向压扁要除回去 */
+  var worldAng=Math.atan2(Math.sin(t)/ISO,Math.cos(t));
+  return {x:pivotX+off.x,y:pivotY+off.y,w:w,d:d,angle:worldAng};
+}
 function editorRebuildObstacles(){
   obstacles=[];
   CONFIG.buildings.forEach(function(b){ if(b._hidden||b._editorDeleted) return;
-    obstacles.push({x:b._drawX||b.x,y:(b._baseY||b.y+b.d/2)-27,w:Math.max(64,(b.w||120)*0.72*(b._editorScale||1)),d:54}); });
-  CONFIG.stalls.forEach(function(o){ if(!o._editorDeleted) obstacles.push({x:o.x,y:o.y+o.d/2-17,w:66*(o._editorScale||1),d:34}); });
-  CONFIG.shops.forEach(function(o){ if(o.kind!=='nest'&&!o._editorDeleted) obstacles.push({x:o.x,y:o.y+o.d/2-21,w:o.w*0.78*(o._editorScale||1),d:42}); });
-  CONFIG.dumpsters.forEach(function(o){ if(!o._editorDeleted) obstacles.push({x:o.x,y:o.y,w:o.w*(o._editorScale||1),d:o.d}); });
-  CONFIG.jobs.forEach(function(o){ if(o.kind!=='vend'&&!o._editorDeleted) obstacles.push({x:o.x,y:o.y+o.d/2-22,w:118*(o._editorScale||1),d:44}); });
+    var bx=b._drawX||b.x, by=b._baseY||b.y+b.d/2;
+    obstacles.push(editorObstacle(b,bx,by,bx,by-27,Math.max(64,(b.w||120)*0.72*(b._editorScale||1)),54)); });
+  CONFIG.stalls.forEach(function(o){ if(!o._editorDeleted)
+    obstacles.push(editorObstacle(o,o.x,o.y+o.d/2,o.x,o.y+o.d/2-17,66*(o._editorScale||1),34)); });
+  CONFIG.shops.forEach(function(o){ if(o.kind!=='nest'&&!o._editorDeleted)
+    obstacles.push(editorObstacle(o,o.x,o.y+o.d/2,o.x,o.y+o.d/2-21,o.w*0.78*(o._editorScale||1),42)); });
+  CONFIG.dumpsters.forEach(function(o){ if(!o._editorDeleted)
+    obstacles.push(editorObstacle(o,o.x,o.y+o.d/2,o.x,o.y,o.w*(o._editorScale||1),o.d)); });
+  CONFIG.jobs.forEach(function(o){ if(o.kind!=='vend'&&!o._editorDeleted)
+    obstacles.push(editorObstacle(o,o.x,o.y+o.d/2,o.x,o.y+o.d/2-22,118*(o._editorScale||1),44)); });
+  CONFIG.sleepSpots.forEach(function(o){ if((o.id==='shelter'||o.id==='inn')&&!o._editorDeleted)
+    obstacles.push(editorObstacle(o,o.x,o.y+o.d/2,o.x,o.y+46,128*(o._editorScale||1),48)); });
   CONFIG.props.forEach(function(o){ if(o._editorDeleted) return;
     var w=o.type==='bikepark'?92:(o.type==='newsstand'?70:(o.type==='phone'?26:16));
-    obstacles.push({x:o.x,y:o.y,w:w*(o._editorScale||1),d:18}); });
+    obstacles.push(editorObstacle(o,o.x,o.y,o.x,o.y,w*(o._editorScale||1),18)); });
 }
 function editorWrap(kind,fn){
   return function(o){
     if(!o || o._editorDeleted) return;
-    var sc=o._editorScale||1;
-    if(Math.abs(sc-1)<0.001) return fn(o);
+    var sc=o._editorScale||1, ang=editorAngleOf(o);
+    if(Math.abs(sc-1)<0.001 && !ang) return fn(o);
     var gy=editorBaseY(kind,o);
-    ctx.save(); ctx.translate(o.x,gy); ctx.scale(sc,sc); ctx.translate(-o.x,-gy);
+    var px=(kind==='buildings'?(o._drawX||o.x):o.x);
+    ctx.save(); ctx.translate(px,gy);
+    if(ang) ctx.rotate(ang*Math.PI/180);
+    if(Math.abs(sc-1)>=0.001) ctx.scale(sc,sc);
+    ctx.translate(-px,-gy);
     var r=fn(o); ctx.restore(); return r;
   };
 }
@@ -10505,7 +10583,10 @@ function editorHits(px,py){
     var z=editorSize(it.kind,o), gy=editorBaseY(it.kind,o);
     var cx=(it.kind==='buildings'?(o._drawX||o.x):o.x);
     var pad=18; /* 放宽点选，被大楼压住的小物也够得着 */
-    if(p.x<cx-z.w/2-pad || p.x>cx+z.w/2+pad || p.py<gy-z.h-pad || p.py>gy+22) return;
+    var ang=editorAngleOf(o), lx=p.x-cx, ly=p.py-gy;
+    if(ang){ var t=-ang*Math.PI/180, c=Math.cos(t), sn=Math.sin(t);
+      var rx=lx*c-ly*sn, ry=lx*sn+ly*c; lx=rx; ly=ry; }
+    if(lx<-z.w/2-pad || lx>z.w/2+pad || ly<-z.h-pad || ly>22) return;
     var pri=(it.kind==='questNpcs'||it.kind==='keyNpcs'||it.kind==='npcs')?0:
       (it.kind==='props'||it.kind==='dumpsters'||it.kind==='stalls'||it.kind==='locks')?1:2;
     out.push({it:it,score:pri*1000000+z.w*z.h-Math.abs(gy-p.py)*10});
@@ -10529,8 +10610,13 @@ function editorUpdateBar(){
   document.getElementById('editorToggle').textContent=editor.on?'完成编辑':'编辑地图';
   var it=editor.selected;
   document.getElementById('editorLabel').textContent=it?
-    (it.label+' · '+it.name+(it.o._editorDeleted?'（已删除）':'')+' · '+Math.round(it.o.x)+','+Math.round(it.o.y)+' · '+Math.round((it.o._editorScale||1)*100)+'%'):
+    (it.label+' · '+it.name+(it.o._editorDeleted?'（已删除）':'')+' · '+Math.round(it.o.x)+','+Math.round(it.o.y)+' · '+Math.round((it.o._editorScale||1)*100)+'% · '+Math.round(editorAngleOf(it.o))+'°'):
     '左下摇杆走路 · 点东西拖动 · 同处连点换被挡的';
+  var angNow=it?Math.round(editorAngleOf(it.o)):0;
+  var slider=document.getElementById('editorAngle');
+  if(slider && document.activeElement!==slider) slider.value=angNow;
+  var angVal=document.getElementById('editorAngleVal');
+  if(angVal) angVal.textContent=angNow+'°';
   document.getElementById('editorDelete').textContent=(it&&it.o._editorDeleted)?'恢复这个':'删除这个';
   var delCount=editor.items.filter(function(x){return x.o._editorDeleted;}).length;
   document.getElementById('editorDeletedBtn').textContent='已删清单('+delCount+')';
@@ -10542,14 +10628,26 @@ function editorScaleBy(f){
   it.o._editorTouched=true; it.o._editorScale=Math.max(0.35,Math.min(2.5,(it.o._editorScale||1)*f));
   editorSave();
 }
+function editorSetAngle(deg){
+  var it=editor.selected;
+  if(!it){ showToast('先点选一个建筑，再调角度'); return; }
+  it.o._editorTouched=true;
+  it.o._editorAngle=((Math.round(deg)%360)+360)%360;
+  editorSave();
+}
+function editorRotateBy(delta){
+  var it=editor.selected;
+  if(!it){ showToast('先点选一个建筑，再调角度'); return; }
+  editorSetAngle(editorAngleOf(it.o)+delta);
+}
 function editorExportText(){
-  var lines=['桥洞小窝拖动编辑坐标','版本：'+CONFIG.version,'','【改动清单】','格式：类型 | 名称 | x | y | 大小% | 状态'];
+  var lines=['桥洞小窝拖动编辑坐标','版本：'+CONFIG.version,'','【改动清单】','格式：类型 | 名称 | x | y | 大小% | 角度° | 状态','角度：0=原样，90=门朝左，180=门朝上，270=门朝右，顺时针转'];
   var changed=0, deleted=[];
   editor.items.forEach(function(it){
-    var o=it.o, sc=o._editorScale||1, px=(it.kind==='npcs'&&o.ax!==undefined?o.ax:o.x), py=(it.kind==='npcs'&&o.ay!==undefined?o.ay:o.y);
-    if(o._editorTouched && (Math.abs(px-it.ox)>0.5||Math.abs(py-it.oy)>0.5||Math.abs(sc-(it.oscale||1))>0.001||o._editorDeleted||(DEFAULT_LAYOUT[it.id] && !!o._editorDeleted !== !!DEFAULT_LAYOUT[it.id].deleted))){
+    var o=it.o, sc=o._editorScale||1, ang=editorAngleOf(o), px=(it.kind==='npcs'&&o.ax!==undefined?o.ax:o.x), py=(it.kind==='npcs'&&o.ay!==undefined?o.ay:o.y);
+    if(o._editorTouched && (Math.abs(px-it.ox)>0.5||Math.abs(py-it.oy)>0.5||Math.abs(sc-(it.oscale||1))>0.001||Math.abs(ang-(it.oangle||0))>0.001||o._editorDeleted||(DEFAULT_LAYOUT[it.id] && !!o._editorDeleted !== !!DEFAULT_LAYOUT[it.id].deleted))){
       changed++;
-      var line=it.kind+' | '+it.name+' | '+Math.round(px)+' | '+Math.round(py)+' | '+Math.round(sc*100)+'% | '+(o._editorDeleted?'删除':'保留')+' | id='+it.id;
+      var line=it.kind+' | '+it.name+' | '+Math.round(px)+' | '+Math.round(py)+' | '+Math.round(sc*100)+'% | '+Math.round(ang)+'° | '+(o._editorDeleted?'删除':'保留')+' | id='+it.id;
       lines.push(line); if(o._editorDeleted) deleted.push(line);
     }
   });
@@ -10598,6 +10696,12 @@ function editorBind(){
   document.getElementById('editorListClose').addEventListener('click',function(){document.getElementById('editorList').style.display='none';});
   document.getElementById('editorBigger').addEventListener('click',function(){editorScaleBy(1.12);});
   document.getElementById('editorSmaller').addEventListener('click',function(){editorScaleBy(1/1.12);});
+  document.getElementById('editorRotL').addEventListener('click',function(){editorRotateBy(-5);});
+  document.getElementById('editorRotR').addEventListener('click',function(){editorRotateBy(5);});
+  document.getElementById('editorAngle').addEventListener('input',function(e){ editorSetAngle(+e.target.value); });
+  Array.prototype.forEach.call(document.querySelectorAll('.editorAngQuick'),function(b){
+    b.addEventListener('click',function(){ editorSetAngle(+b.getAttribute('data-ang')); });
+  });
   document.getElementById('editorDelete').addEventListener('click',function(){
     if(!editor.selected){ showToast('先点选一个不想要的东西，再点红色删除'); return; }
     var it=editor.selected;
@@ -10662,7 +10766,7 @@ function editorBind(){
     showToast('文件已下载，发给Claude就行');
   });
   document.getElementById('editorReset').addEventListener('click',function(){
-    if(confirm('重置所有拖动、大小和删除？')){ localStorage.removeItem(EDITOR_KEY); location.reload(); }
+    if(confirm('重置所有拖动、大小、角度和删除？')){ localStorage.removeItem(EDITOR_KEY); location.reload(); }
   });
   canvas.addEventListener('wheel',function(e){
     if(!editor.on) return; e.preventDefault();
@@ -10741,7 +10845,11 @@ function drawEditorOverlay(){
     var cx=(it.kind==='buildings'?(o._drawX||o.x):o.x);
     var sx=viewW/2+(cx-z.w/2-cam.x)*zoom, sy=viewH/2+(gy-z.h-cam.y)*zoom;
     ctx.strokeStyle='#ffdf45'; ctx.lineWidth=3; ctx.setLineDash([8,5]);
-    ctx.strokeRect(sx,sy,z.w*zoom,z.h*zoom);
+    ctx.save();
+    ctx.translate(viewW/2+(cx-cam.x)*zoom,viewH/2+(gy-cam.y)*zoom);
+    if(editorAngleOf(o)) ctx.rotate(editorAngleOf(o)*Math.PI/180);
+    ctx.strokeRect(-z.w*zoom/2,-z.h*zoom,z.w*zoom,z.h*zoom);
+    ctx.restore();
     ctx.setLineDash([]);
     ctx.fillStyle='rgba(38,48,52,.9)';
     var label=it.label+' · '+it.name;
