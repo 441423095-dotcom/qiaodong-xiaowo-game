@@ -51,10 +51,13 @@
   #editorOccClose{border:0;border-radius:9px;padding:11px;background:#31505c;color:#fff;font:600 15px "PingFang SC",sans-serif}
   @media(max-width:640px){#editorListItems{grid-template-columns:1fr}}
   @media(max-width:640px){#editorBar{left:4px;right:4px;width:auto;transform:none}#editorBar button{padding:6px 6px;font-size:12px;min-height:34px}#editorLabel{flex-basis:100%;order:3}}
+  #soundBtn{position:fixed;z-index:9998;right:12px;top:calc(env(safe-area-inset-top) + 158px);border:0;border-radius:999px;padding:9px 13px;background:rgba(49,80,92,.92);color:#fff;font:600 14px "PingFang SC",sans-serif;touch-action:manipulation;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+  #soundBtn:active{transform:scale(.96)}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
+<button id="soundBtn" type="button" aria-label="音效开关">🔊 音效</button>
 <div id="safe"></div>
 <div id="editorBar">
   <button id="editorToggle" type="button">编辑地图</button>
@@ -99,7 +102,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: '路口做旧复制版2145',
+  version: '路人音效版2150',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 4100, margin: 26 },
@@ -1303,7 +1306,7 @@ function initLayout(){
       CONFIG.npcs.push({
         kind: 'walker', streetId: st4.id, laneOff: off, t0: tt0, ax: ax2, ay: ay2, bx: bx2, by: by2,
         x: ax2, y: ay2, u: rr(0.05, 0.95), dir: (j % 2 ? 1 : -1),
-        speed: rr(30, 66), walkPhase: rr(0, 6.28),
+        speed: rr(58, 92), walkPhase: rr(0, 6.28),
         pal: cp, veteran: ps0.style === 'veteran', idx: pedCount++,
         persona: ps0, identity: ps0.id, mood: pedCount % CONFIG.moods.length,
         pocket: ps0.pocket.slice(), cash: ps0.cash[0] + (pedCount % (ps0.cash[1] - ps0.cash[0] + 1)),
@@ -1499,10 +1502,17 @@ function updateNpcs(dt){
     }
     var dx = n.bx - n.ax, dy = n.by - n.ay;
     var len = Math.sqrt(dx * dx + dy * dy) || 1;
-    n.u += (n.speed * n.dir / len) * dt;
+    var cst = n.streetId ? findStreet(n.streetId) : null;
+    /* 正常步行速度：按整条街实际长度推进（旧版误用80长短线导致快十几倍） */
+    n.speed = Math.max(54, Math.min(94, n.speed || 72));
+    if (cst){
+      var range = Math.max(0.1, 0.96 - (n.t0 || 0.04));
+      n.u += (n.speed * n.dir * dt) / (streetLength(cst) * range);
+    } else {
+      n.u += (n.speed * n.dir / len) * dt;
+    }
     if (n.u > 1){ n.u = 1; n.dir = -1; }
     if (n.u < 0){ n.u = 0; n.dir = 1; }
-    var cst = n.streetId ? findStreet(n.streetId) : null;
     if (cst){
       var tt = (n.t0||0.04) + (0.96-(n.t0||0.04))*n.u;
       var spp = streetPoint(cst, tt);
@@ -1510,7 +1520,7 @@ function updateNpcs(dt){
       n.ax = n.x - spp.ux*40*n.dir; n.ay = n.y - spp.uy*40*n.dir;
       n.bx = n.x + spp.ux*40*n.dir; n.by = n.y + spp.uy*40*n.dir;
     } else { n.x = n.ax + dx * n.u; n.y = n.ay + dy * n.u; }
-    n.walkPhase += dt * n.speed * 0.09 * n.dir;
+    n.walkPhase += dt * n.speed * 0.055 * n.dir;
     n.dist = (n.dist || 0) + n.speed * dt;
   }
 }
@@ -9796,6 +9806,7 @@ function frame(ts){
     updateGame(dt);
   }
   updatePress();
+  if (typeof sndUpdate==='function') sndUpdate(ts);
   render();
   if (typeof drawEditorOverlay === "function") drawEditorOverlay();
   requestAnimationFrame(frame);
@@ -9821,6 +9832,123 @@ function drawToast0(loaded){
   showToast(CONFIG.version + ' · ' + (loaded ? '接着上次继续 · 兜里 ' + game.money.toFixed(1) + ' 元' : '左手边按住哪儿就能走 · 靠近垃圾桶点互动'));
   toast.t = 4;
 }
+
+
+/* ---------- 音效：踩雪 / 叫卖环境 / 对话吵杂（WebAudio 合成，无外部文件） ---------- */
+var SND = { ctx:null, master:null, crowdGain:null, muted:false, lastStepDist:0, stepSide:1, nextCall:0, nextMurmur:0, lastCrowd:0 };
+try { SND.muted = localStorage.getItem('qdxw-muted') === '1'; } catch(e){}
+function sndBtnUpdate(){
+  var b = document.getElementById('soundBtn');
+  if (b) b.textContent = SND.muted ? '🔇 静音' : '🔊 音效';
+}
+function sndInit(){
+  if (SND.ctx){ if (SND.ctx.state === 'suspended') SND.ctx.resume(); return; }
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  var ctx = new AC(); SND.ctx = ctx;
+  SND.master = ctx.createGain(); SND.master.gain.value = SND.muted ? 0 : 0.9;
+  SND.master.connect(ctx.destination);
+  /* 环境底噪：循环噪声低通，像远处人声嗡嗡 */
+  var len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0), last = 0;
+  for (var i = 0; i < len; i++){ var w = Math.random()*2-1; last = (last + 0.04*w)/1.04; d[i] = last*3.2; }
+  SND.noiseBuf = buf;
+  var src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+  var lp = ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=520; lp.Q.value=0.4;
+  var bp = ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=780; bp.Q.value=0.35;
+  SND.crowdGain = ctx.createGain(); SND.crowdGain.gain.value = 0;
+  src.connect(lp); lp.connect(bp); bp.connect(SND.crowdGain); SND.crowdGain.connect(SND.master);
+  src.start();
+  /* 底噪缓慢起伏，避免死板 */
+  var lfo = ctx.createOscillator(), lg = ctx.createGain();
+  lfo.frequency.value = 0.13; lg.gain.value = 140; lfo.connect(lg); lg.connect(bp.frequency); lfo.start();
+}
+function sndSnowStep(){
+  if (!SND.ctx || SND.muted) return;
+  var ctx=SND.ctx, t=ctx.currentTime;
+  var src=ctx.createBufferSource(); src.buffer=SND.noiseBuf;
+  src.playbackRate.value = SND.stepSide>0 ? 1.15 : 0.92; SND.stepSide*=-1;
+  var bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1250+Math.random()*650; bp.Q.value=0.8;
+  var hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=420;
+  var g=ctx.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.14,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.11);
+  src.connect(bp); bp.connect(hp); hp.connect(g); g.connect(SND.master);
+  src.start(t, Math.random()*1.4, 0.14);
+}
+function sndVoiceBlip(base, dur, vol, pan){
+  if (!SND.ctx || SND.muted) return;
+  var ctx=SND.ctx, t=ctx.currentTime;
+  var o=ctx.createOscillator(); o.type='sawtooth';
+  o.frequency.setValueAtTime(base,t);
+  o.frequency.exponentialRampToValueAtTime(base*(0.82+Math.random()*0.35),t+dur);
+  var f1=ctx.createBiquadFilter(); f1.type='bandpass'; f1.frequency.value=base*3.1; f1.Q.value=4;
+  var f2=ctx.createBiquadFilter(); f2.type='bandpass'; f2.frequency.value=base*5.4; f2.Q.value=6;
+  var g=ctx.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol,t+0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  var out=g;
+  if (ctx.createStereoPanner){ var p=ctx.createStereoPanner(); p.pan.value=pan||0; g.connect(p); out=p; }
+  o.connect(f1); f1.connect(g); o.connect(f2); f2.connect(g); out.connect(SND.master);
+  o.start(t); o.stop(t+dur+0.03);
+}
+function sndHawkerCall(){
+  /* 一串叫卖腔：3-5 个音节，远处传来，音量小 */
+  var base=185+Math.random()*130, n=3+Math.floor(Math.random()*3), pan=Math.random()*1.2-0.6, i;
+  for(i=0;i<n;i++){
+    (function(k){
+      setTimeout(function(){ sndVoiceBlip(base*(k===n-1?1.18:0.95+Math.random()*0.18),0.20+Math.random()*0.12,0.030,pan); }, k*215);
+    })(i);
+  }
+  if (Math.random()<0.4) setTimeout(function(){ sndVoiceBlip(1250+Math.random()*500,0.09,0.012,pan); }, n*215+80); /* 铃/秤砣轻响 */
+}
+function sndCrowdDensity(){
+  var c=0,i,n;
+  for(i=0;i<CONFIG.npcs.length;i++){ n=CONFIG.npcs[i];
+    if(n.gone>0) continue;
+    if(Math.hypot(n.x-hero.x,(n.y-hero.y)*ISO)<560) c++;
+  }
+  for(i=0;i<CONFIG.stalls.length;i++){ n=CONFIG.stalls[i];
+    if(!n._editorDeleted && Math.hypot(n.x-hero.x,(n.y-hero.y)*ISO)<620) c+=1.5;
+  }
+  return c;
+}
+function sndUpdate(ts){
+  if (!SND.ctx) return;
+  /* 踩雪：按主角实际移动距离触发 */
+  var dist=hero.dist||0;
+  if (hero.moving && dist-SND.lastStepDist>36){ SND.lastStepDist=dist; sndSnowStep(); }
+  if (!hero.moving) SND.lastStepDist=dist;
+  if (ts-SND.lastCrowd<350) return;
+  SND.lastCrowd=ts;
+  var dens=sndCrowdDensity();
+  var talking=(modal.type==='talk');
+  var target=Math.min(0.15, dens*0.016);
+  if (talking) target=Math.max(target, dens>=3?0.13:0.055); /* 对话时吵杂背景 */
+  if (SND.muted) target=0;
+  SND.crowdGain.gain.setTargetAtTime(target,SND.ctx.currentTime,0.45);
+  if (!SND.muted && dens>=4 && ts>SND.nextCall){ SND.nextCall=ts+4200+Math.random()*5200; sndHawkerCall(); }
+  if (!SND.muted && (talking||dens>=6) && ts>SND.nextMurmur){
+    SND.nextMurmur=ts+(talking?650:1100)+Math.random()*900;
+    sndVoiceBlip(150+Math.random()*190,0.14+Math.random()*0.16,talking?0.020:0.013,Math.random()*1.4-0.7);
+    if(Math.random()<0.55) setTimeout(function(){sndVoiceBlip(160+Math.random()*180,0.13,0.014,Math.random()*1.4-0.7);},180);
+  }
+}
+document.addEventListener('pointerdown',sndInit,{passive:true});
+document.addEventListener('keydown',sndInit);
+(function(){
+  var b=document.getElementById('soundBtn');
+  sndBtnUpdate();
+  if(b) b.addEventListener('click',function(ev){
+    ev.stopPropagation(); sndInit();
+    SND.muted=!SND.muted;
+    try{localStorage.setItem('qdxw-muted',SND.muted?'1':'0');}catch(e){}
+    if(SND.master) SND.master.gain.setTargetAtTime(SND.muted?0:0.9,SND.ctx.currentTime,0.05);
+    sndBtnUpdate();
+    if(!SND.muted) sndSnowStep();
+  });
+})();
 
 canvas.addEventListener('pointerdown', onStart, { passive: false });
 window.addEventListener('pointermove', onMove, { passive: false });
@@ -10604,14 +10732,18 @@ function drawNewRoads(c){
   }
   function wearHash(n){ var x=Math.sin(n*127.1+311.7)*43758.5453; return x-Math.floor(x); }
   function blob(x,y,rx,ry,rot,color,alpha){
-    c.save(); c.globalAlpha=alpha; c.fillStyle=color; c.beginPath();
-    c.ellipse(x,y,rx,ry,rot,0,6.2832); c.fill(); c.restore();
+    /* 实色锯齿块：不透明、不羽化，边缘不规则磨损 */
+    c.save(); c.globalAlpha=1; c.fillStyle=color; c.beginPath();
+    var seed=Math.abs(Math.sin(x*0.37+y*0.73)*1000), k, ang, rad;
+    for(k=0;k<10;k++){
+      ang=rot+k/10*6.2832;
+      rad=0.62+wearHash(seed+k*17)*0.55;
+      var px=x+Math.cos(ang)*rx*rad, py=y+Math.sin(ang)*ry*rad;
+      if(k===0)c.moveTo(px,py); else c.lineTo(px,py);
+    }
+    c.closePath(); c.fill(); c.restore();
   }
-  /* 第0层：路外羽化底——雪泥色半透明宽带先铺，边缘不再是一刀切 */
-  NEW_ROADS.forEach(function(rd){
-    band(rd,'rgba(201,187,156,0.20)',rd.w+34);
-    band(rd,'rgba(233,238,224,0.16)',rd.w+18);
-  });
+  /* 不画半透明羽化雪泥带，只保留实色锯齿磨损边缘 */
   /* 第1层：全部人行道底 */
   NEW_ROADS.forEach(function(rd){ band(rd, '#c9bb9c', rd.w); });
   /* 第2层：全部沥青面合并，交叉口自然连通 */
@@ -10636,7 +10768,7 @@ function drawNewRoads(c){
       if(h1>0.45 || nearCross){
         var po=(h2-0.5)*roadHalf(rd)*1.3;
         blob(p.x+p.nx*po,p.y+p.ny*po,18+h1*34,8+h2*14,Math.atan2(p.uy,p.ux)+(h1-0.5)*0.5,
-             h2<0.5?'rgba(84,89,86,0.55)':'rgba(205,214,198,0.40)',nearCross?0.5:0.38);
+             h2<0.5?'#565b57':'#cdd6c6',nearCross?0.5:0.38);
       }
     }
     /* 路端超出部分：雪泥羽化收尾，不留规整圆头 */
@@ -10664,7 +10796,7 @@ function drawNewRoads(c){
         if (inOtherAsphalt(rd, (ax+bx)/2, (ay+by)/2, -1)) continue;
         var wh=wearHash(rd.w*10+i*23+(side>0?1:7)+len);
         if(wh<0.16) continue;                 /* 路缘磨损缺口 */
-        c.strokeStyle='rgba(217,207,178,'+(0.45+wh*0.5).toFixed(2)+')';
+        c.strokeStyle=wh<0.5?'#cfc3a4':'#e2d7ba';
         c.lineWidth=3+wh*2.5;                  /* 粗细不一，不规整 */
         var jx=(wh-0.5)*3, jy=(wearHash(i+len)-0.5)*3;
         c.beginPath(); c.moveTo(ax+jx,ay+jy); c.lineTo(bx-jx,by-jy); c.stroke();
