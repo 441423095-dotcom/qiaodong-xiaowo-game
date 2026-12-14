@@ -102,7 +102,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: '真实音效版2200',
+  version: '音效调低版2206',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 4100, margin: 26 },
@@ -9888,13 +9888,13 @@ function sndSnowStep(){
   var bufs = SND.bufs.steps || [], ready = bufs.filter(Boolean);
   if (!ready.length) return;
   SND.stepIdx = (SND.stepIdx + 1 + Math.floor(Math.random()*2)) % ready.length;
-  sndPlay(ready[SND.stepIdx], 0.55, (SND.stepIdx % 2 ? 0.12 : -0.12), 0.94 + Math.random()*0.12);
+  sndPlay(ready[SND.stepIdx], 0.4, (SND.stepIdx % 2 ? 0.12 : -0.12), 0.94 + Math.random()*0.12);
 }
 function sndHawkerCall(){
   var bufs = (SND.bufs.hawkers || []).filter(Boolean);
   if (!bufs.length) return;
   /* 远处叫卖：音量小、低通闷一点、随机左右 */
-  sndPlay(bufs[Math.floor(Math.random()*bufs.length)], 0.16, Math.random()*1.2-0.6, 0.98+Math.random()*0.05, 2400);
+  sndPlay(bufs[Math.floor(Math.random()*bufs.length)], 0.06, Math.random()*1.2-0.6, 0.98+Math.random()*0.05, 2400);
 }
 function sndCrowdDensity(){
   var c=0,i,n;
@@ -9916,11 +9916,11 @@ function sndUpdate(ts){
   SND.lastCrowd=ts;
   var dens=sndCrowdDensity();
   var talking=(modal.type==='talk');
-  var target=Math.min(0.5, dens*0.055);
-  if (talking) target=Math.max(target, dens>=3?0.42:0.2); /* 对话时吵杂背景 */
+  var target=Math.min(0.02, dens*0.003); /* 平时几乎静 */
+  if (talking) target=dens>=3?0.12:0.06; /* 对话时偶尔背景 */
   if (SND.muted) target=0;
   if (SND.crowdGain) SND.crowdGain.gain.setTargetAtTime(target,SND.ctx.currentTime,0.45);
-  if (!SND.muted && dens>=4 && ts>SND.nextCall){ SND.nextCall=ts+7000+Math.random()*8000; sndHawkerCall(); }
+  if (!SND.muted && talking && dens>=3 && ts>SND.nextCall){ SND.nextCall=ts+18000+Math.random()*17000; sndHawkerCall(); }
 }
 document.addEventListener('pointerdown',sndInit,{passive:true});
 document.addEventListener('keydown',sndInit);
