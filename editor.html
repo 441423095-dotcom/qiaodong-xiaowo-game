@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>桥洞小窝 · 地图编辑器</title>
+<style>
+  html,body{ margin:0; padding:0; background:#1d2124; color:#e8dfc8;
+    font-family:"PingFang SC","Heiti SC",sans-serif; overflow:hidden;
+    -webkit-user-select:none; user-select:none; touch-action:none; }
+  #bar{ position:fixed; top:0; left:0; right:0; z-index:5; display:flex; flex-wrap:wrap;
+    gap:6px; padding:8px; background:rgba(24,26,28,.92); border-bottom:1px solid #3a3f42; }
+  #bar button{ font-size:14px; padding:8px 12px; border:1px solid #5a5346; background:#2c2f31;
+    color:#e8dfc8; border-radius:6px; }
+  #bar button.on{ background:#6d5a34; }
+  #info{ position:fixed; left:0; right:0; bottom:0; z-index:5; padding:6px 10px;
+    background:rgba(24,26,28,.92); font-size:12px; color:#b8ad8e; line-height:1.5; }
+  #cv{ display:block; }
+  #out{ position:fixed; inset:0; z-index:9; display:none; background:rgba(10,11,12,.95);
+    padding:14px; overflow:auto; }
+  #out textarea{ width:100%; height:60vh; background:#111; color:#cfe3c8;
+    border:1px solid #5a5346; font-size:11px; }
+  #out .row{ display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  #out button{ font-size:14px; padding:10px 14px; border:1px solid #5a5346;
+    background:#2c2f31; color:#e8dfc8; border-radius:6px; }
+  iframe{ position:fixed; left:-3000px; top:0; width:390px; height:844px; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="bar">
+  <button id="bLoad">载入游戏地图</button>
+  <button id="bSave">保存并应用</button>
+  <button id="bExport">导出 JSON</button>
+  <button id="bReset">重置</button>
+  <button id="bIn">＋</button>
+  <button id="bOut">－</button>
+  <button id="bHome">复位视图</button>
+</div>
+<div id="info">先点「载入游戏地图」。点地图上任意东西选中，拖动改位置；空手拖动平移视野。改完点「保存并应用」，刷新游戏就是新位置；「导出 JSON」把改动发给我，我把它永久写进游戏里。</div>
+<div id="out">
+  <p>把下面的 JSON 复制发给 AI，就能把改动永久写进 index.html：</p>
+  <textarea id="ta" readonly></textarea>
+  <div class="row">
+    <button id="bCopy">复制全部</button>
+    <button id="bClose">关闭</button>
+  </div>
+</div>
+<iframe id="frame" src="./index.html"></iframe>
+<script>
+(function(){
+'use strict';
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var frame = document.getElementById('frame'), info = document.getElementById('info');
+var view = { zoom: 0.28, cx: 2100, cy: 1950 };       // 视野中心（世界坐标）
+var DATA = null;                                      // 编辑用数据（从游戏里读出来）
+var ORIG = null;                                      // 原始坐标，用于算改动
+var sel = null;                                       // 选中项 {k, i}
+var drag = null;                                      // {mode:'pan'|'move', ...}
+var OVER_KEY = 'qiaodong.mapOv.v1';
+
+var KINDS = [
+  { k:'building', arr:'buildings',  name:'楼' },     { k:'custom',    arr:'customBuildings', name:'大楼' },
+  { k:'dumpster', arr:'dumpsters',  name:'垃圾桶' }, { k:'stall',     arr:'stalls',    name:'摊位' },
+  { k:'prop',     arr:'props',      name:'物件' },   { k:'shop',      arr:'shops',     name:'铺子' },
+  { k:'job',      arr:'jobs',       name:'零工点' }, { k:'lock',      arr:'locks',     name:'锁箱' },
+  { k:'questnpc', arr:'questNpcs',  name:'人物' },   { k:'sleepspot', arr:'sleepSpots',name:'睡处' }
+];
+
+function setSize(){ cv.width = innerWidth; cv.height = innerHeight; draw(); }
+addEventListener('resize', setSize);
+
+/* 从 iframe 里的游戏读数据：要等 boot 把地图生成完，轮询到位为止 */
+function loadData(){
+  var w = frame.contentWindow;
+  if (!w || !w.__t){ info.textContent = '游戏还没载完，再点一次'; return false; }
+  var C = w.__t.CONFIG;
+  if (!C.buildings || C.buildings.length < 20){
+    info.textContent = '正在等游戏把地图生成完…';
+    return false;
+  }
+  DATA = { streets: C.streets, river: C.river };
+  ORIG = {};
+  KINDS.forEach(function(kd){
+    var arr = C[kd.arr] || [];
+    DATA[kd.k] = arr.map(function(o){ return { x:o.x, y:o.y, o:o }; });
+    ORIG[kd.k] = arr.map(function(o){ return { x:o.x, y:o.y }; });
+  });
+  info.textContent = '载好了：' + KINDS.reduce(function(s,kd){ return s + DATA[kd.k].length; }, 0) + ' 个物件。点选、拖动，改完保存。';
+  draw();
+  return true;
+}
+var loadTimer = setInterval(function(){
+  if (loadData()) clearInterval(loadTimer);
+}, 700);
+setTimeout(function(){ clearInterval(loadTimer); }, 20000);
+
+/* 保存：算出改动，写进本机 localStorage，游戏下次启动自动套用 */
+function saveChanges(){
+  if (!DATA){ info.textContent = '先载入地图'; return; }
+  var list = [];
+  KINDS.forEach(function(kd){
+    for (var i = 0; i < DATA[kd.k].length; i++){
+      var a = DATA[kd.k][i], f = ORIG[kd.k][i];
+      if (Math.abs(a.x - f.x) > 0.5 || Math.abs(a.y - f.y) > 0.5){
+        list.push({ k: kd.k, i: i, fx: Math.round(f.x), fy: Math.round(f.y),
+                    x: Math.round(a.x), y: Math.round(a.y) });
+      }
+    }
+  });
+  try {
+    localStorage.setItem(OVER_KEY, JSON.stringify(list));
+    info.textContent = list.length ? '已保存 ' + list.length + ' 处改动。回游戏刷新就能看到。'
+                                   : '没有改动。';
+  } catch(e){ info.textContent = '保存失败：' + e.message; }
+}
+
+function resetAll(){
+  try { localStorage.removeItem(OVER_KEY); } catch(e){}
+  if (DATA) loadData();
+  info.textContent = '已重置：所有物件回到原位。';
+}
+
+function exportJson(){
+  if (!DATA){ info.textContent = '先载入地图'; return; }
+  var list = [];
+  KINDS.forEach(function(kd){
+    for (var i = 0; i < DATA[kd.k].length; i++){
+      var a = DATA[kd.k][i], f = ORIG[kd.k][i];
+      if (Math.abs(a.x - f.x) > 0.5 || Math.abs(a.y - f.y) > 0.5){
+        list.push({ k: kd.k, i: i, fx: Math.round(f.x), fy: Math.round(f.y),
+                    x: Math.round(a.x), y: Math.round(a.y) });
+      }
+    }
+  });
+  document.getElementById('ta').value = JSON.stringify(list);
+  document.getElementById('out').style.display = 'block';
+}
+
+function toScreen(wx, wy){ return { x: (wx - view.cx) * view.zoom + cv.width/2,
+                                   y: (wy - view.cy) * view.zoom + cv.height/2 }; }
+function toWorld(sx, sy){ return { x: (sx - cv.width/2) / view.zoom + view.cx,
+                                   y: (sy - cv.height/2) / view.zoom + view.cy }; }
+
+function draw(){
+  ctx.fillStyle = '#26302c'; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (!DATA){ ctx.fillStyle = '#b8ad8e'; ctx.font = '15px sans-serif';
+    ctx.fillText('点上方「载入游戏地图」开始', 20, 40); return; }
+  ctx.save();
+  var o = toScreen(0, 0);
+  ctx.translate(o.x, o.y); ctx.scale(view.zoom, view.zoom);
+  /* 河 */
+  ctx.strokeStyle = '#5f7f8c'; ctx.lineWidth = 300;
+  ctx.lineJoin = 'round'; ctx.beginPath();
+  DATA.river.segs.forEach(function(s, i){
+    if (i === 0) ctx.moveTo(s[0][0], s[0][1]);
+    ctx.lineTo(s[1][0], s[1][1]);
+  });
+  ctx.stroke();
+  /* 街 */
+  DATA.streets.forEach(function(s){
+    ctx.strokeStyle = '#6f6f68'; ctx.lineWidth = s.w;
+    ctx.beginPath(); ctx.moveTo(s.a[0], s.a[1]); ctx.lineTo(s.b[0], s.b[1]); ctx.stroke();
+  });
+  /* 各类物件 */
+  KINDS.forEach(function(kd){
+    DATA[kd.k].forEach(function(e, i){
+      var sel2 = sel && sel.k === kd.k && sel.i === i;
+      if (kd.k === 'building' || kd.k === 'custom'){
+        var b = e.o;
+        ctx.fillStyle = kd.k === 'custom' ? '#8a7350' : '#7a6a55';
+        ctx.fillRect(e.x - b.w/2, e.y - b.d/2, b.w, b.d);
+        ctx.strokeStyle = sel2 ? '#ffd9a0' : '#2f2a22'; ctx.lineWidth = sel2 ? 5 : 2;
+        ctx.strokeRect(e.x - b.w/2, e.y - b.d/2, b.w, b.d);
+        if (b.sign){ ctx.fillStyle = '#e8d9ae'; ctx.font = 'bold 20px sans-serif';
+          ctx.textAlign = 'center'; ctx.fillText(b.sign, e.x, e.y, b.w); }
+      } else {
+        var col = { dumpster:'#4f7d4a', stall:'#b8532f', prop:'#8f9a8a', shop:'#c8892e',
+                    job:'#7a5ac8', lock:'#a05a2a', questnpc:'#d84a3a',
+                    sleepspot:'#3f7ac8' }[kd.k] || '#999';
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(e.x, e.y, kd.k === 'questnpc' ? 14 : 10, 0, 6.2832); ctx.fill();
+        ctx.strokeStyle = sel2 ? '#ffd9a0' : 'rgba(20,22,20,.8)'; ctx.lineWidth = sel2 ? 4 : 1.5;
+        ctx.stroke();
+        if (kd.k === 'questnpc' && e.o.name){
+          ctx.fillStyle = '#f0e3c6'; ctx.font = 'bold 13px sans-serif';
+          ctx.textAlign = 'center'; ctx.fillText(e.o.name, e.x, e.y - 18);
+        }
+      }
+    });
+  });
+  ctx.restore();
+  ctx.fillStyle = '#8f8871'; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('视野中心 ' + Math.round(view.cx) + ',' + Math.round(view.cy) + '　缩放 ' + view.zoom.toFixed(2), 10, cv.height - 44);
+}
+
+function pick(sx, sy){
+  var best = null, bd = 26 * 26 / (view.zoom * view.zoom) + 400;
+  KINDS.forEach(function(kd){
+    DATA[kd.k].forEach(function(e, i){
+      var p = toScreen(e.x, e.y);
+      var d2 = (p.x - sx) * (p.x - sx) + (p.y - sy) * (p.y - sy);
+      if (d2 < bd){ bd = d2; best = { k: kd.k, i: i }; }
+    });
+  });
+  return best;
+}
+
+cv.addEventListener('pointerdown', function(e){
+  var sx = e.clientX, sy = e.clientY;
+  var hit = DATA ? pick(sx, sy) : null;
+  if (hit){ sel = hit; drag = { mode:'move', id:e.pointerId }; info.textContent = '拖动它，松手就位。'; }
+  else { drag = { mode:'pan', id:e.pointerId, sx:sx, sy:sy, cx:view.cx, cy:view.cy }; }
+  draw();
+});
+cv.addEventListener('pointermove', function(e){
+  if (!drag || drag.id !== e.pointerId) return;
+  if (drag.mode === 'move' && sel){
+    var w = toWorld(e.clientX, e.clientY);
+    DATA[sel.k][sel.i].x = w.x; DATA[sel.k][sel.i].y = w.y;
+  } else {
+    view.cx = drag.cx - (e.clientX - drag.sx) / view.zoom;
+    view.cy = drag.cy - (e.clientY - drag.sy) / view.zoom;
+  }
+  draw();
+});
+addEventListener('pointerup', function(){ drag = null; });
+addEventListener('pointercancel', function(){ drag = null; });
+
+document.getElementById('bLoad').onclick = function(){ loadData(); };
+document.getElementById('bSave').onclick = saveChanges;
+document.getElementById('bExport').onclick = exportJson;
+document.getElementById('bReset').onclick = resetAll;
+document.getElementById('bIn').onclick = function(){ view.zoom = Math.min(2, view.zoom * 1.3); draw(); };
+document.getElementById('bOut').onclick = function(){ view.zoom = Math.max(0.06, view.zoom / 1.3); draw(); };
+document.getElementById('bHome').onclick = function(){ view = { zoom:0.28, cx:2100, cy:1950 }; draw(); };
+document.getElementById('bCopy').onclick = function(){
+  var ta = document.getElementById('ta');
+  ta.select(); ta.setSelectionRange(0, ta.value.length);
+  try { document.execCommand('copy'); } catch(e){}
+};
+document.getElementById('bClose').onclick = function(){
+  document.getElementById('out').style.display = 'none';
+};
+setSize();
+setTimeout(function(){
+  if (loadData()) info.textContent += '（已自动载入）';
+}, 2600);
+})();
+</script>
+</body>
+</html>

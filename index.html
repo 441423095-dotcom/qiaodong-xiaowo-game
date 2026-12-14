@@ -1364,6 +1364,9 @@ function initLayout(){
     });
   }
 
+  /* 地图覆盖：编辑器改过的位置在这里套用（读独立的 localStorage 键，不进存档） */
+  applyMapOverrides();
+
   /* 7. 碰撞体：建筑、摊位、桥墩、实心道具 */
   obstacles = [];
   for (i = 0; i < CONFIG.buildings.length; i++){
@@ -1418,6 +1421,36 @@ function initLayout(){
       scarf: qn0.scarf || null, bag: null
     };
   }
+}
+
+/* ---------------- 逻辑层：地图覆盖（配合 editor.html 使用） ----------------
+   editor.html 把改过的位置存到 localStorage 的 qiaodong.mapOv.v1，
+   游戏每次启动套用一遍：按「类别 + 原坐标」匹配，匹配上就搬到新位置。
+   想恢复原样，在编辑器里点「重置」清掉这个键即可。 */
+function applyMapOverrides(){
+  var raw = null;
+  try { raw = localStorage.getItem('qiaodong.mapOv.v1'); } catch(e){ return; }
+  if (!raw) return;
+  var list;
+  try { list = JSON.parse(raw); } catch(e){ return; }
+  if (!list || !list.length) return;
+  var sets = {
+    building: CONFIG.buildings, dumpster: CONFIG.dumpsters, stall: CONFIG.stalls,
+    prop: CONFIG.props, shop: CONFIG.shops, job: CONFIG.jobs, lock: CONFIG.locks,
+    questnpc: CONFIG.questNpcs, sleepspot: CONFIG.sleepSpots, custom: CONFIG.customBuildings
+  };
+  var moved = 0;
+  for (var i = 0; i < list.length; i++){
+    var ov = list[i];
+    var arr = sets[ov.k];
+    if (!arr || !arr[ov.i]) continue;
+    var o = arr[ov.i];
+    if (Math.abs(o.x - ov.fx) < 0.6 && Math.abs(o.y - ov.fy) < 0.6){
+      o.x = ov.x; o.y = ov.y;
+      moved++;
+    }
+  }
+  if (moved) try { localStorage.setItem('qiaodong.mapOv.n', String(moved)); } catch(e){}
 }
 
 /* ---------------- 主角移动与碰撞 ---------------- */
