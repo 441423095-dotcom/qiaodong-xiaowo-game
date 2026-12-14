@@ -102,7 +102,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: '道路分段干净版2212',
+  version: '道路更干净版2220',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 4100, margin: 26 },
@@ -9888,7 +9888,7 @@ function sndSnowStep(){
   var bufs = SND.bufs.steps || [], ready = bufs.filter(Boolean);
   if (!ready.length) return;
   SND.stepIdx = (SND.stepIdx + 1 + Math.floor(Math.random()*2)) % ready.length;
-  sndPlay(ready[SND.stepIdx], 0.4, (SND.stepIdx % 2 ? 0.12 : -0.12), 0.94 + Math.random()*0.12);
+  sndPlay(ready[SND.stepIdx], 0.22, (SND.stepIdx % 2 ? 0.12 : -0.12), 0.94 + Math.random()*0.12);
 }
 function sndHawkerCall(){
   var bufs = (SND.bufs.hawkers || []).filter(Boolean);
@@ -10719,11 +10719,11 @@ function drawNewRoads(c){
   }
   function wearHash(n){ var x=Math.sin(n*127.1+311.7)*43758.5453; return x-Math.floor(x); }
   /* 分路段脏净：主街/行政/中央干净，后巷/城中村/工业脏；同一条路沿程也有干净段和脏段，不统一处理 */
-  var DIRT={main:0.28,adminRoad:0.3,central:0.34,stationLink:0.3,resNorth:0.45,east:0.5,south:0.48,parkPath:0.42,west:0.55,south2:0.58,night:0.68,laborRoad:0.66,westSouth:0.8,shackRoad:0.88,factory:0.92,bridge:0.85};
+  var DIRT={main:0.18,adminRoad:0.2,central:0.23,stationLink:0.2,resNorth:0.32,east:0.36,south:0.34,parkPath:0.3,west:0.4,south2:0.43,night:0.52,laborRoad:0.5,westSouth:0.62,shackRoad:0.7,factory:0.74,bridge:0.66};
   function dirtAt(rd,t){ var base=(DIRT[rd.id]!=null?DIRT[rd.id]:0.55);
     var seg=Math.floor(t*streetLength(rd)/520);
     var v=0.45+wearHash((rd.id||'').length*131+seg*17.3+rd.w)*1.05; /* 沿程起伏 */
-    return Math.max(0.12,Math.min(1,base*v)); }
+    return Math.max(0.08,Math.min(1,base*v)); }
   function blob(x,y,rx,ry,rot,color,alpha){
     /* 实色锯齿块：不透明、不羽化，边缘不规则磨损 */
     c.save(); c.globalAlpha=1; c.fillStyle=color; c.beginPath();
@@ -10765,39 +10765,39 @@ function drawNewRoads(c){
     }
   }
   /* 第1层：人行道=踩实的雪（青灰白），不再是干土色 */
-  NEW_ROADS.forEach(function(rd){ band(rd, '#c4cfc0', rd.w); });
+  NEW_ROADS.forEach(function(rd){ band(rd, '#ccd6c6', rd.w); });
   /* 人行道踩踏带：中间踩得发亮发灰，两边留松雪 */
   NEW_ROADS.forEach(function(rd,ri){
     [-1,1].forEach(function(side){
-      segStroke(rd, side*(roadHalf(rd)+walkW(rd)*0.5), walkW(rd)*0.95, '#b7c2b0', ri*500+side*7, 0.62-dirtAt(rd,0.5)*0.35);
+      segStroke(rd, side*(roadHalf(rd)+walkW(rd)*0.5), walkW(rd)*0.95, '#c0cab8', ri*500+side*7, 0.72-dirtAt(rd,0.5)*0.3);
       segStroke(rd, side*(rd.w/2-3), 5, '#e8ede0', ri*700+side*11, 0.55);
     });
   });
   /* 第2层：沥青基底=湿冷深灰（雪化后露出的路面） */
-  NEW_ROADS.forEach(function(rd){ band(rd, dirtAt(rd,0.5)>0.7?'#565b56':(dirtAt(rd,0.5)>0.45?'#5d625d':'#666c66'), roadHalf(rd)*2); });
+  NEW_ROADS.forEach(function(rd){ band(rd, dirtAt(rd,0.5)>0.55?'#5d625d':(dirtAt(rd,0.5)>0.35?'#666c66':'#6f766f'), roadHalf(rd)*2); });
   /* 第2.5层：斑驳雪——大块残雪/雪泥/湿沥青/冰面，沿路拉长，路口更脏更碎 */
   var SNOW_COLS=['#e6ecdd','#d9e1d0','#c8d2bd','#eef2e6','#d2dcc8','#e2ead9','#c2cfc0']; var DIRTY_COLS=['#aebba2','#98a58d','#87937c','#b6c0aa'];
   NEW_ROADS.forEach(function(rd,ri){
-    var len=streetLength(rd), step=62, n=Math.max(2,Math.round(len/step)), i;
+    var len=streetLength(rd), step=84, n=Math.max(2,Math.round(len/step)), i;
     for(i=0;i<=n;i++){
       var p=streetPoint(rd,i/n), rot=Math.atan2(p.uy,p.ux);
       var nearCross=inOtherAsphalt(rd,p.x,p.y,rd.w*0.7);
       var dirt=dirtAt(rd,i/n);
-      if(wearHash(ri*4100+i*29)>0.25+dirt*0.75) { /* 干净段整段留白 */ }
+      if(wearHash(ri*4100+i*29)>0.15+dirt*0.7) { /* 干净段整段留白 */ }
       else {
-      var cnt=(nearCross?2:1)+(dirt>0.72?1:0), k;
+      var cnt=1+(nearCross&&dirt>0.6?1:0), k;
       for(k=0;k<cnt;k++){
         var h=wearHash(ri*4000+i*31+k*17), h2=wearHash(ri*4000+i*37+k*23+9);
         var off=(h-0.5)*roadHalf(rd)*1.75;
-        var col=(dirt>0.62&&h2>0.62)?DIRTY_COLS[Math.floor(h2*DIRTY_COLS.length)%DIRTY_COLS.length]:SNOW_COLS[Math.floor(h2*SNOW_COLS.length)%SNOW_COLS.length];
-        if(nearCross && dirt>0.6 && h2>0.72) col='#8b9484'; /* 只有脏路口雪泥发灰 */
+        var col=(dirt>0.68&&h2>0.7)?DIRTY_COLS[Math.floor(h2*DIRTY_COLS.length)%DIRTY_COLS.length]:SNOW_COLS[Math.floor(h2*SNOW_COLS.length)%SNOW_COLS.length];
+        if(nearCross && dirt>0.65 && h2>0.8) col='#98a58d'; /* 只有脏路口雪泥发灰 */
         jag(p.x+p.nx*off+(h2-0.5)*26, p.y+p.ny*off+(h-0.5)*26,
-            13+h*28, 6+h2*10, rot+(h-0.5)*0.55, col, ri*9000+i*41+k*101);
+            10+h*20, 5+h2*7, rot+(h-0.5)*0.55, col, ri*9000+i*41+k*101);
       } }
       /* 冰面：偶发青灰亮块 + 白色裂纹 */
       var hi=wearHash(ri*6000+i*43);
-      if(hi>0.965){
-        var io=(hi-0.965)*roadHalf(rd)*8;
+      if(hi>0.985){
+        var io=(hi-0.985)*roadHalf(rd)*24;
         var ix=p.x+p.nx*io, iy=p.y+p.ny*io;
         jag(ix,iy,30+hi*26,13+hi*8,rot,'#b3c6bf',ri*8000+i*53);
         c.save(); c.strokeStyle='#e6efe9'; c.lineWidth=1.6; c.globalAlpha=1;
@@ -10812,8 +10812,8 @@ function drawNewRoads(c){
         c.restore();
       }
       /* 路口撒的炉灰/沙土：小褐点簇，防滑痕迹 */
-      if(nearCross && dirtAt(rd,i/n)>0.65){
-        for(var g=0;g<2;g++){
+      if(nearCross && dirtAt(rd,i/n)>0.72){
+        for(var g=0;g<1;g++){
           var gh=wearHash(ri*7000+i*61+g*13), gh2=wearHash(ri*7100+i*67+g*19);
           c.fillStyle=gh>0.5?'#7a6a52':'#5d5a4e';
           c.fillRect(p.x+(gh-0.5)*roadHalf(rd)*1.7, p.y+(gh2-0.5)*roadHalf(rd)*1.7, 3.4, 2.6);
@@ -10824,21 +10824,21 @@ function drawNewRoads(c){
     if(rd.w>=95){
       [-1,1].forEach(function(lane){
         [-10,10].forEach(function(dOff){
-          segStroke(rd, lane*roadHalf(rd)*0.46+dOff, 5, '#4a504b', ri*1100+lane*31+dOff, 0.78-dirtAt(rd,0.5)*0.42);
-          segStroke(rd, lane*roadHalf(rd)*0.46+dOff, 3, '#646a63', ri*1200+lane*37+dOff, 0.85-dirtAt(rd,0.5)*0.4);
+          segStroke(rd, lane*roadHalf(rd)*0.46+dOff, 5, '#4a504b', ri*1100+lane*31+dOff, 0.86-dirtAt(rd,0.5)*0.38);
+          segStroke(rd, lane*roadHalf(rd)*0.46+dOff, 3, '#646a63', ri*1200+lane*37+dOff, 0.9-dirtAt(rd,0.5)*0.36);
         });
-        segStroke(rd, lane*roadHalf(rd)*0.46, 4, '#ccd5c1', ri*1300+lane*41, 0.85-dirtAt(rd,0.5)*0.35);
+        segStroke(rd, lane*roadHalf(rd)*0.46, 4, '#ccd5c1', ri*1300+lane*41, 0.9-dirtAt(rd,0.5)*0.32);
       });
       /* 路中央雪泥脊 */
-      segStroke(rd, 0, 4, '#c6d0ba', ri*1400, 0.86-dirtAt(rd,0.5)*0.36);
+      segStroke(rd, 0, 4, '#c6d0ba', ri*1400, 0.91-dirtAt(rd,0.5)*0.33);
     }
     /* 脚印：人行道两侧成串交替，踩出深色小坑；路口横穿一串 */
-    var flen=streetLength(rd), fstep=38, fn=Math.max(2,Math.round(flen/fstep)), fi;
+    var flen=streetLength(rd), fstep=50, fn=Math.max(2,Math.round(flen/fstep)), fi;
     for(fi=0;fi<=fn;fi++){
       var fp=streetPoint(rd,fi/fn), frot=Math.atan2(fp.uy,fp.ux);
       [-1,1].forEach(function(side){
         var fh=wearHash(ri*15000+fi*71+(side>0?3:9));
-        if(fh<0.78-dirtAt(rd,fi/fn)*0.38) return;
+        if(fh<0.86-dirtAt(rd,fi/fn)*0.34) return;
         var foff=side*(roadHalf(rd)+walkW(rd)*(0.32+fh*0.4)) + ((fi%2)?4.5:-4.5);
         var fx=fp.x+fp.nx*foff, fy=fp.y+fp.ny*foff;
         c.save(); c.translate(fx,fy); c.rotate(frot+((fi%2)?0.16:-0.16));
@@ -10853,18 +10853,18 @@ function drawNewRoads(c){
       }
     }
     /* 路边堆雪：铲到路缘外的雪垄，白顶+青灰阴影面+脏底，路口留缺口 */
-    var blen=streetLength(rd), bstep=92, bn=Math.max(2,Math.round(blen/bstep)), bi;
+    var blen=streetLength(rd), bstep=116, bn=Math.max(2,Math.round(blen/bstep)), bi;
     for(bi=0;bi<=bn;bi++){
       var bp=streetPoint(rd,bi/bn), brot=Math.atan2(bp.uy,bp.ux);
       [-1,1].forEach(function(side){
         var bh=wearHash(ri*17000+bi*83+(side>0?5:15));
-        if(bh<0.62-dirtAt(rd,bi/bn)*0.3) return;
+        if(bh<0.7-dirtAt(rd,bi/bn)*0.26) return;
         var bx=bp.x+bp.nx*side*(rd.w/2+7+bh*8), by=bp.y+bp.ny*side*(rd.w/2+7+bh*8);
         if(inOtherAsphalt(rd,bx,by,6)) return;
         jag(bx+5,by+6,19+bh*17,8+bh*6,brot,'#a9bcae',ri*18000+bi*89+side);   /* 阴影面 */
         jag(bx,by,18+bh*16,8+bh*6,brot,'#eef2e4',ri*19000+bi*97+side);       /* 白顶 */
         jag(bx-3,by-3,10+bh*9,5+bh*3,brot,'#f7f9ef',ri*20000+bi*103+side);   /* 高光脊 */
-        if(bh>0.82) jag(bx+8,by+8,10+bh*8,4.5,brot,'#9aa48c',ri*21000+bi*107+side); /* 脏底 */
+        if(bh>0.9) jag(bx+8,by+8,10+bh*8,4.5,brot,'#9aa48c',ri*21000+bi*107+side); /* 脏底 */
         /* 雪面闪光点 */
         if(bh>0.45){ c.fillStyle='#ffffff';
           c.fillRect(bx-8+bh*16,by-4+bh*6,2.4,2.4);
