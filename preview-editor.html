@@ -15,8 +15,8 @@
   #safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;
     padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
 
-  #editorBar{position:fixed;z-index:30;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);display:flex;gap:6px;align-items:center;max-width:96vw;padding:6px;border-radius:14px;background:rgba(38,48,52,.88);box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:14px}
-  #editorBar button{border:0;border-radius:9px;padding:8px 10px;background:#f3e5c3;color:#382e26;font:600 14px "PingFang SC",sans-serif;white-space:nowrap}
+  #editorBar{position:fixed;z-index:9999;left:50%;top:calc(env(safe-area-inset-top) + 52px);touch-action:manipulation;pointer-events:auto;transform:translateX(-50%);display:flex;gap:6px;align-items:center;max-width:96vw;padding:6px;border-radius:14px;background:rgba(38,48,52,.88);box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:14px}
+  #editorBar button{border:0;border-radius:9px;padding:12px 14px;min-height:44px;touch-action:manipulation;pointer-events:auto;background:#f3e5c3;color:#382e26;font:600 14px "PingFang SC",sans-serif;white-space:nowrap}
   #editorBar button:active{transform:scale(.96)}
   #editorDelete{background:#c0392b!important;color:#fff!important;font-size:16px!important;padding:10px 14px!important;border:2px solid #ffd7d0!important}
   #editorUndo{background:#dff0d8!important;color:#274d27!important}
@@ -54,7 +54,7 @@
     <button id="editorDelete" type="button">删除这个</button>
     <button id="editorUndo" type="button">恢复刚删</button>
     <button id="editorDeletedBtn" type="button">已删清单</button>
-    <button id="editorViewOut" type="button">镜头−</button>
+    <button id="editorFit" type="button">全图</button><button id="editorViewOut" type="button">镜头−</button>
     <button id="editorViewIn" type="button">镜头＋</button>
     <button id="editorExportBtn" type="button">导出坐标</button>
     <button id="editorReset" type="button">重置</button>
@@ -76,7 +76,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: '编辑走路版1150',
+  version: '编辑缩放版1159',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -1422,15 +1422,15 @@ function updateHero(dt){
   if (hero.moving){
     /* 身体越差走得越慢 */
     var sick = game.health < 35 ? 0.55 : (game.health < 62 ? 0.8 : 1);
-    var sp = CONFIG.hero.speed * sick * Math.min(1, mag) * dt;
+    var sp = CONFIG.hero.speed * sick * Math.min(1, mag) * dt * ((typeof editor!=="undefined"&&editor.on)?1.8:1);
     /* 屏幕纵向被压扁，世界纵向要除回去，屏幕上速度才均匀 */
     var dx = ix * sp;
     var dy = (iy * sp) / ISO;
     var ox = hero.x, oy = hero.y;
     var nx = hero.x + dx;
-    if (!hitsObstacle(nx, hero.y)) hero.x = nx;
+    if ((typeof editor!=="undefined"&&editor.on) || !hitsObstacle(nx, hero.y)) hero.x = nx;
     var ny = hero.y + dy;
-    if (!hitsObstacle(hero.x, ny)) hero.y = ny;
+    if ((typeof editor!=="undefined"&&editor.on) || !hitsObstacle(hero.x, ny)) hero.y = ny;
     var lim = CONFIG.world.margin;
     hero.x = Math.max(lim, Math.min(CONFIG.world.w - lim, hero.x));
     hero.y = Math.max(lim, Math.min(CONFIG.world.h - lim, hero.y));
@@ -10278,7 +10278,7 @@ window.__t = {
 
 /* ===== 拖动编辑版：只改摆放，不改正式剧情 ===== */
 var editorZoom = 1;
-var editor = { on:false, selected:null, drag:null, pan:null, items:[], byId:{}, deletedOrder:[] };
+var editor = { on:false, selected:null, drag:null, pan:null, items:[], byId:{}, deletedOrder:[], pinchPts:{}, pinchDist:0, pinchZoom:1 };
 var EDITOR_KEY = 'qiaodong-xiaowo-editor-v1';
 function editorCollections(){
   return [
@@ -10488,7 +10488,10 @@ function editorBind(){
   var bar=document.getElementById('editorBar');
   function stop(e){ e.stopPropagation(); }
   bar.addEventListener('pointerdown',stop); bar.addEventListener('pointermove',stop); bar.addEventListener('pointerup',stop);
-  document.getElementById('editorToggle').addEventListener('click',function(){
+  function bindTap(id,fn){ var el=document.getElementById(id),last=0;
+    el.addEventListener('pointerup',function(e){ e.preventDefault(); e.stopPropagation(); last=Date.now(); fn(e); });
+    el.addEventListener('click',function(e){ if(Date.now()-last<600) return; fn(e); }); }
+  bindTap('editorToggle',function(){
     editor.on=!editor.on; dropInput(); modal.type=''; bigMapOpen=false;
     showToast(editor.on?'编辑中：左下摇杆走路，点东西拖动；被挡住就同处连点，或用对象列表':'已退出编辑，位置自动保存');
     editorUpdateBar();
@@ -10521,8 +10524,9 @@ function editorBind(){
     document.getElementById('editorText').value=editorExportText();
     document.getElementById('editorExport').style.display='flex';
   });
-  document.getElementById('editorViewIn').addEventListener('click',function(){editorZoom=Math.min(2.4,editorZoom*1.18);computeZoom();clampCam();});
-  document.getElementById('editorViewOut').addEventListener('click',function(){editorZoom=Math.max(0.32,editorZoom/1.18);computeZoom();clampCam();});
+  bindTap('editorFit',function(){ editorZoom=1; computeZoom(); var need=Math.min(viewW/CONFIG.world.w,viewH/(CONFIG.world.h*ISO))*0.98; editorZoom=Math.max(0.07,need/zoom); computeZoom(); cam.x=CONFIG.world.w/2; cam.y=CONFIG.world.h*ISO/2; clampCam(); showToast('全图：双指张开放大，捏拢缩小'); });
+  document.getElementById('editorViewIn').addEventListener('click',function(){editorZoom=Math.min(3,editorZoom*1.25);computeZoom();clampCam();});
+  document.getElementById('editorViewOut').addEventListener('click',function(){editorZoom=Math.max(0.07,editorZoom/1.25);computeZoom();clampCam();});
   document.getElementById('editorExportBtn').addEventListener('click',function(){
     document.getElementById('editorText').value=editorExportText();
     document.getElementById('editorExport').style.display='flex';
@@ -10541,12 +10545,22 @@ function editorBind(){
   });
   canvas.addEventListener('wheel',function(e){
     if(!editor.on) return; e.preventDefault();
-    editorZoom=Math.max(0.32,Math.min(2.4,editorZoom*(e.deltaY<0?1.1:1/1.1)));
+    editorZoom=Math.max(0.07,Math.min(3,editorZoom*(e.deltaY<0?1.1:1/1.1)));
     computeZoom(); clampCam();
   },{passive:false});
   window.addEventListener('pointerdown',function(e){
     if(!editor.on || e.target!==canvas) return;
     var p=touchPos(e);
+    editor.pinchPts[e.pointerId]={x:p.x,y:p.y};
+    var ids=Object.keys(editor.pinchPts);
+    if(ids.length===2){
+      var a=editor.pinchPts[ids[0]],b=editor.pinchPts[ids[1]];
+      var stickZone=function(q){return q.x<190&&q.y>viewH-280;};
+      if(!stickZone(a)&&!stickZone(b)){
+        editor.pinchDist=Math.hypot(a.x-b.x,a.y-b.y)||1; editor.pinchZoom=editorZoom;
+        editor.drag=null; stopStick(); e.preventDefault(); e.stopPropagation(); return;
+      }
+    }
     /* 左下摇杆区不拦截：编辑时主角照常走，另一根手指可同时拖对象 */
     if(p.x<190 && p.y>viewH-280) return;
     e.preventDefault(); e.stopPropagation();
@@ -10562,6 +10576,14 @@ function editorBind(){
   },true);
   window.addEventListener('pointermove',function(e){
     if(!editor.on) return;
+    if(editor.pinchPts[e.pointerId]){ var pp=touchPos(e); editor.pinchPts[e.pointerId]={x:pp.x,y:pp.y}; }
+    var pids=Object.keys(editor.pinchPts);
+    if(pids.length===2 && editor.pinchDist>0){
+      var pa=editor.pinchPts[pids[0]],pb=editor.pinchPts[pids[1]];
+      var d=Math.hypot(pa.x-pb.x,pa.y-pb.y)||1;
+      editorZoom=Math.max(0.07,Math.min(3,editor.pinchZoom*d/editor.pinchDist));
+      computeZoom(); clampCam(); e.preventDefault(); e.stopPropagation(); return;
+    }
     if(editor.drag&&e.pointerId===editor.drag.id){
       e.preventDefault(); e.stopPropagation();
       var p=touchPos(e), w=editorScreenToWorld(p.x,p.y), it=editor.drag.it;
@@ -10577,6 +10599,8 @@ function editorBind(){
     }
   },true);
   function end(e){
+    delete editor.pinchPts[e.pointerId];
+    if(Object.keys(editor.pinchPts).length<2) editor.pinchDist=0;
     if(!editor.on) return;
     if(editor.drag&&e.pointerId===editor.drag.id){ editor.drag=null; editorSave(); }
     if(editor.pan&&e.pointerId===editor.pan.id) editor.pan=null;
@@ -10589,7 +10613,7 @@ function drawEditorOverlay(){
   ctx.save();
   ctx.fillStyle='rgba(255,244,190,.92)';
   ctx.font='600 13px "PingFang SC",sans-serif'; ctx.textAlign='center';
-  ctx.fillText('编辑中：左下摇杆走路 · 拖东西摆放 · 同处连点换被挡的',viewW/2,viewH-18);
+  ctx.fillText('编辑中：双指缩放 · 左下摇杆走路 · 拖东西摆放',viewW/2,viewH-18);
   var it=editor.selected;
   if(it){
     var o=it.o,z=editorSize(it.kind,o),gy=editorBaseY(it.kind,o);
