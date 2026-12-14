@@ -102,7 +102,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: '路人音效版2150',
+  version: '雪地斑驳版2155',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 4100, margin: 26 },
@@ -10743,44 +10743,163 @@ function drawNewRoads(c){
     }
     c.closePath(); c.fill(); c.restore();
   }
-  /* 不画半透明羽化雪泥带，只保留实色锯齿磨损边缘 */
-  /* 第1层：全部人行道底 */
-  NEW_ROADS.forEach(function(rd){ band(rd, '#c9bb9c', rd.w); });
-  /* 第2层：全部沥青面合并，交叉口自然连通 */
-  NEW_ROADS.forEach(function(rd){ band(rd, '#676c69', roadHalf(rd)*2); });
-  /* 第2.5层：做旧磨损——沿路缘/路口散布不规则雪边、泥渍、沥青补丁，
-     把规整的直边和路口超出的人行道尖角盖模糊（确定性散布，每次一样） */
+  /* ===== 雪地路面程序纹理（2155重做）：压实雪/雪泥/冰面/车辙/脚印/堆雪 =====
+     全部实色锯齿块，无半透明羽化；确定性散布，每次打开一样。 */
+  function jag(x,y,rx,ry,rot,color,seed){
+    c.save(); c.globalAlpha=1; c.fillStyle=color; c.beginPath();
+    var k,ang,rad;
+    for(k=0;k<12;k++){
+      ang=rot+k/12*6.2832;
+      rad=0.55+wearHash(seed+k*13.7)*0.65;
+      var px=x+Math.cos(ang)*rx*rad, py=y+Math.sin(ang)*ry*rad;
+      if(k===0)c.moveTo(px,py); else c.lineTo(px,py);
+    }
+    c.closePath(); c.fill(); c.restore();
+  }
+  function segStroke(rd,off,width,color,seedBase,gapP){
+    var len=streetLength(rd), step=26, n=Math.max(2,Math.round(len/step)), i;
+    c.lineCap='butt'; c.setLineDash([]);
+    for(i=0;i<n;i++){
+      var h=wearHash(seedBase+i*7.3);
+      if(h<gapP) continue;
+      var a=streetPoint(rd,i/n), b=streetPoint(rd,(i+1)/n);
+      var wob=(wearHash(seedBase+i*3.1)-0.5)*5;
+      c.strokeStyle=color; c.lineWidth=width*(0.75+h*0.6);
+      c.beginPath();
+      c.moveTo(a.x+a.nx*(off+wob),a.y+a.ny*(off+wob));
+      c.lineTo(b.x+b.nx*(off-wob),b.y+b.ny*(off-wob));
+      c.stroke();
+    }
+  }
+  /* 第1层：人行道=踩实的雪（青灰白），不再是干土色 */
+  NEW_ROADS.forEach(function(rd){ band(rd, '#c4cfc0', rd.w); });
+  /* 人行道踩踏带：中间踩得发亮发灰，两边留松雪 */
   NEW_ROADS.forEach(function(rd,ri){
-    var len=streetLength(rd), step=46, n=Math.max(2,Math.round(len/step)), i, side;
+    [-1,1].forEach(function(side){
+      segStroke(rd, side*(roadHalf(rd)+walkW(rd)*0.5), walkW(rd)*0.95, '#aebba9', ri*500+side*7, 0.08);
+      segStroke(rd, side*(rd.w/2-3), 5, '#e8ede0', ri*700+side*11, 0.35);
+    });
+  });
+  /* 第2层：沥青基底=湿冷深灰（雪化后露出的路面） */
+  NEW_ROADS.forEach(function(rd){ band(rd, '#515753', roadHalf(rd)*2); });
+  /* 第2.5层：斑驳雪——大块残雪/雪泥/湿沥青/冰面，沿路拉长，路口更脏更碎 */
+  var SNOW_COLS=['#dfe6d8','#ccd6c4','#b6c0ae','#98a292','#7e887c','#eef2e6','#a9bcb4'];
+  NEW_ROADS.forEach(function(rd,ri){
+    var len=streetLength(rd), step=30, n=Math.max(2,Math.round(len/step)), i;
     for(i=0;i<=n;i++){
-      var p=streetPoint(rd,i/n), h1=wearHash(ri*1000+i*7), h2=wearHash(ri*1000+i*13+5);
-      var nearCross=inOtherAsphalt(rd,p.x,p.y,rd.w*0.75);
-      for(side=-1;side<=1;side+=2){
-        var h=wearHash(ri*2000+i*17+(side>0?3:9));
-        if(h<0.30 && !nearCross) continue;               /* 疏密不均 */
-        var off=side*(rd.w/2-4+h*16-6);                  /* 压在路缘内外浮动 */
-        var bx=p.x+p.nx*off+(h1-0.5)*22, by=p.y+p.ny*off+(h2-0.5)*22;
-        var col=h<0.55?'#e9eee0':(h<0.8?'#b7a888':'#8f9a8d'); /* 残雪/泥土/灰绿 */
-        blob(bx,by,16+h*30,7+h*13,Math.atan2(p.uy,p.ux)+(h-0.5)*0.7,col,nearCross?0.34:0.26);
-        if(nearCross) blob(bx+p.nx*side*10,by+p.ny*side*10,22+h*26,9+h*12,Math.atan2(p.uy,p.ux)+0.5,'#c8d8d2',0.30);
+      var p=streetPoint(rd,i/n), rot=Math.atan2(p.uy,p.ux);
+      var nearCross=inOtherAsphalt(rd,p.x,p.y,rd.w*0.7);
+      var cnt=nearCross?4:3, k;
+      for(k=0;k<cnt;k++){
+        var h=wearHash(ri*4000+i*31+k*17), h2=wearHash(ri*4000+i*37+k*23+9);
+        var off=(h-0.5)*roadHalf(rd)*1.75;
+        var col=SNOW_COLS[Math.floor(h2*SNOW_COLS.length)%SNOW_COLS.length];
+        if(nearCross && h2>0.55) col=h2>0.8?'#6d7568':'#8b9484'; /* 路口雪泥更脏 */
+        jag(p.x+p.nx*off+(h2-0.5)*26, p.y+p.ny*off+(h-0.5)*26,
+            20+h*46, 8+h2*17, rot+(h-0.5)*0.55, col, ri*9000+i*41+k*101);
       }
-      /* 路面补丁/积雪：沥青上不规则深浅块，路口更密 */
-      if(h1>0.45 || nearCross){
-        var po=(h2-0.5)*roadHalf(rd)*1.3;
-        blob(p.x+p.nx*po,p.y+p.ny*po,18+h1*34,8+h2*14,Math.atan2(p.uy,p.ux)+(h1-0.5)*0.5,
-             h2<0.5?'#565b57':'#cdd6c6',nearCross?0.5:0.38);
+      /* 冰面：偶发青灰亮块 + 白色裂纹 */
+      var hi=wearHash(ri*6000+i*43);
+      if(hi>0.86){
+        var io=(hi-0.93)*roadHalf(rd)*2.2;
+        var ix=p.x+p.nx*io, iy=p.y+p.ny*io;
+        jag(ix,iy,30+hi*26,13+hi*8,rot,'#b3c6bf',ri*8000+i*53);
+        c.save(); c.strokeStyle='#e6efe9'; c.lineWidth=1.6; c.globalAlpha=1;
+        for(var q=0;q<3;q++){
+          var qh=wearHash(ri*8100+i*59+q*7);
+          c.beginPath();
+          c.moveTo(ix-22+qh*16, iy-6+q*6);
+          c.lineTo(ix-4+qh*10, iy-2+q*5);
+          c.lineTo(ix+16+qh*14, iy+3+q*4);
+          c.stroke();
+        }
+        c.restore();
+      }
+      /* 路口撒的炉灰/沙土：小褐点簇，防滑痕迹 */
+      if(nearCross){
+        for(var g=0;g<6;g++){
+          var gh=wearHash(ri*7000+i*61+g*13), gh2=wearHash(ri*7100+i*67+g*19);
+          c.fillStyle=gh>0.5?'#7a6a52':'#5d5a4e';
+          c.fillRect(p.x+(gh-0.5)*roadHalf(rd)*1.7, p.y+(gh2-0.5)*roadHalf(rd)*1.7, 3.4, 2.6);
+        }
       }
     }
-    /* 路端超出部分：雪泥羽化收尾，不留规整圆头 */
+    /* 车辙：两条车道各一对深湿辙印，辙间雪泥脊，断续不规整 */
+    if(rd.w>=95){
+      [-1,1].forEach(function(lane){
+        [-10,10].forEach(function(dOff){
+          segStroke(rd, lane*roadHalf(rd)*0.46+dOff, 7.5, '#3f4541', ri*1100+lane*31+dOff, 0.14);
+          segStroke(rd, lane*roadHalf(rd)*0.46+dOff, 3, '#5c645c', ri*1200+lane*37+dOff, 0.3);
+        });
+        segStroke(rd, lane*roadHalf(rd)*0.46, 4.5, '#c9d2bf', ri*1300+lane*41, 0.42);
+      });
+      /* 路中央雪泥脊 */
+      segStroke(rd, 0, 6, '#bfc9b4', ri*1400, 0.38);
+    }
+    /* 脚印：人行道两侧成串交替，踩出深色小坑；路口横穿一串 */
+    var flen=streetLength(rd), fstep=17, fn=Math.max(2,Math.round(flen/fstep)), fi;
+    for(fi=0;fi<=fn;fi++){
+      var fp=streetPoint(rd,fi/fn), frot=Math.atan2(fp.uy,fp.ux);
+      [-1,1].forEach(function(side){
+        var fh=wearHash(ri*15000+fi*71+(side>0?3:9));
+        if(fh<0.22) return;
+        var foff=side*(roadHalf(rd)+walkW(rd)*(0.32+fh*0.4)) + ((fi%2)?4.5:-4.5);
+        var fx=fp.x+fp.nx*foff, fy=fp.y+fp.ny*foff;
+        c.save(); c.translate(fx,fy); c.rotate(frot+((fi%2)?0.16:-0.16));
+        c.fillStyle='#8fa08e'; c.beginPath(); c.ellipse(0,0,5.2,3.1,0,0,6.2832); c.fill();
+        c.fillStyle='#77876f'; c.beginPath(); c.ellipse(1.2,0.6,3.4,2,0,0,6.2832); c.fill();
+        c.restore();
+      });
+      if(inOtherAsphalt(rd,fp.x,fp.y,rd.w*0.55) && fi%2===0){
+        var choff=((fi/2)%2)?5:-5;
+        c.save(); c.translate(fp.x+fp.nx*choff,fp.y+fp.ny*choff); c.rotate(frot+1.35);
+        c.fillStyle='#93a28c'; c.beginPath(); c.ellipse(0,0,5,3,0,0,6.2832); c.fill(); c.restore();
+      }
+    }
+    /* 路边堆雪：铲到路缘外的雪垄，白顶+青灰阴影面+脏底，路口留缺口 */
+    var blen=streetLength(rd), bstep=42, bn=Math.max(2,Math.round(blen/bstep)), bi;
+    for(bi=0;bi<=bn;bi++){
+      var bp=streetPoint(rd,bi/bn), brot=Math.atan2(bp.uy,bp.ux);
+      [-1,1].forEach(function(side){
+        var bh=wearHash(ri*17000+bi*83+(side>0?5:15));
+        if(bh<0.18) return;
+        var bx=bp.x+bp.nx*side*(rd.w/2+7+bh*8), by=bp.y+bp.ny*side*(rd.w/2+7+bh*8);
+        if(inOtherAsphalt(rd,bx,by,6)) return;
+        jag(bx+5,by+6,24+bh*22,10+bh*7,brot,'#a9bcae',ri*18000+bi*89+side);   /* 阴影面 */
+        jag(bx,by,23+bh*21,10+bh*7,brot,'#eef2e4',ri*19000+bi*97+side);       /* 白顶 */
+        jag(bx-3,by-3,13+bh*12,6+bh*4,brot,'#f7f9ef',ri*20000+bi*103+side);   /* 高光脊 */
+        if(bh>0.6) jag(bx+8,by+8,10+bh*8,4.5,brot,'#9aa48c',ri*21000+bi*107+side); /* 脏底 */
+        /* 雪面闪光点 */
+        if(bh>0.45){ c.fillStyle='#ffffff';
+          c.fillRect(bx-8+bh*16,by-4+bh*6,2.4,2.4);
+          c.fillRect(bx+2+bh*10,by+1,1.8,1.8); }
+      });
+    }
+    /* 路端：雪垄锯齿收尾，不留规整圆头 */
     [0,1].forEach(function(t,ei){
       var p=streetPoint(rd,t), dir=ei?1:-1, k;
-      for(k=0;k<7;k++){
+      for(k=0;k<8;k++){
         var h=wearHash(ri*3000+ei*100+k*19);
-        blob(p.x+p.ux*dir*(6+h*30)+(h-0.5)*rd.w*0.7,
-             p.y+p.uy*dir*(6+h*30)+(wearHash(k+ri)-0.5)*rd.w*0.7,
-             20+h*34,9+h*15,h*3.14,k%2?'#e9eee0':'#b7a888',0.30);
+        jag(p.x+p.ux*dir*(4+h*34)+(h-0.5)*rd.w*0.8,
+            p.y+p.uy*dir*(4+h*34)+(wearHash(k+ri)-0.5)*rd.w*0.8,
+            18+h*32,8+h*14,h*3.14,k%2?'#e6ecdc':'#aebba6',ri*22000+ei*200+k*31);
       }
     });
+  });
+  /* 建筑阴影：冬日低太阳，影子向东南斜落雪地，边缘锯齿 */
+  (CONFIG.buildings||[]).concat(CONFIG.shops||[]).forEach(function(b,bi){
+    if(!b || b._editorDeleted || typeof b.x!=='number') return;
+    var bw=Math.min(340,Math.max(90,b.w||150)), bd=Math.min(170,Math.max(50,b.d||80));
+    var sx=b.x+34, sy=b.y+bd*0.32+16;
+    c.save(); c.globalAlpha=0.20; c.fillStyle='#5f7268';
+    c.beginPath();
+    var pts=[[-bw/2,-bd/2],[bw/2,-bd/2],[bw/2+58,bd/2+26],[-bw/2+58,bd/2+26]], pi;
+    for(pi=0;pi<4;pi++){
+      var jx=(wearHash(bi*31+pi*7)-0.5)*14, jy=(wearHash(bi*37+pi*11)-0.5)*10;
+      if(pi===0)c.moveTo(sx+pts[pi][0]+jx,sy+pts[pi][1]+jy);
+      else c.lineTo(sx+pts[pi][0]+jx,sy+pts[pi][1]+jy);
+    }
+    c.closePath(); c.fill(); c.restore();
   });
   /* 第3层：路缘 + 中线，逐小段画，路口处断开 */
   NEW_ROADS.forEach(function(rd){
@@ -10796,7 +10915,7 @@ function drawNewRoads(c){
         if (inOtherAsphalt(rd, (ax+bx)/2, (ay+by)/2, -1)) continue;
         var wh=wearHash(rd.w*10+i*23+(side>0?1:7)+len);
         if(wh<0.16) continue;                 /* 路缘磨损缺口 */
-        c.strokeStyle=wh<0.5?'#cfc3a4':'#e2d7ba';
+        c.strokeStyle=wh<0.4?'#b9c4b2':(wh<0.75?'#d5dcc9':'#e9eee0');
         c.lineWidth=3+wh*2.5;                  /* 粗细不一，不规整 */
         var jx=(wh-0.5)*3, jy=(wearHash(i+len)-0.5)*3;
         c.beginPath(); c.moveTo(ax+jx,ay+jy); c.lineTo(bx-jx,by-jy); c.stroke();
@@ -10809,6 +10928,7 @@ function drawNewRoads(c){
         var a2 = pts[i], b2 = pts[i+1];
         var along = (i + 0.5) * step;
         if (along % 56 > 26) continue;               /* 虚线：画26空30 */
+        if (wearHash(len+i*29) < 0.34) continue;      /* 中线被残雪盖住一段 */
         if (inOtherAsphalt(rd, (a2.x+b2.x)/2, (a2.y+b2.y)/2, 16)) continue;
         c.moveTo(a2.x, a2.y); c.lineTo(b2.x, b2.y);
       }
