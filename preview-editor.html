@@ -43,6 +43,12 @@
   #editorAngleRow .angLab{color:#fff;font-size:12px;white-space:nowrap}
   #editorAngleVal{color:#ffdf45;font-weight:700;min-width:38px;text-align:center}
   #editorAngle{flex:1 1 110px;min-width:90px;max-width:220px;height:30px;accent-color:#ffdf45}
+  #editorOcc{position:fixed;z-index:41;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,18,16,.62);padding:14px;box-sizing:border-box}
+  #editorOcc .box{width:min(620px,100%);max-height:90vh;display:flex;flex-direction:column;gap:10px;background:#f6eacd;border-radius:16px;padding:14px;box-sizing:border-box;color:#382e26}
+  #editorOcc h2{margin:0;font-size:18px} #editorOcc p{margin:0;font-size:13px;color:#6a5a44}
+  #editorOccItems{overflow:auto;display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+  #editorOccItems button{border:1px solid #c9b183;border-radius:10px;padding:12px 6px;background:#fff8e6;color:#382e26;text-align:center;font:600 15px "PingFang SC",sans-serif}
+  #editorOccClose{border:0;border-radius:9px;padding:11px;background:#31505c;color:#fff;font:600 15px "PingFang SC",sans-serif}
   @media(max-width:640px){#editorListItems{grid-template-columns:1fr}}
   @media(max-width:640px){#editorBar{left:4px;right:4px;width:auto;transform:none}#editorBar button{padding:6px 6px;font-size:12px;min-height:34px}#editorLabel{flex-basis:100%;order:3}}
 </style>
@@ -54,7 +60,7 @@
   <button id="editorToggle" type="button">编辑地图</button>
   <span id="editorLabel">点一个东西拖动</span>
   <span id="editorTools">
-    <button id="editorListBtn" type="button">对象列表</button><button id="editorSmaller" type="button">缩小</button>
+    <button id="editorListBtn" type="button">对象列表</button><button id="editorOccBtn" type="button" style="background:#ffe1a8">添加遮挡物</button><button id="editorSmaller" type="button">缩小</button>
     <button id="editorBigger" type="button">放大</button>
     <button id="editorDelete" type="button">删除这个</button>
     <button id="editorUndo" type="button">恢复刚删</button>
@@ -77,6 +83,7 @@
   </span>
 </div>
 <div id="editorList"><div class="box"><h2>选对象（点后主角走到它旁边）</h2><input id="editorSearch" placeholder="搜名字：面馆、垃圾桶、老秦…"><div id="editorListItems"></div><button id="editorListClose" type="button">关闭</button></div></div>
+<div id="editorOcc"><div class="box"><h2>遮挡物素材库</h2><p>点一个就放到主角旁边，拖到贴图缺角上盖住；能放大缩小、转角度、删除。</p><div id="editorOccItems"></div><button id="editorOccClose" type="button">关闭</button></div></div>
 <div id="editorExport"><div class="box"><h2>坐标文本</h2><textarea id="editorText" readonly></textarea><div class="row"><button id="editorShare" type="button">一键分享</button><button id="editorDownload" type="button">下载文件</button><button id="editorCopy" type="button">复制</button><button id="editorCloseExport" type="button">关闭</button></div></div></div>
 
 <script>
@@ -92,7 +99,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: '角度调整版1830',
+  version: '遮挡物素材库版1840',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 3400, margin: 26 },
@@ -8563,6 +8570,112 @@ function drawTrashPile(p){
   fillA(x - 20, gy - 2, 40, 3, 'rgba(60,58,50,0.2)', 1);
 }
 
+
+/* ===== 可放置遮挡物：盖贴图缺角/不准处，编辑里添加拖动缩放旋转 ===== */
+var OCC_TYPES = {
+  bush:{name:'灌木丛',w:76,h:46,ow:64,od:26},
+  tree:{name:'冬树',w:72,h:96,ow:24,od:18},
+  bin:{name:'垃圾桶',w:44,h:52,ow:36,od:26},
+  coal:{name:'煤堆',w:52,h:34,ow:44,od:24},
+  snow:{name:'雪堆',w:88,h:36,ow:72,od:28},
+  crate:{name:'木箱',w:56,h:52,ow:48,od:30},
+  wall:{name:'围墙段',w:120,h:56,ow:112,od:22},
+  lamp:{name:'路灯',w:44,h:100,ow:18,od:16},
+  bike:{name:'自行车',w:68,h:40,ow:58,od:18},
+  plant:{name:'盆栽',w:44,h:52,ow:32,od:22},
+  bench:{name:'长椅',w:56,h:40,ow:50,od:22},
+  trash:{name:'垃圾堆',w:64,h:34,ow:54,od:26},
+  phone:{name:'电话亭',w:46,h:70,ow:34,od:24},
+  tricycle:{name:'三轮车',w:84,h:48,ow:72,od:30}
+};
+function drawOccBush(o){
+  var gy=o.y*ISO,x=o.x,i; drawShadow(x,gy,74,26);
+  var blobs=[[-24,-12,20],[-8,-20,24],[10,-22,25],[25,-12,19],[0,-10,26],[-16,-6,20],[17,-6,20]];
+  for(i=0;i<blobs.length;i++){
+    ctx.fillStyle=i%2?'#4d6a4a':'#5d7a52';
+    ctx.beginPath(); ctx.ellipse(x+blobs[i][0],gy+blobs[i][1],blobs[i][2],blobs[i][2]*0.72,0,0,6.2832); ctx.fill();
+  }
+  ctx.fillStyle='rgba(238,242,230,0.85)';
+  for(i=0;i<blobs.length;i++){
+    ctx.beginPath(); ctx.ellipse(x+blobs[i][0]-3,gy+blobs[i][1]-blobs[i][2]*0.55,blobs[i][2]*0.62,blobs[i][2]*0.26,0,0,6.2832); ctx.fill();
+  }
+  ctx.fillStyle='rgba(40,54,38,0.5)';
+  for(i=0;i<14;i++){ var px=x-32+((i*37)%64), py=gy-4-((i*23)%26);
+    ctx.beginPath(); ctx.ellipse(px,py,3.4,2.2,0,0,6.2832); ctx.fill(); }
+}
+function drawOccSnow(o){
+  var gy=o.y*ISO,x=o.x; drawShadow(x,gy,86,28);
+  var mounds=[[-26,-4,26,13],[0,-8,34,19],[27,-4,25,12],[-8,-3,30,11],[14,-2,24,9]];
+  for(var i=0;i<mounds.length;i++){
+    ctx.fillStyle=i%2?'#e6eee6':'#f2f4ea';
+    ctx.beginPath(); ctx.ellipse(x+mounds[i][0],gy+mounds[i][1],mounds[i][2],mounds[i][3],0,0,6.2832); ctx.fill();
+  }
+  ctx.fillStyle='rgba(170,190,196,0.45)';
+  ctx.beginPath(); ctx.ellipse(x+8,gy-3,30,6,0,0,6.2832); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.9)';
+  ctx.beginPath(); ctx.ellipse(x-6,gy-20,16,5,0,0,6.2832); ctx.fill();
+}
+function drawOccCrate(o){
+  var gy=o.y*ISO,x=o.x;
+  drawShadow(x,gy,58,28);
+  function box(bx,by,bw,bh){
+    fillA(bx-bw/2,by-bh,bw,bh,'#a97f4e',1);
+    fillA(bx-bw/2,by-bh,bw,5,'#c49a62',1);
+    ctx.strokeStyle='rgba(90,62,34,0.85)'; ctx.lineWidth=2;
+    ctx.strokeRect(bx-bw/2,by-bh,bw,bh);
+    lineA(bx-bw/2,by-bh,bx+bw/2,by,'rgba(90,62,34,0.55)',2,1);
+    lineA(bx+bw/2,by-bh,bx-bw/2,by,'rgba(90,62,34,0.55)',2,1);
+    fillA(bx-bw/2,by-bh-2.4,bw,3,'rgba(240,244,234,0.9)',1);
+  }
+  box(x-13,gy,34,30); box(x+16,gy,30,24); box(x+1,gy-28,30,26);
+}
+function drawOccWall(o){
+  var gy=o.y*ISO,x=o.x,w=118,h=48,i,j;
+  drawShadow(x,gy,w,26);
+  fillA(x-w/2,gy-h,w,h,'#9a5f4c',1);
+  for(j=0;j<5;j++) for(i=0;i<8;i++){
+    var bx=x-w/2+4+i*14+(j%2)*7;
+    fillA(bx,gy-h+4+j*9,12,7,(i+j)%3?'#a86850':'#8f5540',1);
+  }
+  ctx.strokeStyle='rgba(70,42,32,0.8)'; ctx.lineWidth=2;
+  ctx.strokeRect(x-w/2,gy-h,w,h);
+  fillA(x-w/2-3,gy-h-7,w+6,8,'#7d7468',1);
+  fillA(x-w/2-3,gy-h-10,w+6,4,'rgba(242,244,236,0.95)',1);
+  fillA(x-w/2,gy-6,w,6,'rgba(60,40,30,0.35)',1);
+}
+function drawOccluder(o){
+  var gy=o.y*ISO;
+  switch(o.type){
+    case 'bush': drawOccBush(o); break;
+    case 'snow': drawOccSnow(o); break;
+    case 'crate': drawOccCrate(o); break;
+    case 'wall': drawOccWall(o); break;
+    case 'tree': drawTree(o); break;
+    case 'lamp': drawLamp(o); break;
+    case 'coal': drawCoal(o); break;
+    case 'bench': drawBench(o); break;
+    case 'trash': drawTrashPile(o); break;
+    case 'bin': drawDumpster({x:o.x,y:o.y-8,type:'mid',shade:0}); break;
+    case 'bike':
+      drawShadow(o.x,gy,66,16);
+      if(dbReady('bike')) dbDrawH('bike',o.x,gy,CONFIG.hero.h*0.72,72,1); else drawBikePark(o);
+      break;
+    case 'plant':
+      drawShadow(o.x,gy,40,18);
+      if(dbReady('plant')) dbDrawH('plant',o.x,gy,CONFIG.hero.h*0.95,52,1); else drawOccBush(o);
+      break;
+    case 'phone':
+      drawShadow(o.x,gy,42,20);
+      if(dbReady('phone')) dbDrawH('phone',o.x,gy,CONFIG.hero.h*1.35,50,1); else drawPhone(o);
+      break;
+    case 'tricycle':
+      drawShadow(o.x,gy,80,26);
+      if(dbReady('tricycle')) dbDrawH('tricycle',o.x,gy,CONFIG.hero.h*0.9,92,1); else drawOccCrate(o);
+      break;
+    default: drawOccBush(o);
+  }
+}
+
 function drawProp(p){
   if (p.type==='phone' && dbReady('phone')){ drawShadow(p.x,p.y*ISO,34,18); dbDrawH('phone',p.x,p.y*ISO,CONFIG.hero.h*1.3,44,1); return; }
   if (p.type==='bikepark' && dbReady('bike')){
@@ -9318,6 +9431,15 @@ function render(){
     if (vy < py0 - 920 || vy > py1 + 780) continue;
     pushDraw(vy, 'w', sp3);
   }
+  var occs = CONFIG.occluders || [];
+  for (i = 0; i < occs.length; i++){
+    var oc = occs[i];
+    if (oc._editorDeleted) continue;
+    if (oc.x < vx0 - 780 || oc.x > vx1 + 780) continue;
+    vy = oc.y * iso;
+    if (vy < py0 - 920 || vy > py1 + 780) continue;
+    pushDraw(vy, 'c', oc); /* 遮挡物按脚底排序，放在贴图前面就盖住缺角 */
+  }
   pushDraw((1060+55)*iso, 'L', {x:1080,y:1060}); /* 河边公园凉亭 */
   pushDraw(hero.y * iso, 'h', hero);
 
@@ -9378,6 +9500,7 @@ function render(){
     else if (it.k === 'w') drawSleepSpot(it.o);
     else if (it.k === 'd') drawDumpster(it.o);
     else if (it.k === 'p') drawProp(it.o);
+    else if (it.k === 'c') drawOccluder(it.o);
     else if (it.k === 'n') drawNPC(it.o);
     else if (it.k === 'q'){ if (it.o.line) drawKeyNpc(it.o); else drawQuestNpc(it.o); }
     else if (it.k === 'h'){ if(heroInPavilion()) drawPavilionPart(iso,'lower'); drawHero(it.o); } /* 底座栏杆长椅在人下层 */
@@ -10437,7 +10560,8 @@ function editorCollections(){
     ['buildings','建筑',CONFIG.buildings],['shops','店铺',CONFIG.shops],['jobs','打工点',CONFIG.jobs],
     ['stalls','摊位',CONFIG.stalls],['dumpsters','垃圾桶',CONFIG.dumpsters],['props','小物',CONFIG.props],
     ['questNpcs','重要NPC',CONFIG.questNpcs],['keyNpcs','重要NPC',CONFIG.keyNpcs],['npcs','路人',CONFIG.npcs],
-    ['locks','锁箱',CONFIG.locks],['sleepSpots','睡觉点',CONFIG.sleepSpots]
+    ['locks','锁箱',CONFIG.locks],['sleepSpots','睡觉点',CONFIG.sleepSpots],
+    ['occluders','遮挡物',CONFIG.occluders||[]]
   ];
 }
 function editorName(kind,o){
@@ -10455,6 +10579,7 @@ function editorSize(kind,o){
   else if(kind==='shops'||kind==='jobs'||kind==='sleepSpots'){ w=Math.max(o.w||100,120); h=Math.max(o.h||90,105); }
   else if(kind==='dumpsters'){ var z=CONFIG.dumpsterSize[o.type]||CONFIG.dumpsterSize.small; w=Math.max(z.w,42); h=z.h+16; }
   else if(kind==='props'){ w=76; h=118; }
+  else if(kind==='occluders'){ var ot=OCC_TYPES[o.type]||OCC_TYPES.bush; w=ot.w; h=ot.h; }
   else if(kind==='questNpcs'||kind==='keyNpcs'||kind==='npcs'){ w=52; h=72*((o.look&&o.look.scale)||o.scale||1); }
   else if(kind==='locks'){ w=64; h=64; }
   return {w:w*sc,h:h*sc};
@@ -10498,11 +10623,15 @@ function editorSave(){
   var edits={};
   editor.items.forEach(function(it){
     var o=it.o, sc=o._editorScale||1, ang=editorAngleOf(o), px=(it.kind==='npcs'&&o.ax!==undefined?o.ax:o.x), py=(it.kind==='npcs'&&o.ay!==undefined?o.ay:o.y);
-    if(o._editorTouched && (Math.abs(px-it.ox)>0.5 || Math.abs(py-it.oy)>0.5 || Math.abs(sc-(it.oscale||1))>0.001 || Math.abs(ang-(it.oangle||0))>0.001 || o._editorDeleted || (DEFAULT_LAYOUT[it.id] && !!o._editorDeleted !== !!DEFAULT_LAYOUT[it.id].deleted))){
+    if(it.kind!=='occluders' && o._editorTouched && (Math.abs(px-it.ox)>0.5 || Math.abs(py-it.oy)>0.5 || Math.abs(sc-(it.oscale||1))>0.001 || Math.abs(ang-(it.oangle||0))>0.001 || o._editorDeleted || (DEFAULT_LAYOUT[it.id] && !!o._editorDeleted !== !!DEFAULT_LAYOUT[it.id].deleted))){
       edits[it.id]={kind:it.kind,name:it.name,x:Math.round(px),y:Math.round(py),scale:Math.round(sc*100)/100,angle:Math.round(ang),deleted:!!o._editorDeleted};
     }
   });
-  try{ localStorage.setItem(EDITOR_KEY,JSON.stringify({version:CONFIG.version,edits:edits,deletedOrder:editor.deletedOrder})); }catch(e){}
+  var occList=(CONFIG.occluders||[]).map(function(o){
+    return {id:o.id,type:o.type,x:Math.round(o.x),y:Math.round(o.y),seed:o.seed||1,
+      scale:Math.round((o._editorScale||1)*100)/100,angle:Math.round(editorAngleOf(o)),deleted:!!o._editorDeleted};
+  });
+  try{ localStorage.setItem(EDITOR_KEY,JSON.stringify({version:CONFIG.version,edits:edits,deletedOrder:editor.deletedOrder,occluders:occList})); }catch(e){}
   editorRebuildObstacles();
   editorUpdateBar();
 }
@@ -10533,6 +10662,9 @@ function editorRebuildObstacles(){
   CONFIG.props.forEach(function(o){ if(o._editorDeleted) return;
     var w=o.type==='bikepark'?92:(o.type==='newsstand'?70:(o.type==='phone'?26:16));
     obstacles.push(editorObstacle(o,o.x,o.y,o.x,o.y,w*(o._editorScale||1),18)); });
+  (CONFIG.occluders||[]).forEach(function(o){ if(o._editorDeleted) return;
+    var ot=OCC_TYPES[o.type]||OCC_TYPES.bush, sc=o._editorScale||1;
+    obstacles.push(editorObstacle(o,o.x,o.y,o.x,o.y-4,ot.ow*sc,ot.od*sc)); });
 }
 function editorWrap(kind,fn){
   return function(o){
@@ -10561,9 +10693,21 @@ function editorInstallWrappers(){
   drawNPC=editorWrap('npcs',drawNPC);
   drawLockBox=editorWrap('locks',drawLockBox);
   drawSleepSpot=editorWrap('sleepSpots',drawSleepSpot);
+  drawOccluder=editorWrap('occluders',drawOccluder);
+}
+function editorLoadOccluders(){
+  CONFIG.occluders=[];
+  var data=editorLoad(), list=data.occluders||[];
+  list.forEach(function(e){
+    if(!e || !OCC_TYPES[e.type]) return;
+    CONFIG.occluders.push({id:e.id,type:e.type,name:OCC_TYPES[e.type].name,
+      x:e.x,y:e.y,seed:e.seed||1,_editorScale:e.scale||1,
+      _editorAngle:((e.angle||0)%360+360)%360,_editorDeleted:!!e.deleted,_editorTouched:true});
+  });
 }
 function editorAfterLayout(){
   pvAssign();
+  editorLoadOccluders();
   editorRegister();
   editorApplySaved();
   layoutNewRoads();
@@ -10588,7 +10732,7 @@ function editorHits(px,py){
       var rx=lx*c-ly*sn, ry=lx*sn+ly*c; lx=rx; ly=ry; }
     if(lx<-z.w/2-pad || lx>z.w/2+pad || ly<-z.h-pad || ly>22) return;
     var pri=(it.kind==='questNpcs'||it.kind==='keyNpcs'||it.kind==='npcs')?0:
-      (it.kind==='props'||it.kind==='dumpsters'||it.kind==='stalls'||it.kind==='locks')?1:2;
+      (it.kind==='props'||it.kind==='dumpsters'||it.kind==='stalls'||it.kind==='locks'||it.kind==='occluders')?1:2;
     out.push({it:it,score:pri*1000000+z.w*z.h-Math.abs(gy-p.py)*10});
   });
   out.sort(function(a,b){return a.score-b.score;});
@@ -10645,9 +10789,9 @@ function editorExportText(){
   var changed=0, deleted=[];
   editor.items.forEach(function(it){
     var o=it.o, sc=o._editorScale||1, ang=editorAngleOf(o), px=(it.kind==='npcs'&&o.ax!==undefined?o.ax:o.x), py=(it.kind==='npcs'&&o.ay!==undefined?o.ay:o.y);
-    if(o._editorTouched && (Math.abs(px-it.ox)>0.5||Math.abs(py-it.oy)>0.5||Math.abs(sc-(it.oscale||1))>0.001||Math.abs(ang-(it.oangle||0))>0.001||o._editorDeleted||(DEFAULT_LAYOUT[it.id] && !!o._editorDeleted !== !!DEFAULT_LAYOUT[it.id].deleted))){
+    if(it.kind==='occluders' || (o._editorTouched && (Math.abs(px-it.ox)>0.5||Math.abs(py-it.oy)>0.5||Math.abs(sc-(it.oscale||1))>0.001||Math.abs(ang-(it.oangle||0))>0.001||o._editorDeleted||(DEFAULT_LAYOUT[it.id] && !!o._editorDeleted !== !!DEFAULT_LAYOUT[it.id].deleted)))){
       changed++;
-      var line=it.kind+' | '+it.name+' | '+Math.round(px)+' | '+Math.round(py)+' | '+Math.round(sc*100)+'% | '+Math.round(ang)+'° | '+(o._editorDeleted?'删除':'保留')+' | id='+it.id;
+      var line=it.kind+' | '+it.name+(it.kind==='occluders'?'('+it.o.type+')':'')+' | '+Math.round(px)+' | '+Math.round(py)+' | '+Math.round(sc*100)+'% | '+Math.round(ang)+'° | '+(o._editorDeleted?'删除':'保留')+' | id='+it.id;
       lines.push(line); if(o._editorDeleted) deleted.push(line);
     }
   });
@@ -10678,6 +10822,35 @@ function editorOpenList(){
   if(!box.children.length) box.textContent='没有找到，换个名字搜';
   document.getElementById('editorList').style.display='flex';
 }
+function editorAddOccluder(type){
+  if(!OCC_TYPES[type]) return;
+  if(!CONFIG.occluders) CONFIG.occluders=[];
+  var o={id:'occ'+Date.now().toString(36)+Math.floor(Math.random()*999),type:type,
+    name:OCC_TYPES[type].name,
+    x:Math.max(40,Math.min(CONFIG.world.w-40,Math.round(hero.x+70))),
+    y:Math.max(40,Math.min(CONFIG.world.h-40,Math.round(hero.y+46))),
+    seed:Math.floor(Math.random()*999)+1,_editorScale:1,_editorAngle:0,_editorTouched:true};
+  CONFIG.occluders.push(o);
+  var id='occluders:'+(CONFIG.occluders.length-1)+':'+o.name;
+  o._editorId=id;
+  var it={id:id,kind:'occluders',label:'遮挡物',o:o,index:CONFIG.occluders.length-1,
+    name:o.name,ox:o.x,oy:o.y,oscale:1,oangle:0};
+  editor.items.push(it); editor.byId[id]=it;
+  editorSelect(it); editorSave();
+  showToast('已添加'+o.name+'：拖到贴图缺角上，能放大缩小转角度');
+}
+function editorOpenOcc(){
+  var box=document.getElementById('editorOccItems'); box.innerHTML='';
+  Object.keys(OCC_TYPES).forEach(function(type){
+    var b=document.createElement('button'); b.type='button'; b.textContent=OCC_TYPES[type].name;
+    b.addEventListener('click',function(){
+      document.getElementById('editorOcc').style.display='none';
+      editorAddOccluder(type);
+    });
+    box.appendChild(b);
+  });
+  document.getElementById('editorOcc').style.display='flex';
+}
 function editorBind(){
   if(editor._bound) return; editor._bound=true;
   var bar=document.getElementById('editorBar');
@@ -10692,6 +10865,8 @@ function editorBind(){
     editorUpdateBar();
   });
   document.getElementById('editorListBtn').addEventListener('click',editorOpenList);
+  document.getElementById('editorOccBtn').addEventListener('click',editorOpenOcc);
+  document.getElementById('editorOccClose').addEventListener('click',function(){document.getElementById('editorOcc').style.display='none';});
   document.getElementById('editorSearch').addEventListener('input',editorOpenList);
   document.getElementById('editorListClose').addEventListener('click',function(){document.getElementById('editorList').style.display='none';});
   document.getElementById('editorBigger').addEventListener('click',function(){editorScaleBy(1.12);});
@@ -10766,7 +10941,7 @@ function editorBind(){
     showToast('文件已下载，发给Claude就行');
   });
   document.getElementById('editorReset').addEventListener('click',function(){
-    if(confirm('重置所有拖动、大小、角度和删除？')){ localStorage.removeItem(EDITOR_KEY); location.reload(); }
+    if(confirm('重置所有拖动、大小、角度、删除和添加的遮挡物？')){ localStorage.removeItem(EDITOR_KEY); location.reload(); }
   });
   canvas.addEventListener('wheel',function(e){
     if(!editor.on) return; e.preventDefault();
