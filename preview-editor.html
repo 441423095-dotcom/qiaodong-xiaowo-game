@@ -99,7 +99,7 @@
    ============================================================ */
 
 var CONFIG = {
-  version: '45度地图试看版2015',
+  version: '底座齐平版2025',
 
   /* 世界：1 世界单位 = 地面横向 1 像素 */
   world: { w: 4200, h: 4100, margin: 26 },
@@ -110,7 +110,7 @@ var CONFIG = {
   camera: { smooth: 0.16 },
 
   /* 主角：尺寸按最终画面定，后面换美术不动碰撞 */
-  hero: { spawn: { x: 3463, y: 2752 }, radius: 12, speed: 172, h: 50, w: 23 },
+  hero: { spawn: { x: 3550, y: 2263 }, radius: 12, speed: 172, h: 50, w: 23 },
 
   npc: { radius: 11 },
 
@@ -125,16 +125,16 @@ var CONFIG = {
 
   /* 五个区域（只做 5 个，靠走路自然连通） */
   districts: [
-    { id:'park', name:'河边公园', tint:'#6f9a6a', label:{x:950,y:620}, area:{x:950,y:800,w:1300,d:500} },
-    { id:'admin', name:'行政区', tint:'#7a8aa0', label:{x:950,y:1450}, area:{x:950,y:1350,w:1300,d:600} },
-    { id:'station', name:'交通站前区', tint:'#c1a05c', label:{x:2100,y:1500}, area:{x:2100,y:1150,w:1100,d:1000} },
-    { id:'residential', name:'居民区', tint:'#b26a55', label:{x:3050,y:1550}, area:{x:3050,y:1000,w:1100,d:1300} },
-    { id:'bridge', name:'桥洞小窝', tint:'#7c8794', label:{x:3980,y:1350}, area:{x:3900,y:1150,w:600,d:1000} },
-    { id:'labor', name:'劳务城中村区', tint:'#a08a5c', label:{x:950,y:1750}, area:{x:950,y:2300,w:1300,d:1300} },
-    { id:'commercial', name:'商业区', tint:'#b8556e', label:{x:1850,y:1750}, area:{x:1850,y:2450,w:700,d:1600} },
-    { id:'entertainment', name:'娱乐夜市区', tint:'#8a6ab0', label:{x:2550,y:1750}, area:{x:2550,y:2450,w:700,d:1600} },
-    { id:'market', name:'菜市场生活区', tint:'#7d9a5e', label:{x:3120,y:1750}, area:{x:3250,y:1900,w:700,d:500} },
-    { id:'industrial', name:'工业后巷', tint:'#8f867c', label:{x:3900,y:2850}, area:{x:3600,y:2300,w:1000,d:1600} }
+    { id:'park', name:'河边公园', tint:'#6f9a6a', label:{x:1701,y:857}, area:{x:1637,y:983,w:1300,d:500} },
+    { id:'admin', name:'行政区', tint:'#7a8aa0', label:{x:1407,y:1434}, area:{x:1442,y:1365,w:1300,d:600} },
+    { id:'station', name:'交通站前区', tint:'#c1a05c', label:{x:2189,y:1876}, area:{x:2312,y:1633,w:1100,d:1000} },
+    { id:'residential', name:'居民区', tint:'#b26a55', label:{x:2831,y:2247}, area:{x:3026,y:1865,w:1100,d:1300} },
+    { id:'bridge', name:'桥洞小窝', tint:'#7c8794', label:{x:3548,y:2438}, area:{x:3563,y:2270,w:600,d:1000} },
+    { id:'labor', name:'劳务城中村区', tint:'#a08a5c', label:{x:1301,y:1643}, area:{x:1106,y:2025,w:1300,d:1300} },
+    { id:'commercial', name:'商业区', tint:'#b8556e', label:{x:1926,y:1961}, area:{x:1678,y:2448,w:700,d:1600} },
+    { id:'entertainment', name:'娱乐夜市区', tint:'#8a6ab0', label:{x:2413,y:2209}, area:{x:2165,y:2696,w:700,d:1600} },
+    { id:'market', name:'菜市场生活区', tint:'#7d9a5e', label:{x:2809,y:2411}, area:{x:2846,y:2561,w:700,d:500} },
+    { id:'industrial', name:'工业后巷', tint:'#8f867c', label:{x:2961,y:3452}, area:{x:2948,y:2963,w:1000,d:1600} }
   ],
 
   /* 街道：a 起点、b 终点、w 宽度（人行道含在内）。
@@ -189,28 +189,26 @@ var CONFIG = {
 
   /* 弯曲河边步道（不是马路，是压实的土路） */
   paths: [
-    { w:110, a:[1404,658], b:[1700,618] },
-    { w:110, a:[1700,618],  b:[1972,693] },
-    { w:110, a:[1972,693],  b:[2257,850] },
-    { w:110, a:[2257,850], b:[2599,1087] },
-    { w:110, a:[2599,1087], b:[2980,1402] },
-    { w:110, a:[2980,1402], b:[3336,1742] },
-    { w:110, a:[3336,1742], b:[3603,2055] },
-    { w:110, a:[3603,2055], b:[3706,2253] },
-    /* 小窝门口短土路接桥下路 */
-    { w:76, a:[3434,2688], b:[3480,2734] }],
+    { w:110, a:[1061, 996], b:[1317, 872] },
+    { w:110, a:[1317, 872], b:[1586, 860] },
+    { w:110, a:[1586, 860], b:[1889, 918] },
+    { w:110, a:[1889, 918], b:[2268, 1033] },
+    { w:110, a:[2268, 1033], b:[2706, 1205] },
+    { w:110, a:[2706, 1205], b:[3128, 1408] },
+    { w:110, a:[3128, 1408], b:[3461, 1612] },
+    { w:110, a:[3461, 1612], b:[3613, 1761] },
+    { w:76, a:[3494, 2235], b:[3550, 2263] }
+  ],
 
   /* 圆形小广场 + 车站前广场 + 桥下空地 */
-  plazas: [ { id:'roundPlaza', x:3080, y:2114, r:78 } ],
+  plazas: [ { id:'roundPlaza', x:3005, y:1820, r:78 } ],
   squares: [
-    { id:'stationSquare', x:2390, y:1760, w:1040, d:560, kind:'plaza' }
+    { id:'stationSquare', x:2277, y:1703, w:1040, d:560, kind:'plaza' }
   ],
 
   /* 河 */
   river: { w: 430, segs: [
-    [[1398,200],[1781,397]], [[1781,397],[2155,603]], [[2155,603],[2564,890]],
-    [[2564,890],[2889,1261]], [[2889,1261],[3306,1540]], [[3306,1540],[3624,1918]],
-    [[3624,1918],[3848,2181]]
+    [[922, 583],[1326, 649]], [[1326, 649],[1725, 725]], [[1725, 725],[2179, 865]], [[2179, 865],[2582, 1105]], [[2582, 1105],[3041, 1234]], [[3041, 1234],[3440, 1482]], [[3440, 1482],[3720, 1655]]
   ]},
 
   /* 高架桥 */
@@ -6845,19 +6843,19 @@ function drawGroundBase(c){
   /* 街区底色分区：一眼分清行政/商业/居民/夜市/城中村/工业/公园 */
   for (i = CONFIG.districts.length - 1; i >= 0; i--){
     var d = CONFIG.districts[i], a = d.area;
-    c.save(); c.translate(a.x, a.y); c.rotate(Math.PI/4);
+    c.save(); c.translate(a.x, a.y); c.rotate(0.47124);
     c.globalAlpha = 0.15; c.fillStyle = d.tint;
-    c.fillRect(-a.w*0.41, -a.d*0.41, a.w*0.82, a.d*0.82);
+    c.fillRect(-a.w*0.39, -a.d*0.39, a.w*0.78, a.d*0.78);
     c.globalAlpha = 0.28; c.strokeStyle = d.tint; c.lineWidth = 3;
     c.setLineDash([18, 14]);
-    c.strokeRect(-a.w*0.41, -a.d*0.41, a.w*0.82, a.d*0.82);
+    c.strokeRect(-a.w*0.39, -a.d*0.39, a.w*0.78, a.d*0.78);
     c.setLineDash([]); c.restore();
   }
   c.globalAlpha = 0.13; c.fillStyle = pat(c, 'snow'); c.fillRect(0, 0, W0, H0); c.globalAlpha = 1;
   for (i = 0; i < CONFIG.squares.length; i++){
     var sq = CONFIG.squares[i];
-    c.save(); c.translate(sq.x, sq.y); c.rotate(Math.PI/4); c.translate(-sq.x, -sq.y);
-    var x0 = sq.x - sq.w*0.41, y0 = sq.y - sq.d*0.41; sq={x:sq.x,y:sq.y,w:sq.w*0.82,d:sq.d*0.82};
+    c.save(); c.translate(sq.x, sq.y); c.rotate(0.47124); c.translate(-sq.x, -sq.y);
+    var x0 = sq.x - sq.w*0.39, y0 = sq.y - sq.d*0.39; sq={x:sq.x,y:sq.y,w:sq.w*0.78,d:sq.d*0.78};
     gFill(c, x0, y0, sq.w, sq.d, '#cabd9f');
     /* 广场方砖 */
     c.strokeStyle = 'rgba(96,90,74,0.30)'; c.lineWidth = 2;
@@ -6869,8 +6867,7 @@ function drawGroundBase(c){
     c.strokeRect(x0, y0, sq.w, sq.d);
     /* 广场雪边 */
     c.strokeStyle = 'rgba(238,244,234,0.75)'; c.lineWidth = 7;
-    c.setLineDash([64, 42]); c.strokeRect(x0 + 8, y0 + 8, sq.w - 16, sq.d - 16); c.setLineDash([]);
-    c.restore();
+    c.setLineDash([64, 42]); c.strokeRect(x0 + 8, y0 + 8, sq.w - 16, sq.d - 16); c.setLineDash([]); c.restore();
   }
 }
 function drawGroundRiver(c){
@@ -6958,7 +6955,7 @@ function drawGroundPlaza(c, p){
   c.strokeStyle = 'rgba(90,82,66,0.55)'; c.lineWidth = 5;
   c.strokeRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
 }
-function drawGroundRail(c){ return; /* 45度试看暂隐旧轨道 */
+function drawGroundRail(c){ return; /* 斜街版暂隐旧轨道 */
   var y = 1300, i;
   /* 道砟床 */
   c.fillStyle = 'rgba(120,116,105,0.5)';
@@ -9141,7 +9138,7 @@ function drawNPCV3(n){
 }
 
 /* ---------------- 绘制层：高架桥 ---------------- */
-function drawViaduct(){ return; /* 45度试看暂隐旧高架桥，桥下路走斜街 */
+function drawViaduct(){ return; /* 斜街版暂隐旧高架桥，桥下路走斜街 */
   var v=CONFIG.viaduct, iso=ISO;
   var x0=v.x0, x1=v.x1, roadY=v.y*iso, half=v.d*iso/2;
   var deckY=roadY-118; /* 桥面抬高，路面本身就是桥面 */
@@ -10419,20 +10416,20 @@ window.__t = {
 /* ===== 拖动编辑版：只改摆放，不改正式剧情 ===== */
 var editorZoom = 1;
 var editor = { on:false, selected:null, drag:null, pan:null, items:[], byId:{}, deletedOrder:[], pinchPts:{}, pinchDist:0, pinchZoom:1 };
-var EDITOR_KEY = 'qiaodong-xiaowo-editor-iso45-v6';
+var EDITOR_KEY = 'qiaodong-xiaowo-editor-iso27-v7';
 /* ===== 手动布局版：用户1705清单烘焙为默认布局 + 按新坐标重画道路 ===== */
 var DEFAULT_LAYOUT = {};
-var NEW_ROADS = [{"id": "main", "name": "站前主街", "w": 150, "pts": [[1085, 919], [3231, 3065]]}, {"id": "parkPath", "name": "公园路", "w": 90, "pts": [[1567, 554], [2204, 1192]]}, {"id": "adminRoad", "name": "行政街", "w": 100, "pts": [[1317, 803], [1955, 1441]]}, {"id": "west", "name": "西区路", "w": 110, "pts": [[2170, 1227], [1085, 2311]]}, {"id": "laborRoad", "name": "劳务街", "w": 110, "pts": [[911, 1209], [1549, 1847]]}, {"id": "shackRoad", "name": "城中村街", "w": 100, "pts": [[679, 1441], [1317, 2079]]}, {"id": "westSouth", "name": "西区南街", "w": 100, "pts": [[447, 1673], [1433, 2659]]}, {"id": "central", "name": "中央街", "w": 130, "pts": [[2129, 1963], [1201, 2891]]}, {"id": "south", "name": "南街", "w": 120, "pts": [[1491, 1905], [2738, 3152]]}, {"id": "south2", "name": "南二街", "w": 110, "pts": [[1259, 2137], [2506, 3384]]}, {"id": "night", "name": "夜市街", "w": 110, "pts": [[1027, 2369], [2274, 3616]]}, {"id": "east", "name": "东区街", "w": 120, "pts": [[3358, 1859], [1938, 3279]]}, {"id": "resNorth", "name": "居民北街", "w": 100, "pts": [[2912, 1644], [3579, 2311]]}, {"id": "factory", "name": "工业路", "w": 110, "pts": [[3695, 2195], [2274, 3616]]}, {"id": "bridge", "name": "桥下路", "w": 100, "pts": [[3567, 2647], [3190, 3024]]}];
+var NEW_ROADS = [{"id": "main", "name": "站前主街", "w": 150, "pts": [[850, 1325], [3421, 2636]]}, {"id": "parkPath", "name": "公园路", "w": 90, "pts": [[1178, 853], [1942, 1243]]}, {"id": "adminRoad", "name": "行政街", "w": 100, "pts": [[1025, 1152], [1790, 1542]]}, {"id": "west", "name": "西区路", "w": 110, "pts": [[1921, 1285], [1259, 2584]]}, {"id": "laborRoad", "name": "劳务街", "w": 110, "pts": [[778, 1639], [1542, 2028]]}, {"id": "shackRoad", "name": "城中村街", "w": 100, "pts": [[636, 1917], [1400, 2306]]}, {"id": "westSouth", "name": "西区南街", "w": 100, "pts": [[494, 2195], [1676, 2797]]}, {"id": "central", "name": "中央街", "w": 130, "pts": [[2101, 1963], [1534, 3075]]}, {"id": "south", "name": "南街", "w": 120, "pts": [[1507, 2098], [3001, 2859]]}, {"id": "south2", "name": "南二街", "w": 110, "pts": [[1365, 2376], [2859, 3137]]}, {"id": "night", "name": "夜市街", "w": 110, "pts": [[1223, 2654], [2718, 3415]]}, {"id": "east", "name": "东区街", "w": 120, "pts": [[3182, 1507], [2314, 3210]]}, {"id": "resNorth", "name": "居民北街", "w": 100, "pts": [[2715, 1444], [3514, 1851]]}, {"id": "factory", "name": "工业路", "w": 110, "pts": [[3585, 1712], [2718, 3415]]}, {"id": "bridge", "name": "桥下路", "w": 100, "pts": [[3603, 2159], [3372, 2611]]}];
 var NEW_CROSSWALKS = [];
 
 /* ===== 分区地图版1855：明确分区、沿普通路网成排、门朝南侧道路 =====
    北：公园/行政/站前/居民/桥洞；南：劳务城中村/商业/娱乐夜市/菜市场/工业。
    互动点、任务NPC、讨债点与对应建筑整组同步；编辑/90°翻转/遮挡物保留。 */
 function applyZonedLayout(){
-  /* 45度试看：1855分区坐标整体旋转45°，道路成斜街交叉菱形路口，建筑沿斜路成排 */
-  function iso45(x,y){ var dx=x-2100, dy=y-1750;
-    return [Math.round(2100+(dx-dy)/1.41421*0.82), Math.round(2050+(dx+dy)/1.41421*0.82)]; }
-  function put(o,x,y,scale){ if(!o) return; var q=iso45(x,y); x=q[0]; y=q[1]; o.x=x; o.y=y; o._editorScale=scale||1;
+  /* 底座齐平版：1855分区坐标整体旋转27°(屏幕约17°，与建筑底座前边齐平)，道路成等距斜街 */
+  function iso27(x,y){ var dx=x-2100, dy=y-1750;
+    return [Math.round(2100+(dx*0.89101-dy*0.45399)*0.78), Math.round(2050+(dx*0.45399+dy*0.89101)*0.78)]; }
+  function put(o,x,y,scale){ if(!o) return; var q=iso27(x,y); x=q[0]; y=q[1]; o.x=x; o.y=y; o._editorScale=scale||1;
     o._editorAngle=0; o._editorDeleted=false; o._zoned=true;
     if(o.d!==undefined){ o._drawX=x; o._baseY=y+o.d/2; }
     if(o.ax!==undefined){ o.ax=x; o.ay=y; o.bx=x+1; o.by=y; } }
@@ -10446,7 +10443,7 @@ function applyZonedLayout(){
   CONFIG.buildings.forEach(function(b,i){ var p=B[i]; if(p) put(b,p[0],p[1],p[2]); });
   var rep={19:['billiard','红星台球厅'],21:['bookstore','新华书店'],30:['bath','大众澡堂']};
   Object.keys(rep).forEach(function(i){ var b=CONFIG.buildings[i]; if(b){ b._db=rep[i][0]; b.sign=rep[i][1]; b._hidden=false; } });
-  hutDoor.x=871; hutDoor.y=1540; /* 出租屋南门，讨债点整组同步 */
+  hutDoor.x=838; hutDoor.y=1950; /* 出租屋南门，讨债点整组同步 */
   /* 店铺/零工/睡觉点与对应建筑同区整组 */
   CONFIG.shops.forEach(function(o){
     if(o.kind==='recycle') put(o,3900,2250,1);
@@ -10506,7 +10503,7 @@ function applyZonedLayout(){
   var ii=0;
   CONFIG.npcs.forEach(function(n){ if(n.kind!=='idler') return;
     var p=idleSpots[ii%idleSpots.length]; ii++;
-    var q=iso45(p[0],p[1]); n.ax=q[0]; n.ay=q[1]; n.bx=q[0]+1; n.by=q[1]; n.x=q[0]; n.y=q[1]; n._zoned=true; });
+    var q=iso27(p[0],p[1]); n.ax=q[0]; n.ay=q[1]; n.bx=q[0]+1; n.by=q[1]; n.x=q[0]; n.y=q[1]; n._zoned=true; });
 }
 function applyDefaultLayout(){
   Object.keys(DEFAULT_LAYOUT).forEach(function(id){
