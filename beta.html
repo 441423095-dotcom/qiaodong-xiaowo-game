@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>桥洞小窝 · 两场景原型（beta）</title>
+<style>
+  html,body{ margin:0; padding:0; background:#141613; overflow:hidden;
+    font-family:"PingFang SC","Heiti SC",sans-serif;
+    -webkit-user-select:none; user-select:none; touch-action:none; }
+  canvas{ display:block; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<script>
+(function(){
+'use strict';
+/* ============================================================
+   两场景原型 beta：桥洞 ↔ 火车站
+   - 成品 index.html 不动，这是独立新文件
+   - 场景切换：桥洞东头走到头 ↔ 车站西头走到头
+   - 搭建感：桥洞窝有固定窝位，捡到什么摆什么，窝肉眼可见变大
+   - 素材位：IMG 表里任何一项填上 base64 图片后，
+     drawScene 会优先用图片替换对应的代码画法（美术替换不影响逻辑）
+   ============================================================ */
+
+/* ---------- 素材位（美术侧填这里） ----------
+   用法：IMG['桥洞全景'] = 'data:image/png;base64,...';
+   键名见 drawBridgeScene / drawStationScene 里的注释标记。
+   没有图就走代码画法，两种都支持。 */
+var IMG = {
+  // 'bridgeBg': null,   // 桥洞整景背景图（含高架桥、地面）
+  // 'nestSlot': null,   // 窝位底座图
+  // 'stationBg': null   // 车站整景背景图
+};
+
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var W = 0, H = 0, UI = 1;
+var SAFE = { top:0, bottom:0, left:0, right:0 };
+function readSafeArea(){
+  var d = document.documentElement.style;
+  d.setProperty('--sat', 'env(safe-area-inset-top)');
+  d.setProperty('--sab', 'env(safe-area-inset-bottom)');
+  var el = document.createElement('div');
+  el.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none';
+  el.style.paddingTop = 'var(--sat)'; el.style.paddingBottom = 'var(--sab)';
+  el.style.paddingLeft = 'var(--sal)'; el.style.paddingRight = 'var(--sar)';
+  el.innerHTML = '<div style="position:fixed;left:0;top:0;width:0;height:0"></div>';
+  document.body.appendChild(el);
+  var cs = getComputedStyle(el.firstChild);
+  SAFE.top = parseFloat(cs.paddingTop) || 0;
+  SAFE.bottom = parseFloat(cs.paddingBottom) || 0;
+  SAFE.left = parseFloat(cs.paddingLeft) || 0;
+  SAFE.right = parseFloat(cs.paddingRight) || 0;
+  el.remove();
+}
+function resize(){
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  UI = Math.max(0.85, Math.min(1.3, Math.min(W, H) / 500));
+  readSafeArea();
+}
+addEventListener('resize', resize);
+
+/* ---------- 存档（独立键，不碰成品） ---------- */
+var SAVE_KEY = 'qiaodong.beta.v1';
+var game = null;
+function newGame(){
+  return {
+    scene: 'bridge', x: 560, y: 520,
+    money: 18, day: 1,
+    bag: {},                      /* 材料：plank 木板 nail 钉子 board 纸板 bottle 瓶子 sofa 旧沙发 cloth 旧衣 */
+    nest: { mat:0, roof:0, bed:0, sofa:0 },
+    seen: {},                     /* 引导看过的话 */
+    met: 0
+  };
+}
+function save(){
+  game.x = hero.x; game.y = hero.y;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(game)); } catch(e){}
+}
+function load(){
+  try {
+    var raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    var o = JSON.parse(raw);
+    if (!o || typeof o.x !== 'number') return false;
+    game = o;
+    if (!game.bag) game.bag = {};
+    if (!game.nest) game.nest = { mat:0, roof:0, bed:0, sofa:0 };
+    return true;
+  } catch(e){ return false; }
+}
+
+/* ---------- 场景数据 ---------- */
+var SCENES = {
+  bridge: {
+    w: 1300, h: 760,
+    name: '高架桥下',
+    gates: [ { to:'station', x:1290, y:520, r:60, label:'去火车站' } ],
+    spawns: [                                   /* 可捡物：type 数量 坐标 */
+      { type:'plank', x:240,  y:560 }, { type:'plank', x:420, y:640 },
+      { type:'nail',  x:330,  y:600 }, { type:'nail',  x:760, y:660 },
+      { type:'board', x:520,  y:640 }, { type:'board', x:900, y:600 },
+      { type:'bottle',x:180,  y:660 }, { type:'bottle', x:1060, y:640 },
+      { type:'cloth', x:980,  y:540 }, { type:'board', x:1120, y:560 }
+    ],
+    respawn: 240                                /* 秒后重新长出来 */
+  },
+  station: {
+    w: 1500, h: 860,
+    name: '火车站广场',
+    gates: [ { to:'bridge', x:20, y:520, r:60, label:'回桥洞' } ],
+    spawns: [
+      { type:'bottle', x:400,  y:620 }, { type:'bottle', x:900,  y:700 },
+      { type:'board',  x:1200, y:640 }, { type:'sofa',   x:1100, y:500 },
+      { type:'cloth',  x:600,  y:560 }, { type:'plank',  x:1320, y:560 }
+    ],
+    respawn: 300
+  }
+};
+/* 窝位：桥洞 (560,470) 附近，固定位置摆放 */
+var NEST_SLOTS = [
+  { key:'mat',  name:'纸板垫',   from:'board', x:520, y:505 },
+  { key:'roof', name:'塑料布顶', from:'cloth', x:600, y:470 },
+  { key:'bed',  name:'木板床',   from:'plank', x:560, y:540 },
+  { key:'sofa', name:'旧沙发',   from:'sofa',  x:640, y:530 }
+];
+var MAT_NAME = { plank:'木板', nail:'钉子', board:'纸板', bottle:'瓶子', cloth:'旧衣', sofa:'旧沙发' };
+
+/* 物件会消失再长出来：pickups[scene] = [{type,x,y,gone:0}] */
+var pickups = {};
+function resetPickups(){
+  pickups = {};
+  for (var s in SCENES){
+    pickups[s] = SCENES[s].spawns.map(function(p){
+      return { type:p.type, x:p.x, y:p.y, gone:0 };
+    });
+  }
+}
+
+/* ---------- 输入：浮动摇杆 + 互动键（成品同款手感） ---------- */
+var input = { x:0, y:0 };
+var stickId = null, btnId = null;
+var STICK = { x:90, y:0, r:56, kr:24, hx:90, hy:0 };
+var BTN = { x:0, y:0, r:40 };
+var skipTap = 0;
+
+function touchPos(e){
+  var r = cv.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+function stopStick(){
+  stickId = null; input.x = 0; input.y = 0;
+  STICK.x = STICK.hx; STICK.y = STICK.hy;
+}
+function updateStick(px, py){
+  var dx = px - STICK.x, dy = py - STICK.y;
+  var d = Math.sqrt(dx*dx + dy*dy), max = STICK.r;
+  if (d < 7){ input.x = 0; input.y = 0; return; }
+  if (d > max){
+    STICK.x += dx * (d - max) / d;
+    STICK.y += dy * (d - max) / d;
+    input.x = dx / d; input.y = dy / d;
+  } else {
+    input.x = dx / max; input.y = dy / max;
+  }
+}
+cv.addEventListener('pointerdown', function(e){
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  e.preventDefault();
+  var p = touchPos(e);
+  if (modal.type){
+    modalTap(p.x, p.y);
+    return;
+  }
+  if (inCircle(p.x, p.y, BTN.x, BTN.y, BTN.r + 14)){
+    if (btnId === null){ btnId = e.pointerId; skipTap = now + 260; doInteract(); }
+    return;
+  }
+  if (stickId === null && p.x < W * 0.55 && p.y > SAFE.top + 60){
+    stickId = e.pointerId;
+    STICK.x = Math.max(STICK.r + 4, Math.min(W - STICK.r - 4, p.x));
+    STICK.y = Math.max(STICK.r + 4, Math.min(H - STICK.r - 4, p.y));
+    updateStick(p.x, p.y);
+  }
+}, { passive:false });
+addEventListener('pointermove', function(e){
+  if (e.pointerId !== stickId) return;
+  e.preventDefault();
+  var p = touchPos(e);
+  updateStick(p.x, p.y);
+}, { passive:false });
+addEventListener('pointerup', function(e){
+  if (e.pointerId === stickId) stopStick();
+  if (e.pointerId === btnId) btnId = null;
+}, { passive:false });
+addEventListener('pointercancel', function(){ stopStick(); btnId = null; });
+addEventListener('blur', function(){ stopStick(); btnId = null; });
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden){ stopStick(); btnId = null; save(); }
+});
+addEventListener('keydown', function(e){
+  var k = e.key.toLowerCase();
+  if (k === 'w' || k === 'arrowup') keys.u = true;
+  if (k === 's' || k === 'arrowdown') keys.d = true;
+  if (k === 'a' || k === 'arrowleft') keys.l = true;
+  if (k === 'd' || k === 'arrowright') keys.r = true;
+  if (k === ' ') doInteract();
+});
+addEventListener('keyup', function(e){
+  var k = e.key.toLowerCase();
+  if (k === 'w' || k === 'arrowup') keys.u = false;
+  if (k === 's' || k === 'arrowdown') keys.d = false;
+  if (k === 'a' || k === 'arrowleft') keys.l = false;
+  if (k === 'd' || k === 'arrowright') keys.r = false;
+});
+var keys = { u:false, d:false, l:false, r:false };
+function inCircle(x, y, cx, cy, r){
+  var dx = x - cx, dy = y - cy;
+  return dx*dx + dy*dy < r*r;
+}
+
+/* ---------- 弹窗 ---------- */
+var modal = { type:'', data:null };
+function closeModal(){ modal.type = ''; modal.data = null; }
+function modalTap(x, y){
+  var p = modalPanel();
+  var c = { x: p.x + p.w - 30, y: p.y + 10, w: 24, h: 24 };
+  if (x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h){ closeModal(); return; }
+  var i, r;
+  if (modal.type === 'talk'){
+    for (i = 0; i < modal.data.lines.length; i++){
+      r = { x: p.x + 16, y: p.y + 60 * UI + i * 34 * UI, w: p.w - 32, h: 30 * UI };
+      if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h){
+        modal.data.line = i;
+        game.met++;
+        save();
+        return;
+      }
+    }
+    return;
+  }
+  if (modal.type === 'nest'){
+    for (i = 0; i < NEST_SLOTS.length; i++){
+      r = nestRowRect(p, i);
+      if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h){
+        var s = NEST_SLOTS[i], key = s.key;
+        if (game.nest[key]){                       /* 收起 */
+          game.bag[s.from] = (game.bag[s.from] || 0) + 1;
+          game.nest[key] = 0;
+          showToast('收起了' + s.name);
+        } else if ((game.bag[s.from] || 0) > 0){   /* 摆上 */
+          game.bag[s.from]--;
+          game.nest[key] = 1;
+          showToast('摆上了' + s.name + '，窝越来越像家了');
+        } else {
+          showToast('还缺' + (s.from === 'sofa' ? '一张旧沙发' : ('一件「' + MAT_NAME[s.from] + '」')));
+        }
+        save();
+        return;
+      }
+    }
+    return;
+  }
+  if (modal.type === 'bag'){
+    return;
+  }
+}
+function modalPanel(){
+  var w = Math.min(W - 24, 340), h = Math.min(H - SAFE.top - SAFE.bottom - 20, 380);
+  return { x: (W - w)/2, y: SAFE.top + 10 + Math.max(0, (H - SAFE.top - SAFE.bottom - 20 - h)/2), w:w, h:h };
+}
+function nestRowRect(p, i){
+  return { x: p.x + 16, y: p.y + 66 * UI + i * 40 * UI, w: p.w - 32, h: 34 * UI };
+}
+var toast = { text:'', t:0 };
+function showToast(t){ toast.text = t; toast.t = 2.6; }
+
+/* ---------- 玩家 ---------- */
+var hero = { x:560, y:520, moving:false, walkPhase:0, face:1 };
+function heroUpdate(dt){
+  var ix = input.x, iy = input.y;
+  if (keys.u) iy = -1; if (keys.d) iy = 1;
+  if (keys.l) ix = -1; if (keys.r) ix = 1;
+  var mag = Math.sqrt(ix*ix + iy*iy);
+  hero.moving = mag > 0.08;
+  if (hero.moving){
+    if (mag > 1){ ix /= mag; iy /= mag; }
+    var sp = 150 * dt;
+    hero.x += ix * sp;
+    hero.y += iy * sp * 0.7;              /* 斜俯视纵向压扁 */
+    hero.walkPhase += Math.sqrt(ix*ix + iy*iy) * sp / 14;
+    if (Math.abs(ix) > 0.15) hero.face = ix > 0 ? 1 : -1;
+  }
+  var sc = SCENES[game.scene];
+  hero.x = Math.max(14, Math.min(sc.w - 14, hero.x));
+  hero.y = Math.max(180, Math.min(sc.h - 20, hero.y));
+}
+
+/* ---------- 互动目标 ---------- */
+function findTarget(){
+  var sc = SCENES[game.scene];
+  var best = null, bd = 1e18, i, dx, dy, d2;
+  /* 闸门：场景切换 */
+  for (i = 0; i < sc.gates.length; i++){
+    var g = sc.gates[i];
+    dx = g.x - hero.x; dy = g.y - hero.y; d2 = dx*dx + dy*dy;
+    if (d2 < 90*90 && d2 < bd){ bd = d2; best = { kind:'gate', label:g.label, obj:g }; }
+  }
+  /* 可捡物 */
+  var list = pickups[game.scene] || [];
+  for (i = 0; i < list.length; i++){
+    var p = list[i];
+    if (p.gone > 0) continue;
+    dx = p.x - hero.x; dy = p.y - hero.y; d2 = dx*dx + dy*dy;
+    if (d2 < 70*70 && d2 < bd){ bd = d2; best = { kind:'pickup', label:'捡 · ' + MAT_NAME[p.type], obj:p }; }
+  }
+  /* 引导 NPC / 路人 */
+  var npcs = game.scene === 'bridge'
+    ? [{ name:'刘婶', role:'拾荒的', x:660, y:560,
+         lines:['翻桶翻袋，手要快眼要尖。','捡着的木板钉子别扔——桥洞是你的家，一点一点搭。','攒够了就去窝里摆上。车站那边偶尔能捡着大件，比如旧沙发。'] }]
+    : [{ name:'候车的', role:'旅人', x:760, y:600,
+         lines:['这站前广场，冬天风硬。','听说收废品的愿收旧家具，大件也值钱。'] },
+       { name:'招工的', role:'揽活的', x:1180, y:430,
+         lines:['搬一天货，管顿饭。','想干来找我，别偷懒。'] }];
+  for (i = 0; i < npcs.length; i++){
+    var n = npcs[i];
+    dx = n.x - hero.x; dy = n.y - hero.y; d2 = dx*dx + dy*dy;
+    if (d2 < 80*80 && d2 < bd){ bd = d2; best = { kind:'talk', label:'搭话 · ' + n.name, obj:n }; }
+  }
+  /* 窝 */
+  dx = 580 - hero.x; dy = 500 - hero.y; d2 = dx*dx + dy*dy;
+  if (game.scene === 'bridge' && d2 < 80*80 && d2 < bd){
+    bd = d2; best = { kind:'nest', label:'回窝 · 搭建', obj:null };
+  }
+  /* 背包（右上角） */
+  return best;
+}
+function doInteract(){
+  if (modal.type){ closeModal(); return; }
+  var t = findTarget();
+  if (!t) return;
+  if (t.kind === 'gate'){
+    game.scene = t.obj.to;
+    var sc = SCENES[game.scene];
+    hero.x = t.obj.to === 'station' ? 60 : sc.w - 60;
+    hero.y = 520;
+    showToast('到了：' + sc.name);
+    save();
+  } else if (t.kind === 'pickup'){
+    var p = t.obj;
+    game.bag[p.type] = (game.bag[p.type] || 0) + 1;
+    p.gone = SCENES[game.scene].respawn;
+    showToast('捡到「' + MAT_NAME[p.type] + '」');
+    save();
+  } else if (t.kind === 'talk'){
+    modal.type = 'talk';
+    modal.data = { npc:t.obj, lines:t.obj.lines, line:0 };
+    save();
+  } else if (t.kind === 'nest'){
+    modal.type = 'nest';
+    modal.data = {};
+    save();
+  }
+}
+
+/* ============================================================
+   绘制层（示意画法；IMG 表有图就优先用图）
+   ============================================================ */
+function drawPerson(x, y, walk, face, coat, hat){
+  var gy = y;
+  ctx.fillStyle = 'rgba(30,34,30,.3)';
+  ctx.beginPath(); ctx.ellipse(x + 2, gy + 1, 12, 4, 0, 0, 6.2832); ctx.fill();
+  var stride = walk ? Math.sin(walkPhase * 3.2) * 4 : 0;
+  ctx.save();
+  ctx.translate(x, gy);
+  ctx.scale(face, 1);
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#2f3336'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(-3, -16); ctx.lineTo(-4 + stride, -2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(3, -16); ctx.lineTo(4 - stride, -2); ctx.stroke();
+  ctx.strokeStyle = coat; ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(0, -14); ctx.stroke();
+  ctx.strokeStyle = shade(coat, -0.2); ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(-2, -30); ctx.lineTo(-8, -20); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(2, -30); ctx.lineTo(8, -20); ctx.stroke();
+  ctx.fillStyle = '#dbab80';
+  ctx.beginPath(); ctx.arc(0, -40, 6, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = hat;
+  ctx.beginPath(); ctx.arc(0, -42, 6.5, Math.PI, 6.2832); ctx.fill();
+  ctx.fillRect(-6.5, -43, 13, 2);
+  ctx.restore();
+}
+function shade(hex, f){
+  var n = parseInt(hex.slice(1), 16);
+  var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  if (f >= 0){ r += (255-r)*f; g += (255-g)*f; b += (255-b)*f; }
+  else { r *= 1+f; g *= 1+f; b *= 1+f; }
+  return 'rgb(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ')';
+}
+
+function drawBridgeScene(cam){
+  var w = SCENES.bridge.w, h = SCENES.bridge.h;
+  /* 地面：桥下泥土 + 雪斑 */
+  ctx.fillStyle = '#8f8a78'; ctx.fillRect(0, 160, w, h - 160);
+  ctx.fillStyle = '#a3a091'; ctx.fillRect(0, 160, w, 40);
+  var i, x, y;
+  for (i = 0; i < 40; i++){
+    x = (i * 331) % w; y = 200 + (i * 217) % (h - 220);
+    ctx.fillStyle = i % 3 ? 'rgba(210,216,208,.35)' : 'rgba(120,116,100,.4)';
+    ctx.beginPath(); ctx.ellipse(x, y, 16 + (i%3)*8, 6, 0, 0, 6.2832); ctx.fill();
+  }
+  /* 高架桥：桥面在上方、桥墩、洞口能看清（净高约两人半） */
+  ctx.fillStyle = '#4a443c';                                    /* 桥墩 */
+  ctx.fillRect(120, 60, 52, 260);
+  ctx.fillRect(760, 60, 52, 260);
+  ctx.fillStyle = '#565046';
+  ctx.fillRect(96, 300, 100, 26);
+  ctx.fillRect(736, 300, 100, 26);
+  ctx.fillStyle = '#5a544a';                                    /* 桥面底板 */
+  ctx.fillRect(0, 40, w, 120);
+  ctx.fillStyle = '#636055'; ctx.fillRect(0, 40, w, 14);        /* 防撞墙亮面 */
+  ctx.fillStyle = '#3f3a32';
+  for (i = 0; i < w; i += 90) ctx.fillRect(i, 96, 46, 8);        /* 桥面纹 */
+  /* 桥洞洞口（主体在两墩之间，净高 ~90px ≈ 两人半，比例按常理） */
+  ctx.fillStyle = '#2c2822';
+  ctx.fillRect(240, 150, 460, 130);
+  ctx.fillStyle = 'rgba(240,230,200,.08)';
+  ctx.fillRect(240, 150, 460, 12);
+  /* 洞口里的家：窝（搭建感核心，摆什么长什么） */
+  drawNest(580, 500, cam);
+  /* 引导 NPC：刘婶 */
+  drawPerson(660, 560, false, -1, '#7a6a5a', '#5b5346');
+  nameTag(660, 500, '刘婶 · 拾荒的');
+  /* 出口指示牌 */
+  drawSign(1230, 560, '火车站 →');
+  /* 可捡物 */
+  drawPickups('bridge');
+  /* 边界阴影 */
+  ctx.fillStyle = 'rgba(20,22,20,.35)';
+  ctx.fillRect(0, 0, w, 40);
+}
+function drawNest(x, y, cam){
+  var i;
+  /* 窝底座 */
+  ctx.fillStyle = 'rgba(30,26,22,.5)';
+  ctx.beginPath(); ctx.ellipse(x, y + 26, 78, 18, 0, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#5c4b38';
+  ctx.fillRect(x - 66, y - 6, 132, 26);
+  ctx.strokeStyle = '#3a2f24'; ctx.lineWidth = 2;
+  ctx.strokeRect(x - 66, y - 6, 132, 26);
+  var n = game.nest;
+  if (n.mat){    /* 纸板垫 */
+    ctx.fillStyle = '#a8875a'; ctx.fillRect(x - 60, y + 12, 120, 10);
+    ctx.strokeStyle = '#7a5f3a'; ctx.lineWidth = 1; ctx.strokeRect(x - 60, y + 12, 120, 10);
+  }
+  if (n.bed){    /* 木板床 */
+    ctx.fillStyle = '#8a6a44'; ctx.fillRect(x - 52, y - 4, 104, 14);
+    ctx.strokeStyle = '#5c4428'; ctx.lineWidth = 1.4;
+    for (i = 0; i < 4; i++){
+      ctx.strokeRect(x - 52 + i * 26, y - 4, 26, 14);
+    }
+  }
+  if (n.roof){   /* 塑料布顶（斜搭在窝上） */
+    ctx.fillStyle = 'rgba(150,170,180,.72)';
+    ctx.beginPath();
+    ctx.moveTo(x - 74, y - 10); ctx.lineTo(x, y - 52); ctx.lineTo(x + 74, y - 10);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,110,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  if (n.sofa){   /* 旧沙发（大件，摆进去有分量） */
+    ctx.fillStyle = '#6a4a3a';
+    ctx.fillRect(x + 56, y - 18, 40, 22);
+    ctx.fillRect(x + 56, y - 30, 10, 16);
+    ctx.fillStyle = '#7a564a';
+    ctx.fillRect(x + 60, y - 14, 32, 10);
+  }
+  if (!n.mat && !n.bed && !n.roof && !n.sofa){
+    ctx.fillStyle = 'rgba(240,230,200,.5)';
+    ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('空地一块，攒了材料来搭', x, y - 16);
+  }
+}
+function drawStationScene(cam){
+  var w = SCENES.station.w, h = SCENES.station.h;
+  var i, x, y;
+  ctx.fillStyle = '#9aa0a2'; ctx.fillRect(0, 120, w, h - 120);   /* 广场水泥地 */
+  ctx.fillStyle = '#a8adae'; ctx.fillRect(0, 120, w, 30);
+  for (i = 0; i < 26; i++){
+    x = (i * 271) % w; y = 170 + (i * 197) % (h - 200);
+    ctx.fillStyle = 'rgba(200,206,200,.3)';
+    ctx.beginPath(); ctx.ellipse(x, y, 14, 5, 0, 0, 6.2832); ctx.fill();
+  }
+  /* 车站主体（比例：三层楼，宽 500，人站在面前只到二层窗台） */
+  ctx.fillStyle = '#c7b294'; ctx.fillRect(260, 20, 500, 190);
+  ctx.fillStyle = '#8a7458'; ctx.fillRect(260, 20, 500, 16);
+  ctx.fillStyle = '#5a4a38'; ctx.fillRect(260, 30, 500, 26);
+  ctx.fillStyle = '#e2d3a8'; ctx.font = 'bold 26px serif'; ctx.textAlign = 'center';
+  ctx.fillText('城 关 站', 510, 74);
+  for (i = 0; i < 5; i++){
+    ctx.fillStyle = i % 2 ? '#6f8f9c' : '#4a6a76';
+    ctx.fillRect(300 + i * 92, 100, 56, 42);
+    ctx.strokeStyle = '#3a2f24'; ctx.lineWidth = 2; ctx.strokeRect(300 + i * 92, 100, 56, 42);
+  }
+  /* 门洞 */
+  ctx.fillStyle = '#33291f'; ctx.fillRect(480, 150, 60, 60);
+  /* 站台雨棚柱 */
+  ctx.fillStyle = '#4f4b43';
+  ctx.fillRect(200, 150, 10, 130); ctx.fillRect(780, 150, 10, 130);
+  ctx.fillRect(480, 150, 10, 130);
+  ctx.fillStyle = '#5a6a6a'; ctx.fillRect(180, 140, 620, 14);
+  /* 招工牌 */
+  drawSign(1180, 470, '招工');
+  /* 出口牌 */
+  drawSign(40, 580, '← 桥洞');
+  /* 路人 */
+  drawPerson(760, 600, false, 1, '#4a4a52', '#3a3a42');
+  nameTag(760, 540, '候车的');
+  drawPerson(1180, 470, false, -1, '#6a5a3a', '#4a3a2a');
+  nameTag(1180, 410, '招工的');
+  drawPickups('station');
+}
+function drawSign(x, y, text){
+  ctx.fillStyle = '#5c4b3b'; ctx.fillRect(x - 3, y - 30, 6, 30);
+  ctx.fillStyle = '#7a5a3a'; ctx.fillRect(x - 34, y - 52, 68, 26);
+  ctx.strokeStyle = '#463a2c'; ctx.lineWidth = 1.6; ctx.strokeRect(x - 34, y - 52, 68, 26);
+  ctx.fillStyle = '#f2e6c8'; ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y - 39, 64);
+}
+function nameTag(x, y, text){
+  ctx.font = 'bold 10px sans-serif';
+  var tw = ctx.measureText(text).width + 10;
+  ctx.fillStyle = 'rgba(238,228,200,.94)';
+  roundRect(x - tw/2, y - 10, tw, 14, 3); ctx.fill();
+  ctx.strokeStyle = '#8a744f'; ctx.lineWidth = 0.8;
+  roundRect(x - tw/2, y - 10, tw, 14, 3); ctx.stroke();
+  ctx.fillStyle = '#382e26';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y - 3);
+}
+function roundRect(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+function drawPickups(scene){
+  var list = pickups[scene] || [];
+  for (var i = 0; i < list.length; i++){
+    var p = list[i];
+    if (p.gone > 0) continue;
+    var x = p.x, y = p.y;
+    ctx.fillStyle = 'rgba(20,24,20,.25)';
+    ctx.beginPath(); ctx.ellipse(x, y + 2, 8, 3, 0, 0, 6.2832); ctx.fill();
+    if (p.type === 'plank'){
+      ctx.fillStyle = '#8a6a44';
+      ctx.fillRect(x - 12, y - 3, 24, 5);
+      ctx.strokeStyle = '#5c4428'; ctx.lineWidth = 1; ctx.strokeRect(x - 12, y - 3, 24, 5);
+    } else if (p.type === 'nail'){
+      ctx.strokeStyle = '#b0a890'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(x - 4, y - 2); ctx.lineTo(x + 4, y + 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + 2, y - 4); ctx.lineTo(x + 6, y); ctx.stroke();
+    } else if (p.type === 'board'){
+      ctx.fillStyle = '#a8875a';
+      ctx.fillRect(x - 9, y - 7, 18, 13);
+      ctx.strokeStyle = '#7a5f3a'; ctx.lineWidth = 1; ctx.strokeRect(x - 9, y - 7, 18, 13);
+    } else if (p.type === 'bottle'){
+      ctx.fillStyle = '#7fa6c0';
+      ctx.fillRect(x - 3, y - 8, 6, 11);
+      ctx.fillRect(x - 2, y - 10, 4, 3);
+    } else if (p.type === 'cloth'){
+      ctx.fillStyle = '#8a6a6a';
+      ctx.beginPath(); ctx.ellipse(x, y - 3, 8, 5, 0.3, 0, 6.2832); ctx.fill();
+    } else if (p.type === 'sofa'){
+      ctx.fillStyle = '#6a4a3a';
+      ctx.fillRect(x - 16, y - 12, 32, 14);
+      ctx.fillRect(x - 16, y - 18, 8, 8);
+      ctx.fillStyle = '#7a564a'; ctx.fillRect(x - 12, y - 9, 24, 6);
+      ctx.fillStyle = '#e8d9ae'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('大件！', x, y - 22);
+    }
+  }
+}
+
+/* ---------- 主循环 ---------- */
+var cam = { x:0, y:0 };
+var now = 0, lastT = 0;
+function frame(ts){
+  if (!lastT) lastT = ts;
+  var dt = Math.min(0.05, (ts - lastT) / 1000);
+  lastT = ts; now = ts;
+  if (toast.t > 0) toast.t -= dt;
+
+  var paused = modal.type !== '';
+  if (!paused){
+    heroUpdate(dt);
+    /* 可捡物重生 */
+    var list = pickups[game.scene] || [];
+    for (var i = 0; i < list.length; i++){
+      if (list[i].gone > 0) list[i].gone -= dt;
+    }
+  } else {
+    stopStick();
+  }
+  /* 镜头跟随，贴边 */
+  var sc = SCENES[game.scene];
+  cam.x = hero.x; cam.y = hero.y;
+  var halfW = W / 2 / view.zoom, halfH = H / 2 / view.zoom;
+  cam.x = sc.w <= halfW * 2 ? sc.w / 2 : Math.max(halfW, Math.min(sc.w - halfW, cam.x));
+  cam.y = sc.h <= halfH * 2 ? sc.h / 2 : Math.max(halfH, Math.min(sc.h - halfH, cam.y));
+
+  render();
+  requestAnimationFrame(frame);
+}
+var view = { zoom: 1 };
+
+function render(){
+  ctx.fillStyle = '#141613'; ctx.fillRect(0, 0, W, H);
+  var sc = SCENES[game.scene];
+  ctx.save();
+  ctx.translate(W/2, H/2);
+  ctx.scale(view.zoom, view.zoom);
+  ctx.translate(-cam.x, -cam.y);
+  if (game.scene === 'bridge') drawBridgeScene(cam);
+  else drawStationScene(cam);
+  /* 闸门光带 */
+  var gates = sc.gates, i;
+  for (i = 0; i < gates.length; i++){
+    var g = gates[i];
+    ctx.fillStyle = 'rgba(240,220,150,.18)';
+    ctx.fillRect(g.x - 26, g.y - 90, 52, 110);
+  }
+  /* 玩家 */
+  drawPerson(hero.x, hero.y, hero.moving, hero.face, '#777454', '#514a3d');
+  ctx.restore();
+
+  /* ---------- 界面 ---------- */
+  /* 顶部：材料条 */
+  var mats = ['plank','nail','board','bottle','cloth','sofa'], mx = SAFE.left + 12, my = SAFE.top + 10;
+  ctx.fillStyle = 'rgba(24,26,24,.82)';
+  roundRect(mx, my, Math.min(W - 24, 300), 30, 8); ctx.fill();
+  ctx.fillStyle = '#e8d9ae'; ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText('材料', mx + 10, my + 15);
+  var cx2 = mx + 48;
+  for (i = 0; i < mats.length; i++){
+    var n = game.bag[mats[i]] || 0;
+    if (!n) continue;
+    ctx.fillStyle = '#cfe3c8';
+    ctx.fillText(MAT_NAME[mats[i]] + ' ' + n, cx2, my + 15);
+    cx2 += ctx.measureText(MAT_NAME[mats[i]] + ' ' + n).width + 14;
+  }
+  if (cx2 < mx + 52){ ctx.fillStyle = '#8a8272'; ctx.fillText('空手，去捡', cx2, my + 15); }
+  /* 场景名 */
+  ctx.fillStyle = 'rgba(24,26,24,.82)';
+  roundRect(W - SAFE.right - 110, my, 98, 30, 8); ctx.fill();
+  ctx.fillStyle = '#e8d9ae'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(sc.name, W - SAFE.right - 61, my + 15);
+  /* 摇杆 */
+  var on = stickId !== null;
+  ctx.save(); ctx.globalAlpha = on ? 0.85 : 0.4;
+  ctx.fillStyle = 'rgba(36,55,61,.32)';
+  ctx.beginPath(); ctx.arc(STICK.x, STICK.y, STICK.r - 2, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = 'rgba(241,232,204,.67)'; ctx.lineWidth = 1.5; ctx.stroke();
+  var tr = STICK.r - STICK.kr;
+  ctx.fillStyle = 'rgba(227,219,194,.64)';
+  ctx.beginPath(); ctx.arc(STICK.x + input.x * tr, STICK.y + input.y * tr, STICK.kr - 2, 0, 6.2832); ctx.fill();
+  ctx.restore();
+  /* 互动按钮：靠近什么变什么 */
+  var t = modal.type ? null : findTarget();
+  var label = t ? t.label : '看看';
+  var br = BTN.r - 1;
+  ctx.fillStyle = t ? '#6d5a34' : 'rgba(49,69,76,.72)';
+  roundRect(BTN.x - br, BTN.y - br, br*2, br*2, br*0.5); ctx.fill();
+  ctx.strokeStyle = '#ddd0af'; ctx.lineWidth = 1.5;
+  roundRect(BTN.x - br + 2, BTN.y - br + 2, br*2 - 4, br*2 - 4, br*0.5 - 2); ctx.stroke();
+  ctx.fillStyle = '#f6eacd'; ctx.font = 'bold ' + Math.max(12, Math.round(13*UI)) + 'px sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, BTN.x, BTN.y, BTN.r * 1.8);
+  /* 提示条 */
+  if (toast.t > 0){
+    ctx.globalAlpha = Math.min(1, toast.t / 0.5);
+    ctx.fillStyle = 'rgba(24,26,24,.9)';
+    ctx.font = '12px sans-serif';
+    var tw2 = ctx.measureText(toast.text).width + 30;
+    roundRect((W - tw2)/2, SAFE.top + 46, tw2, 30, 8); ctx.fill();
+    ctx.fillStyle = '#f0e3c6'; ctx.font = '12px sans-serif';
+    ctx.fillText(toast.text, W/2, SAFE.top + 61);
+    ctx.globalAlpha = 1;
+  }
+  /* 弹窗 */
+  if (modal.type) drawModalPanel();
+}
+function drawModalPanel(){
+  var p = modalPanel();
+  ctx.fillStyle = 'rgba(16,15,14,.62)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#f0e3c6';
+  roundRect(p.x, p.y, p.w, p.h, 8); ctx.fill();
+  ctx.strokeStyle = '#9f8764'; ctx.lineWidth = 1.5;
+  roundRect(p.x + 3, p.y + 3, p.w - 6, p.h - 6, 5); ctx.stroke();
+  ctx.fillStyle = '#382e26'; ctx.font = 'bold ' + Math.round(14*UI) + 'px sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  var title = modal.type === 'talk' ? (modal.data.npc.name + ' · ' + modal.data.npc.role)
+            : modal.type === 'nest' ? '桥洞的窝 · 搭建'
+            : modal.type === 'bag' ? '背包' : '';
+  ctx.fillText(title, p.x + 16, p.y + 26 * UI);
+  /* 关闭键 */
+  ctx.fillStyle = '#8d3b2e';
+  ctx.fillRect(p.x + p.w - 30, p.y + 10, 24, 24);
+  ctx.fillStyle = '#f6eacd'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('×', p.x + p.w - 18, p.y + 22);
+  if (modal.type === 'talk'){
+    ctx.font = Math.round(12*UI) + 'px sans-serif';
+    for (var i = 0; i < modal.data.lines.length; i++){
+      var r = { x: p.x + 16, y: p.y + 60 * UI + i * 34 * UI, w: p.w - 32, h: 30 * UI };
+      ctx.fillStyle = i === modal.data.line ? '#c7cdaf' : '#e6d9b6';
+      roundRect(r.x, r.y, r.w, r.h, 6); ctx.fill();
+      ctx.fillStyle = '#4a3f34';
+      ctx.fillText(modal.data.lines[i], r.x + 10, r.y + r.h/2, r.w - 20);
+    }
+    ctx.fillStyle = TICKET_MUTED();
+    ctx.font = Math.round(10*UI) + 'px sans-serif';
+    ctx.fillText('点一句就记下了（' + game.met + '）', p.x + 16, p.y + p.h - 18 * UI);
+  }
+  if (modal.type === 'nest'){
+    ctx.font = Math.round(10.5*UI) + 'px sans-serif';
+    ctx.fillStyle = '#65533f';
+    ctx.fillText('包里的材料够哪件，哪件就能摆上。收起退回背包。', p.x + 16, p.y + 44 * UI);
+    for (var j = 0; j < NEST_SLOTS.length; j++){
+      var s = NEST_SLOTS[j];
+      var r2 = nestRowRect(p, j);
+      var placed = !!game.nest[s.key];
+      var have = (game.bag[s.from] || 0) > 0;
+      ctx.fillStyle = placed ? '#c7cdaf' : (have ? '#e0d0a8' : '#e4d7b4');
+      roundRect(r2.x, r2.y, r2.w, r2.h, 7); ctx.fill();
+      ctx.fillStyle = '#382e26'; ctx.font = 'bold ' + Math.round(12*UI) + 'px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(s.name + '　需要「' + MAT_NAME[s.from] + '」', r2.x + 12, r2.y + r2.h/2);
+      ctx.textAlign = 'right';
+      if (placed){ ctx.fillStyle = '#425438'; ctx.fillText('已摆上（点收起）', r2.x + r2.w - 12, r2.y + r2.h/2); }
+      else if (have){ ctx.fillStyle = '#8d3b2e'; ctx.fillText('摆上', r2.x + r2.w - 12, r2.y + r2.h/2); }
+      else { ctx.fillStyle = '#8a8272'; ctx.fillText('还没捡到', r2.x + r2.w - 12, r2.y + r2.h/2); }
+    }
+  }
+  if (modal.type === 'bag'){
+    ctx.font = Math.round(12*UI) + 'px sans-serif';
+    var mats = ['plank','nail','board','bottle','cloth','sofa'], yy = p.y + 66*UI;
+    for (var k = 0; k < mats.length; k++){
+      var n2 = game.bag[mats[k]] || 0;
+      ctx.fillStyle = '#382e26';
+      ctx.fillText(MAT_NAME[mats[k]] + ' ×' + n2, p.x + 24, yy);
+      yy += 30 * UI;
+    }
+  }
+}
+function TICKET_MUTED(){ return '#65533f'; }
+
+/* ---------- 启动 ---------- */
+resize();
+if (!load()) game = newGame();
+hero.x = game.x; hero.y = game.y;      /* 存档位置同步给玩家 */
+resetPickups();
+/* 存档里的 gone 状态不存，重进满地可捡（原型简化） */
+STICK.hy = H - SAFE.bottom - 130;
+STICK.y = STICK.hy;
+BTN.x = W - SAFE.right - 60;
+BTN.y = H - SAFE.bottom - 100;
+var cam0 = SCENES[game.scene];
+cam.x = hero.x; cam.y = hero.y;
+/* 调试钩子（只读）：自动化测试用，不影响玩法 */
+window.__B = {
+  get game(){ return game; }, get hero(){ return hero; },
+  get modal(){ return modal; }, get input(){ return input; },
+  get toast(){ return toast; },
+  get sceneName(){ return SCENES[game.scene].name; },
+  stepOnce: function(){ frame(16.7); }
+};
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
