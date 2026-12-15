@@ -24,6 +24,7 @@ const cv=document.getElementById('c'),ctx=cv.getContext('2d');let W,H,DPR;
 function rs(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR}addEventListener('resize',rs);rs();
 const S=JSON.parse(localStorage.getItem('qdxw-district')||'null')||{day:1,money:18,hunger:60,temp:70,clean:70,mood:40,bag:{'纸板':1,'塑料布':1},nest:[],talked:{},bins:{}};
 function save(){localStorage.setItem('qdxw-district',JSON.stringify(S))}
+const BG_BRIDGE=new Image(); BG_BRIDGE.src='img/bridge-bg.jpg';
 let zone='bridge',px=420,py=600,dir=0,frame=0,dist=0,moving=false,trans=false,camx=0,camy=0;
 const ZONES={
 bridge:{name:'桥洞',w:1100,h:800,exits:[{x:1080,y:430,w:30,h:170,to:'station',sx:70,sy:560,label:'火车站广场 →'}],
@@ -122,11 +123,17 @@ function draw(z){ctx.setTransform(DPR,0,0,DPR,0,0);
  ctx.fillStyle=zone==='bridge'?'#cfd6d2':'#d8d5cb';ctx.fillRect(0,0,W,H);
  ctx.save();ctx.translate(-camx,-camy);
  // plaza / road
- ctx.fillStyle=zone==='bridge'?'#9aa39c':'#b9b2a2';ctx.fillRect(0,z.h*.52,z.w,z.h*.2);
+ var bgImg=zone==='bridge'?BG_BRIDGE:null;
+if(bgImg&&bgImg.naturalWidth){ /* 美术背景：按世界比例居中裁切铺满 */
+  var sh=bgImg.naturalHeight, sw=sh*z.w/z.h;
+  ctx.drawImage(bgImg,(bgImg.naturalWidth-sw)/2,0,sw,sh,0,0,z.w,z.h);
+} else {
+ctx.fillStyle=zone==='bridge'?'#9aa39c':'#b9b2a2';ctx.fillRect(0,z.h*.52,z.w,z.h*.2);
  ctx.fillStyle='#8b8f8c';ctx.fillRect(0,z.h*.58,z.w,90);
  ctx.strokeStyle='rgba(255,255,255,.5)';ctx.setLineDash([26,22]);ctx.beginPath();ctx.moveTo(0,z.h*.58+45);ctx.lineTo(z.w,z.h*.58+45);ctx.stroke();ctx.setLineDash([]);
  // snow speckles deterministic
  ctx.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<160;i++){const x=(i*173)%z.w,y=(i*271)%z.h;ctx.fillRect(x,y,5,3)}
+}
  // exit signs
  z.exits.forEach(e=>{ctx.fillStyle='#5a3a1e';const sx=e.x<100?e.x+44:e.x-44;ctx.fillRect(sx-4,e.y+e.h/2-52,8,64);
   ctx.fillStyle='#f7ecd2';ctx.strokeStyle='#8a6a3a';const tw=ctx.measureText(e.label).width+70;ctx.beginPath();ctx.roundRect(sx-tw/2,e.y+e.h/2-88,tw,36,8);ctx.fill();ctx.stroke();
